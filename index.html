@@ -1755,7 +1755,7 @@ function renderCaveats(){   // current page render; server paginates; fQ/fTenure
   const page=Math.min(pages,Math.floor(cavOffset/cavPageSize)+1);
   if(splitMode==='list') caveatTableHTML(items); else caveatListHTML(items);
   const lbl=(cavMode==='release')?('Latest release '+cavWeekLabel):periodLabel(cavPeriod);
-  document.getElementById('list').insertAdjacentHTML('afterbegin','<div class="list-banner">'+cavPagerHTML(page,pages)+'</div>'+(nearOn()?'<div class="near-strip">'+nearStripHTML()+'</div>':''));
+  document.getElementById('list').insertAdjacentHTML('afterbegin','<div class="list-banner">'+cavPagerHTML(page,pages)+acAlsoInHTML()+'</div>'+(nearOn()?'<div class="near-strip">'+nearStripHTML()+'</div>':''));
   if(map&&map.getSource('cav')) map.getSource('cav').setData((isRes(fSeg)&&LANDED_PINS.length)?caveatGeojson(LANDED_PINS.map((c,i)=>({c,i,lp:(c.bld?2:1)}))):(isRes(fSeg)&&fSeg!=='landed')?caveatGeojson([]):caveatGeojson(items));
   [...document.querySelectorAll('.dchip')].forEach(x=>{const n=x.textContent.match(/^D(\d+)/);x.classList.toggle('on',n&&+n[1]===fDist);});
   renderMktVol();
@@ -3614,14 +3614,27 @@ function acGoSeg(seg){
 }
 /* v9.9.52 (S423): typed name + Search/Enter. If the text is exactly a project or building name that exists in another
    segment but not the current one, move there first (Thomson Reserve typed on the C&I page opens Non-Landed). */
+function acSegCounts(q){
+  q=String(q||'').trim().toLowerCase(); var segs={}; if(q.length<2) return segs;
+  var data=acData();
+  for(var i=0;i<data.length;i++){ if((data[i].n||'').toLowerCase()===q) segs[data[i].seg]=(segs[data[i].seg]||0)+(Number(data[i].d)||0); }
+  return segs;
+}
 function acAutoSeg(){
   if(lens!=='caveats') return;
   var q=(document.getElementById('q').value||'').trim().toLowerCase(); if(q.length<2) return;
-  var cur=isRes(fSeg)?fSeg:'ci', segs={}, data=acData();
-  for(var i=0;i<data.length;i++){ if((data[i].n||'').toLowerCase()===q) segs[data[i].seg]=(segs[data[i].seg]||0)+(Number(data[i].d)||0); }
-  if(segs[cur]!==undefined) return;
-  var best=null; Object.keys(segs).forEach(function(g){ if(best===null||segs[g]>segs[best]) best=g; });
-  if(best) acGoSeg(best);
+  var cur=isRes(fSeg)?fSeg:'ci', segs=acSegCounts(q);
+  var best=null; Object.keys(segs).forEach(function(g){ if(best===null||segs[g]>segs[best]) best=g; });   // v9.9.74p: biggest market wins, even if the current one has a few
+  if(best&&best!==cur) acGoSeg(best);
+}
+function acAlsoInHTML(){
+  if(lens!=='caveats'||!fQ) return '';
+  var cur=isRes(fSeg)?fSeg:'ci', segs=acSegCounts(fQ), ks=Object.keys(segs).filter(function(g){ return g!==cur; });
+  if(!ks.length) return '';
+  ks.sort(function(a,b){ return segs[b]-segs[a]; });
+  return '<div class="also-in" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--mut,#5b6575)">Also found in:'
+    +ks.map(function(g){ return '<button type="button" onclick="acGoSeg(\''+g+'\')" style="padding:3px 10px;border:1px solid var(--g1,#1f6feb);border-radius:999px;background:var(--srf,#fff);color:var(--g1,#1f6feb);font:inherit;font-size:12px;font-weight:600;cursor:pointer">'
+      +esc(AC_SEG_LABEL[g]||g)+' \u00b7 '+Number(segs[g]||0).toLocaleString()+'</button>'; }).join('')+'</div>';
 }
 function acFields(o){ // C&I rows come from PINS; residential rows from res_project_index_mv (v9.9.51: segment-tagged)
   if(o.seg&&o.seg!=='ci') return {name:o.n||'',sub:AC_SEG_LABEL[o.seg]+' \u00b7 '+(o.st||''),area:o.ar||'',seg:o.seg};
