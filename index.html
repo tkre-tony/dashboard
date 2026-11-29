@@ -1345,15 +1345,16 @@ async function runLandedSearch(){
     _tLoad=Math.round(performance.now()-_t0);
     if(_seq!==cavSeq) return;
     PAIR_BY_SELL={};                       // CI P&L pairs must never badge landed ids (id collision guard)
-    CAVEATS=(rows||[]).map(rowToCaveat);
+    CAVEATS=(rows||[]).map(rowToCaveat); CAV_ROWS_SEQ=_seq;
     cavCapped=false; cavMode='master';
-    if(_nl){ const n=await _cnt; if(_seq!==cavSeq) return; cavTotal=(typeof n==='number')?n:(Number(n)||CAVEATS.length); }
+    if(_nl){ cavTotal=cavOffset+CAVEATS.length+(CAVEATS.length>=cavPageSize?1:0);
+      _cnt.then(n=>{ const v=Number(n); if(_seq!==cavSeq||!(v>0)) return; cavTotal=v; renderCaveats(); }); }
     else { const cr=res.headers.get('content-range');
       cavTotal=(cr&&cr.indexOf('/')>=0)?(parseInt(cr.split('/')[1],10)||CAVEATS.length):CAVEATS.length; }
     selIdx=null; closeDetail();
     buildDistricts(); renderCaveats();
     loadLandedPairs(_seq);   // BOUGHT pairing — async, non-blocking
-    if(_nl) return;   // non-landed / EC pins already requested above
+    if(_nl){ if(fQ&&!RES_PINS_OK) resPinsFromList(); return; }   // non-landed / EC pins already requested above; text search draws from the list until they land
     if(cavTotal<=CAVEATS.length){ LANDED_PINS=CAVEATS.slice(); landedPinsToMap(); }
     else{
       fetch(buildLandedURL(true),{headers:{'apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON}})
@@ -1519,7 +1520,27 @@ function landedPinsToMap(){
   if(map&&map.getSource('cav')) map.getSource('cav').setData(caveatGeojson(LANDED_PINS.map((c,i)=>({c,i,lp:(c.bld?2:1)}))));
 }
 // RES-1: building pins for Non-Landed / Exec Condo from nonlanded_pins() — one pin per block, any date range.
+let RES_PINS_OK=false, CAV_ROWS_SEQ=0;
+function resFitPins(){
+  if(!fQ||!map||!LANDED_PINS.length||LANDED_PINS.length>40||typeof maplibregl==='undefined') return;
+  const b=new maplibregl.LngLatBounds(); let k=0;
+  LANDED_PINS.forEach(p=>{ if(p.lat!=null&&p.lng!=null&&!isNaN(p.lat)&&!isNaN(p.lng)){ b.extend([p.lng,p.lat]); k++; } });
+  if(k) map.fitBounds(b,{padding:80,maxZoom:15,duration:600});
+}
+function resPinsFromList(){
+  if(CAV_ROWS_SEQ!==cavSeq) return false;
+  const g={}; CAVEATS.forEach(c=>{ if(c.nomap||c.lat==null||c.lng==null) return; const k=c.pc||(c.lat+','+c.lng); (g[k]=g[k]||[]).push(c); });
+  const ks=Object.keys(g); if(!ks.length) return false;
+  const bt=(fSeg==='ec')?'Executive Condominium':(fLType!=='all'?fLType:'Condominium');
+  LANDED_PINS=ks.map(k=>{ const a=g[k].slice().sort((x,y)=>String(y.sdRaw).localeCompare(String(x.sdRaw))), c=a[0];
+    const ps=a.map(x=>Number(x.psf)).filter(v=>v>0).sort((x,y)=>x-y), med=ps.length?ps[Math.floor((ps.length-1)/2)]:null;
+    return {bld:1,lat:c.lat,lng:c.lng,nomap:false,n:c.n,addr:c.addr,blk:String(c.addr||'').replace(/\s*#.*$/,''),pc:c.pc,t:c.t||bt,
+      pr:c.pr,psf:med,maxp:Math.max.apply(null,a.map(x=>Number(x.pr)||0)),cnt:a.length,sd:c.sd,sdRaw:c.sdRaw}; });
+  if(nearOn()) LANDED_PINS=LANDED_PINS.filter(b=>nearInside(b.lng,b.lat));
+  landedPinsToMap(); resFitPins(); return true;
+}
 async function loadResBuildingPins(seq){
+  RES_PINS_OK=false;
   try{
     const base=SUPA_REST.replace('/rest/v1','');
     const body=resRpcBody();
@@ -1530,7 +1551,7 @@ async function loadResBuildingPins(seq){
     if(!r.ok){ resPinsFailed(); return; }
     const rows=await r.json();
     if(seq!==cavSeq) return;
-    resPinsDraw(rows);
+    RES_PINS_OK=true; resPinsDraw(rows); resFitPins();
   }catch(e){ if(seq===cavSeq) resPinsFailed(); }
 }
 function resPinsDraw(rows){
@@ -1543,6 +1564,7 @@ function resPinsDraw(rows){
 }
 /* v9.9.37 (S404): a failed pin load used to leave the previous search's pins on the map. Clear them and say so. */
 function resPinsFailed(){
+  if(fQ&&resPinsFromList()) return;
   LANDED_PINS=[]; landedPinsToMap();
   var c=document.getElementById('count'); if(c&&c.textContent.indexOf('map pins')<0) c.textContent+=' \u00b7 map pins unavailable for this period \u2014 try a shorter one';
 }
