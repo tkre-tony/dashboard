@@ -432,6 +432,24 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .cr-legend i.dash{height:0;border-top:2px dashed}
 .cr-legend i.bar{width:10px;height:10px;background:var(--g1);opacity:.16}
 .rb-note{font-size:10.5px;color:var(--mut);margin-top:9px;line-height:1.45}
+/* v9.9.72 (S453): residential Rent & Yield (URA REALIS rental contracts) */
+.rr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.rr-card{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.rr-cl{font-size:12px;font-weight:700;color:var(--mut)}
+.rr-big{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:24px;font-weight:700;color:var(--navy)}
+.rr-sub{font-size:12px;color:#4a4a4a}
+.rr-chg{font-size:11.5px;font-weight:700;color:var(--mut);border-top:1px solid var(--bdr);padding-top:5px;margin-top:3px}
+.rr-chg.up{color:#1F6E43}.rr-chg.dn{color:#B3261E}
+.rr-ctx{margin-top:10px;background:var(--srf2);border-radius:8px;padding:8px 12px;font-size:12px;color:#4a4a4a;display:flex;flex-wrap:wrap;gap:4px 18px}
+.rr-ctx b{color:var(--txt)}
+.rr-cols{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
+.rr-col{flex:1 1 380px;min-width:0;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px}
+.rr-ch{font-size:12px;font-weight:700;color:var(--txt);margin-bottom:2px}
+.rr-cs{font-size:11.5px;color:var(--mut);margin-bottom:6px}
+.rr-tbl tr.thin td{color:#9a917e}
+.rr-svg{width:100%;height:auto;display:block}
+.rr-y{color:var(--g1);font-weight:700}
+.rr-thin{font-family:system-ui,sans-serif;font-size:9.5px;font-weight:700;color:#8A5A00;background:#FFF1CC;border-radius:3px;padding:1px 4px;margin-left:4px}
 .mktvol{flex:none;padding:9px 12px 6px;border-bottom:1px solid var(--bdr);background:var(--srf)}
 .mv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .mv-tog{border:none;background:none;padding:0;margin:0;font:inherit;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -1129,6 +1147,7 @@ window.addEventListener('resize',function(){ clearTimeout(_mvRz); _mvRz=setTimeo
 let detailTab='caveats', BLD_TXNS=null, BLD_TXN_KEY=null, BLD_SHOWN=0, _bldSeq=0, _preDetailSplit=null; const BLD_PAGE=25;
 let CUR_PIN=null, BF_OPEN=false, BF_PAGE=0, BF_SIZE=25, BF_PERIOD='all'; let BF_SORT={k:'sd',dir:'desc'}; let BLD_PAIRS={};
 let BF_RENT=null, BF_RENT_KEY=null;
+let BF_RRENT=null, BF_RRENT_KEY=null;   // v9.9.72 (S453): residential rent & yield for the open condo / apartment / EC building (pa_res_rent RPC)
 let BF_CRENT=null, BF_CRENT_KEY=null;   // v9.9.64: REALIS street/district rents for the open commercial building (pa_commercial_rent RPC)   // v9.9.54: JTC rent benchmark for the open industrial building (pa_rent_benchmark RPC)
 
 // chip display value -> the URA property_type strings stored in the DB (for server-side filter)
@@ -2823,6 +2842,97 @@ function commercialRentSectionHTML(){
   return `<div class="bf-sec"><div class="bf-h">Rent Benchmark <span class="bf-cnt">URA REALIS · official street and district rents</span></div>`+
     `<div class="rb-card">${html}<div class="rb-note">Source: URA REALIS rental contracts (monthly median, S$ psf per month, with the number of leases) and URA retail rental analysis by postal district, floor and unit size (quarterly). These are official street and district figures, not rents for this building: URA does not publish rents by project. A month with few leases can swing; read the lease count with the median. Indicative only, not a valuation.</div></div></div>`;
 }
+// ===== v9.9.72 (S453): residential Rent & Yield on the full building view (URA REALIS rental contracts) =====
+const RR_TYPES={'Condominium':1,'Apartment':1,'Executive Condominium':1};
+const RR_MIN_N=5;
+function rrProject(){
+  const p=CUR_PIN; if(!p||!RR_TYPES[p.t]||!BLD_TXNS||!BLD_TXNS.length) return null;
+  const n={}; BLD_TXNS.forEach(c=>{ const k=(c.n||'').toUpperCase().trim(); if(k) n[k]=(n[k]||0)+1; });
+  const ks=Object.keys(n); if(!ks.length) return null;
+  return ks.sort((a,b)=>n[b]-n[a])[0];
+}
+async function loadResRent(){
+  const key=rrProject(); if(!key||BF_RRENT_KEY===key) return;
+  BF_RRENT_KEY=key; BF_RRENT=null;
+  try{
+    const res=await fetch(SUPA_REST+'/rpc/pa_res_rent',{method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+      body:JSON.stringify({p_project:key})});
+    if(!res.ok) return;
+    const j=await res.json();
+    if(BF_RRENT_KEY!==key||!j) return;
+    BF_RRENT=Object.assign({_key:key},j);
+    if(BF_OPEN) renderBuildingFull();
+  }catch(e){ /* rent & yield is an enhancement; ignore */ }
+}
+function rrOk(){ return BF_RRENT&&BF_RRENT._key===rrProject(); }
+function rrMoney(v){ return v==null?'—':'S$'+Math.round(Number(v)).toLocaleString(); }
+function rrMon(iso){ const d=new Date(String(iso).slice(0,10)+'T00:00:00'); return isNaN(d)?'':_MON[d.getMonth()]+' '+d.getFullYear(); }
+function rrMonOnly(iso){ const d=new Date(String(iso).slice(0,10)+'T00:00:00'); return isNaN(d)?'':_MON[d.getMonth()]; }
+function rrQ(q){ return q?('Q'+q.slice(5)+' '+q.slice(2,4)):''; }
+/* Estimated gross yield for one caveat: median rent of the same URA size band (last 12 months) x 12 / price.
+   Under RR_MIN_N leases the band widens to its neighbours (weighted median of band medians), marked thin. */
+function rrYield(c){
+  if(!rrOk()||!c||!c.pr||!c.area||!c.sdRaw) return null;
+  if(c.sdRaw<String(BF_RRENT.l12_from).slice(0,10)) return null;
+  const a=Number(c.area), bands=Array.isArray(BF_RRENT.bands)?BF_RRENT.bands:[];
+  let t=bands.find(b=>a>=b.lo&&a<b.hi);
+  const lo=t?t.lo:Math.floor(a/100)*100, hi=t?t.hi:lo+100, wd=hi-lo;
+  if(t&&t.n>=RR_MIN_N) return {y:Number(t.median)*12/Number(c.pr)*100, rent:t.median, n:t.n, lo:t.lo, hi:t.hi, thin:false};
+  const nb=bands.filter(b=>b.hi>lo-wd&&b.lo<hi+wd).sort((x,y)=>x.median-y.median);
+  const tot=nb.reduce((s,b)=>s+b.n,0); if(tot<RR_MIN_N) return null;
+  let acc=0, med=null; for(const b of nb){ acc+=b.n; if(acc>=tot/2){ med=b.median; break; } }
+  return {y:Number(med)*12/Number(c.pr)*100, rent:med, n:tot, lo:Math.min.apply(null,nb.map(b=>b.lo)), hi:Math.max.apply(null,nb.map(b=>b.hi)), thin:true};
+}
+function rrYieldCell(c){
+  const r=rrYield(c); if(!r) return '';
+  return `<div class="bought-lbl">Est. yield</div><div class="bought-val rr-y" title="S$${Math.round(r.rent).toLocaleString()}/mth median rent · ${r.n} leases, ${r.lo.toLocaleString()}–${r.hi.toLocaleString()} sqft, last 12 months">${r.y.toFixed(1)}%${r.thin?'<span class="rr-thin">THIN</span>':''}</div>`;
+}
+function rrYieldChart(qs){
+  const pts=qs.filter(q=>q.rent_psf!=null&&q.sale_psf!=null&&q.sale_psf>0).map(q=>({q:q.q,y:Number(q.rent_psf)*12/Number(q.sale_psf)*100}));
+  if(pts.length<2) return '';
+  const W=640,H=200,L=50,R=620,T=26,B=160;
+  const ys=pts.map(p=>p.y); let mn=Math.floor((Math.min.apply(null,ys)-0.2)*10)/10, mx=Math.ceil((Math.max.apply(null,ys)+0.2)*10)/10; if(mx-mn<0.4){mx+=0.2;mn-=0.2;}
+  const X=i=>L+18+i*((R-L-36)/(pts.length-1)), Y=v=>B-(v-mn)/(mx-mn)*(B-T);
+  const last=String(BF_RRENT.l12_to||'').slice(5,7), open=last&&!['03','06','09','12'].includes(last);
+  const grid=[mx,(mx+mn)/2,mn].map(v=>`<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${R}" y2="${Y(v).toFixed(1)}" stroke="#EFE8D8"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6B5B3E" font-family="ui-monospace,Menlo,Consolas,monospace">${v.toFixed(1)}%</text>`).join('');
+  const line=`<polyline points="${pts.map((p,i)=>X(i).toFixed(1)+','+Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="#1a4f9c" stroke-width="2.4"/>`;
+  const dots=pts.map((p,i)=>{ const isOpen=open&&i===pts.length-1;
+    return `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4.5" fill="${isOpen?'#FFFCF5':'#1a4f9c'}" stroke="#1a4f9c" stroke-width="2"><title>${rrQ(p.q)}: ${p.y.toFixed(2)}%</title></circle>`+
+      `<text x="${X(i).toFixed(1)}" y="${(Y(p.y)-10).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#15233f" font-family="ui-monospace,Menlo,Consolas,monospace">${p.y.toFixed(1)}%</text>`+
+      `<text x="${X(i).toFixed(1)}" y="${B+22}" text-anchor="middle" font-size="10.5" fill="#4a4a4a">${rrQ(p.q)}${isOpen?'*':''}</text>`; }).join('');
+  return `<svg class="rr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Implied gross yield by quarter">${grid}${line}${dots}</svg>`+(open?`<div class="rb-note" style="margin-top:2px">* Quarter not complete yet.</div>`:'');
+}
+function resRentSectionHTML(){
+  const p=CUR_PIN; if(!p||!RR_TYPES[p.t]||!rrOk()) return '';
+  const R=BF_RRENT, beds=(R.beds||[]).filter(b=>b.bed>=1&&b.bed<=5&&b.n>=1);
+  const win=rrMon(R.l12_from)+' – '+rrMon(R.l12_to);
+  const cmp=rrMonOnly(R.pytd_from)+'–'+rrMon(R.pytd_to);
+  const cards=beds.map(b=>{
+    let chg=''; if(b.ytd!=null&&b.pytd!=null&&Number(b.pytd)>0){
+      const d=(Number(b.ytd)/Number(b.pytd)-1)*100;
+      chg=Math.abs(d)<0.05?`<div class="rr-chg">Flat vs ${cmp} (${rrMoney(b.pytd)})</div>`:
+        `<div class="rr-chg ${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${Math.abs(d).toFixed(1)}% vs ${cmp} (${rrMoney(b.pytd)})</div>`; }
+    return `<div class="rr-card"><div class="rr-cl">${b.bed}-bedroom</div><div class="rr-big">${rrMoney(b.median)}</div>`+
+      `<div class="rr-sub">${rrMoney(b.min)} – ${rrMoney(b.max).replace('S$','')} · ${b.n} lease${b.n===1?'':'s'}</div>${chg}</div>`; }).join('');
+  const dctx=(R.district_beds||[]).filter(b=>beds.some(x=>x.bed===b.bed));
+  const ctx=dctx.length?`<div class="rr-ctx"><b>${esc(R.district||'')} non-landed, same bedrooms</b>${dctx.map(b=>`<span>${b.bed}-bed ${rrMoney(b.median)}</span>`).join('')}</div>`:'';
+  const bandRows=(R.bands||[]).map(b=>`<tr class="${b.n<RR_MIN_N?'thin':''}"><td>${Number(b.lo).toLocaleString()} – ${Number(b.hi).toLocaleString()}</td><td>${b.n}</td><td>${rrMoney(b.median)}</td><td>${b.n>1?Number(b.min).toLocaleString()+' – '+Number(b.max).toLocaleString():'—'}</td></tr>`).join('');
+  const qs=(R.quarters||[]);
+  const chart=rrYieldChart(qs);
+  const qtbl=qs.length?`<div class="rb-tblwrap"><table class="rb-tbl rr-tbl"><thead><tr><th>Quarter</th>${qs.map(q=>`<th>${rrQ(q.q)}</th>`).join('')}</tr></thead><tbody>`+
+    `<tr><td>Sale psf</td>${qs.map(q=>`<td>${q.sale_psf!=null?Number(q.sale_psf).toLocaleString():'—'}</td>`).join('')}</tr>`+
+    `<tr><td>Rent psf</td>${qs.map(q=>`<td>${q.rent_psf!=null?Number(q.rent_psf).toFixed(2):'—'}</td>`).join('')}</tr>`+
+    `<tr><td>Sales · leases</td>${qs.map(q=>`<td>${q.sale_n||0} · ${q.rent_n||0}</td>`).join('')}</tr></tbody></table></div>`:'';
+  return `<div class="bf-sec"><div class="bf-h">Rent &amp; Yield <span class="bf-cnt">URA REALIS rental contracts · last 12 months (${win}) · ${Number(R.l12_n||0).toLocaleString()} leases</span></div>`+
+    (cards?`<div class="rr-grid">${cards}</div>`:'')+ctx+
+    `<div class="rr-cols">`+
+      `<div class="rr-col"><div class="rr-ch">Rent by unit size</div><div class="rr-cs">Median monthly rent, last 12 months, by URA size band (sqft). Grey = under ${RR_MIN_N} leases.</div>`+
+        `<div class="rb-tblwrap"><table class="rb-tbl rr-tbl"><thead><tr><th>Size (sqft)</th><th>Leases</th><th>Median</th><th>Range</th></tr></thead><tbody>${bandRows}</tbody></table></div></div>`+
+      `<div class="rr-col"><div class="rr-ch">Price vs rent: implied gross yield by quarter</div><div class="rr-cs">Median rent psf × 12 ÷ median sale psf (caveats).</div>${chart}${qtbl}</div>`+
+    `</div>`+
+    `<div class="rb-note">Source: URA REALIS private residential rental contracts (lease commencement month) and URA caveats. Rent psf uses the midpoint of URA's size band. Est. yield on caveat rows: median rent of the same size band over the last 12 months × 12 ÷ price, shown for caveats from ${rrMon(R.l12_from)}; under ${RR_MIN_N} leases the band widens to its neighbours and is marked THIN. Gross, before costs, tax and vacancy. Indicative only, not a valuation.</div></div>`;
+}
 function renderBuildingFull(){
   const el=document.getElementById('detailFull'); if(!el||!CUR_PIN) return;
   const p=CUR_PIN, hcol=TYPE_COLORS[p.t]||'#888';
@@ -2858,7 +2968,7 @@ function renderBuildingFull(){
       `<td class="sub">${esc(c.toa)||'\u2014'}</td>`+
       `<td class="mono num">${price}${bPrice}</td>`+
       `<td class="mono num">${area}</td>`+
-      `<td class="mono num">${psfv}${bPsf}</td>`+
+      `<td class="mono num">${psfv}${bPsf}${rrYieldCell(c)}</td>`+
       `<td class="ten">${esc(c.tn)||'\u2014'}</td>`+
     `</tr>`;
   }).join('')||'<tr><td colspan="11" style="padding:22px;text-align:center;color:var(--mut)">No caveats in this period.</td></tr>';
@@ -2871,6 +2981,7 @@ function renderBuildingFull(){
     </div>
     ${rentSectionHTML()}
     ${commercialRentSectionHTML()}
+    ${resRentSectionHTML()}
     <div class="bf-sec">
       <div class="bf-h">All Caveats <span class="bf-cnt">${total.toLocaleString()} record${total===1?'':'s'}${isMember()?'':' \u00b7 masked'}</span></div>
       <div class="bf-tablewrap"><table class="mptbl"><thead><tr>`+
@@ -2892,6 +3003,7 @@ function renderBuildingFull(){
   </div>`;
   loadRentBenchmark();
   loadCommercialRent();
+  loadResRent();
 }
 
 function apply(){
@@ -4936,7 +5048,7 @@ function recFilterBarHTML(){
       ['district','project','street'].map(v=>`<option value="${v}"${f.lvl===v?' selected':''}>${REC_LEVEL[v]} records</option>`).join('')+`</select>`+
     `<select id="recFDir" class="${on(f.dir)}" aria-label="Highs or lows" onchange="recSetF('dir',this.value)"><option value="">Highs and lows</option>`+
       `<option value="high"${f.dir==='high'?' selected':''}>Highs only</option><option value="low"${f.dir==='low'?' selected':''}>Lows only</option></select>`+
-    `<input id="recFQ" class="${on(f.q.trim())}" type="search" list="recFQList" autocomplete="off" placeholder="Project or street name" aria-label="Project or street name" value="${esc(f.q)}" oninput="recSetQ(this.value)">`+
+    `<input id="recFQ" spellcheck="false" class="${on(f.q.trim())}" type="search" list="recFQList" autocomplete="off" placeholder="Project or street name" aria-label="Project or street name" value="${esc(f.q)}" oninput="recSetQ(this.value)">`+
     `<datalist id="recFQList"></datalist>`+
     `<span class="rec-fn" id="recFN" aria-live="polite"></span>`+
     `<button class="rec-clr" id="recFClr" onclick="recClearF()">Clear filters</button></div>`;
