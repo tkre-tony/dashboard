@@ -3071,7 +3071,9 @@ function dcInferMix(txns){
     const us=real.filter(u=>u.blk===blk), fls=us.map(u=>u.fl), lo=Math.min.apply(null,fls), hi=Math.max.apply(null,fls);
     const sts=[...new Set(us.map(u=>u.st))];
     const flList=(hi-lo<=80)?Array.from({length:hi-lo+1},(_,i)=>lo+i):[...new Set(fls)];
+    const stLo={}, stHi={}; us.forEach(u=>{ stLo[u.st]=Math.min(stLo[u.st]??1e9,u.fl); stHi[u.st]=Math.max(stHi[u.st]??-1,u.fl); });
     flList.forEach(fl=>sts.forEach(st=>{
+      if(fl<stLo[st]||fl>stHi[st]) return;
       const stsq=mode(stA[blk+'|'+st]);
       let u=U[blk+'|'+fl+'|'+st];
       if(!u){ const sn=parseInt(st,10), sf=String(st).replace(/^\d+/,'');
@@ -3267,7 +3269,7 @@ function dcSectionHTML(){
   return `<div class="bf-sec bf-dist">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
     `<div class="dc-bar"><span class="dc-grp"><span class="dc-lbl">Block</span>${blkChips}</span>${modeChips}</div>${legend}${nocav}`+
     `<div class="dc-wrap"><div class="dc-grid" style="grid-template-columns:84px repeat(${stacks.length},minmax(0,1fr));min-width:${84+stacks.length*86}px">${head}${rows}</div></div>${det}`+
-    `<div class="rb-note">${BF_UMIX_SRC==='cav'?sold+' units with at least one caveat in '+esc(BF_DBLK)+' \u00b7 stack and floor averages use caveats from the last 12 months only':us.length+' units in '+esc(BF_DBLK)+(mem?' \u00b7 '+sold+' with at least one caveat \u00b7 stack and floor averages use caveats from the last 12 months only':'')}. Each cell shows the unit’s latest caveat and the change from the caveat before it; tap a unit for its full history${mem?'':' (sign in free to see unit-level sales)'}. ${BF_UMIX_SRC==='cav'?'This tower is built from URA caveat addresses, not a developer’s brochure: it shows every block, floor and stack with at least one caveat and fills in the floors between them, so a cell marked No caveat may not exist (for example a penthouse floor or a skipped stack). Unit sizes are from the latest caveat; the size under each stack number is the most common caveat size in that stack.':'Unit types and sizes from the developer’s sales brochure; areas are estimates subject to final survey.'} Gains are price changes only, before stamp duties and costs.</div></div>`;
+    `<div class="rb-note">${BF_UMIX_SRC==='cav'?sold+' units with at least one caveat in '+esc(BF_DBLK)+' \u00b7 stack and floor averages use caveats from the last 12 months only':us.length+' units in '+esc(BF_DBLK)+(mem?' \u00b7 '+sold+' with at least one caveat \u00b7 stack and floor averages use caveats from the last 12 months only':'')}. Each cell shows the unit’s latest caveat and the change from the caveat before it; tap a unit for its full history${mem?'':' (sign in free to see unit-level sales)'}. ${BF_UMIX_SRC==='cav'?'This tower is built from URA caveat addresses, not a developer’s brochure: it shows every block and stack with at least one caveat and, for each stack, fills in the floors between its lowest and highest caveat, so a cell marked No caveat may not exist (for example a penthouse floor or a skipped stack). Unit sizes are from the latest caveat; the size under each stack number is the most common caveat size in that stack.':'Unit types and sizes from the developer’s sales brochure; areas are estimates subject to final survey.'} Gains are price changes only, before stamp duties and costs.</div></div>`;
 }
 function rrListSectionHTML(){
   if(!rrListOk()) return '';
@@ -3377,7 +3379,7 @@ function apply(){
   cavOffset=0;
   fQ=document.getElementById('q').value.trim().toLowerCase();
   if(lens==='caveats'){
-    if(fQ && cavMode==='release'){ cavMode='master'; cavPeriod='since1995';
+    if(fQ && (cavMode==='release'||cavPeriod==='this_week')){ cavMode='master'; cavPeriod='since1995'; cavFrom=null; cavTo=null;
       document.querySelectorAll('#periods .chip').forEach(x=>x.classList.toggle('on',x.dataset.period==='since1995'));
       if(typeof syncFilterPanel==='function')syncFilterPanel(); }
     searchCaveats();
