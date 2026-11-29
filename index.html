@@ -3056,7 +3056,8 @@ DC_SZ.forEach(b=>{ DC_BED[b[1]]=b[2]; });
 function dcBand(sq){ sq=Number(sq); if(!(sq>0)) return null; for(const b of DC_SZ) if(sq<=b[0]) return b[1]; return null; }
 function dcInferMix(txns){
   const re=/^(.*?)\s*#(\d{2,3})-(\d{2,4})([A-Z]?)$/, U={}, stA={};
-  (txns||[]).forEach(c=>{ const m=re.exec(dcNz(c.addr)); if(!m||!m[1]) return;
+  (txns||[]).forEach(c=>{ const a=String(c.addr||''); if((a.match(/#/g)||[]).length!==1) return;
+    const m=re.exec(dcNz(a)); if(!m||!m[1]||/[#,]/.test(m[1])) return;
     const blk=m[1].trim(), fl=parseInt(m[2],10), sn=parseInt(m[3],10), st=m[4]?String(sn).padStart(2,'0')+m[4]:sn;
     if(!(fl>=0)||!(sn>=0)) return;
     const k=blk+'|'+fl+'|'+st, unit='#'+String(fl).padStart(2,'0')+'-'+String(sn).padStart(2,'0')+m[4];
