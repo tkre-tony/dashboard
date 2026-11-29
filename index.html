@@ -469,10 +469,42 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .dc-cell>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc-tbl th.dc-fl{width:50px}
 .dc-since{display:block;font-weight:400;opacity:.85}
+.dc-h span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.dc-h span.dc-hv,.dc-fa.dc-hv{font-weight:700;color:var(--txt)}
+.dc-grid>.dc-fl b{font-size:13px}
+.dc-sn{font-size:10.5px;opacity:.85}
+.dc-cell{justify-content:flex-start}
+.dc-cell>div{line-height:1.3}
+/* v9.9.74g (S453): unit pop-up */
+.dcm-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.dcm{background:var(--srf,#fffcf5);border-radius:14px;max-width:1080px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:20px 24px 24px;position:relative}
+.dcm-x{position:absolute;top:12px;right:14px;width:40px;height:40px;border-radius:8px;border:1px solid var(--bdr);background:var(--srf2);font-size:20px;cursor:pointer;color:var(--txt)}
+.dcm h3{margin:0 50px 4px 0;font-family:'Source Serif 4',Georgia,serif;font-size:22px;color:var(--navy)}
+.dcm-sub{font-size:13px;color:#4a4a4a;margin-bottom:14px}
+.dcm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.dcm-card{border:1px solid var(--bdr);border-radius:10px;padding:10px 14px;background:#fff}
+.dcm-card .k{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.dcm-card .v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:700;color:var(--navy);margin-top:2px}
+.dcm-box{border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;background:#fff;margin-bottom:12px}
+.dcm-bh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-weight:700;font-size:14px;color:var(--txt)}
+.dcm-pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px}
+.dcm-pill.in{background:#FDE7E4;color:#9B1C12}.dcm-pill.out{background:#E3F4EA;color:#1F6E43}.dcm-pill.na{background:var(--srf2);color:var(--mut)}
+.dcm-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.dcm-kv>div{background:var(--srf2);border-radius:8px;padding:8px 10px}
+.dcm-kv .k{font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.dcm-kv .v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;color:var(--txt);margin-top:2px}
+.dcm-hist{display:flex;flex-direction:column;gap:8px}
+.dcm-tx{border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;background:#fff}
+.dcm-txh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:14px}
+.dcm-tag{font-family:system-ui,sans-serif;font-size:11px;font-weight:700;border:1px solid var(--bdr);border-radius:999px;padding:2px 9px;color:#1a4f9c}
+.dcm-note{font-size:11px;color:var(--mut);line-height:1.45;margin-top:6px}
+.dcm-warn{margin-top:10px;padding:10px 12px;border:1px solid #e3b341;border-left:4px solid #d4a017;background:#fff8e1;border-radius:8px;font-size:12px;line-height:1.5;color:#5a4500}
+.dcm-warn b{color:#3d2f00}
+.dcm-warn a{color:#1a4f8b;text-decoration:underline}
 .dc-tbl th{font-size:10.5px;color:var(--mut);font-weight:700;padding:4px 2px;text-align:center;vertical-align:bottom;line-height:1.35}
 .dc-tbl th b{display:block;font-size:12px;color:var(--txt)}
 .dc-tbl th.dc-fl,.dc-tbl td.dc-fl{position:sticky;left:0;background:var(--srf);z-index:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--txt);padding:0 8px;text-align:right}
-.dc-cell{width:100%;min-width:0;height:104px;min-height:104px;overflow:hidden;border:1px solid rgba(0,0,0,.08);border-radius:6px;padding:5px 6px;text-align:left;cursor:pointer;font:inherit;color:#15233f;display:flex;flex-direction:column;gap:1px}
+.dc-cell{width:100%;min-width:0;height:112px;min-height:112px;overflow:hidden;border:1px solid rgba(0,0,0,.08);border-radius:6px;padding:5px 6px;text-align:left;cursor:pointer;font:inherit;color:#15233f;display:flex;flex-direction:column;gap:1px}
 .dc-cell:hover{outline:2px solid #1a4f9c}.dc-cell.on{outline:3px solid #15233f}
 .dc-u{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700;display:flex;justify-content:space-between;gap:6px}
 .dc-u span{font-weight:400;opacity:.75}
@@ -3039,6 +3071,79 @@ function dcSales(){
 function dcShort(v){ v=Number(v); return v>=1e6?'S$'+(v/1e6).toFixed(v>=1e7?1:2)+'M':'S$'+Math.round(v/1e3)+'K'; }
 function dcMonYY(iso){ const d=new Date(String(iso).slice(0,10)+'T00:00:00'); return isNaN(d)?'':_MON[d.getMonth()]+' '+d.getFullYear(); }
 function dcMix(t){ const a=[244,239,227], b=[26,79,156]; return 'rgb('+a.map((x,i)=>Math.round(x+(b[i]-x)*t)).join(',')+')'; }
+
+// ===== v9.9.74g (S453): unit pop-up =====
+function dcClose(){ BF_DU=null; renderBuildingFull(); }
+function dcAddYears(iso,n){ const d=new Date(String(iso).slice(0,10)+'T00:00:00Z'); d.setUTCFullYear(d.getUTCFullYear()+n); return d.toISOString().slice(0,10); }
+/* IRAS Seller's Stamp Duty, residential: schedule by acquisition date (caveat contract date used as a proxy).
+   'up to N years' = sale on or before the Nth anniversary of the purchase date. */
+const DC_SSD=[
+  {from:'2025-07-04', yrs:4, r:['16%','12%','8%','4%']},
+  {from:'2017-03-11', yrs:3, r:['12%','8%','4%']},
+  {from:'2011-01-14', yrs:4, r:['16%','12%','8%','4%']},
+  {from:'2010-08-30', yrs:3, r:['1% / 2% / 3% tiered','0.67% / 1.33% / 2% tiered','0.33% / 0.67% / 1% tiered']},
+  {from:'2010-02-20', yrs:1, r:['1% / 2% / 3% tiered']}];
+function dcToday(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
+function dcSSD(acq, at){
+  const a=String(acq).slice(0,10), t=String(at||dcToday()).slice(0,10);
+  const sch=DC_SSD.find(x=>a>=x.from);
+  if(!sch) return {none:true};
+  const end=dcAddYears(a,sch.yrs); let rate=null;
+  for(let k=1;k<=sch.yrs;k++){ if(t<=dcAddYears(a,k)){ rate=sch.r[k-1]; break; } }
+  return {yrs:sch.yrs, end, within:rate!==null, rate:rate||'0%'};
+}
+function dcPriceChart(h){
+  if(!h.length) return '';
+  const W=1000,H=240,L=86,R=975,T=26,B=196;
+  const t0=new Date(h[0].sdRaw).getTime(), t1=Math.max(Date.now(), new Date(h[h.length-1].sdRaw).getTime());
+  const span=Math.max(t1-t0, 3.15576e10), pad=span*0.06;
+  const ps=h.map(c=>Number(c.pr)); let mn=Math.min.apply(null,ps), mx=Math.max.apply(null,ps);
+  const m=(mx-mn)||mx*0.1; mn=Math.max(0,mn-m*0.35); mx=mx+m*0.35;
+  const X=t=>L+(t-t0+pad)/(span+2*pad)*(R-L), Y=v=>B-(v-mn)/(mx-mn)*(B-T);
+  const y0=new Date(t0-pad).getFullYear(), y1=new Date(t1+pad).getFullYear(), step=Math.max(1,Math.ceil((y1-y0)/6));
+  let ax=''; for(let y=y0;y<=y1;y+=step){ const t=new Date(y+'-01-01').getTime(); if(t<t0-pad||t>t1+pad) continue;
+    ax+=`<line x1="${X(t).toFixed(1)}" y1="${T}" x2="${X(t).toFixed(1)}" y2="${B}" stroke="#F1EBDD"/><text x="${X(t).toFixed(1)}" y="${B+18}" text-anchor="middle" font-size="11" fill="#6B5B3E">${y}</text>`; }
+  const gy=[mx,(mx+mn)/2,mn].map(v=>`<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${R}" y2="${Y(v).toFixed(1)}" stroke="#EFE8D8"/><text x="${L-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6B5B3E" font-family="ui-monospace,Menlo,Consolas,monospace">${dcShort(v)}</text>`).join('');
+  const pts=h.map(c=>[X(new Date(c.sdRaw).getTime()),Y(Number(c.pr))]);
+  const line=pts.length>1?`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="#1a4f9c" stroke-width="2.4"/>`:'';
+  const dots=h.map((c,i)=>`<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="5" fill="#1a4f9c"><title>${fmtSD(c.sdRaw)}: S$${Number(c.pr).toLocaleString()}</title></circle><text x="${pts[i][0].toFixed(1)}" y="${(pts[i][1]-10).toFixed(1)}" text-anchor="middle" font-size="11" fill="#15233f" font-family="ui-monospace,Menlo,Consolas,monospace">${dcShort(c.pr)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Caveat prices for this unit over time" style="width:100%;height:auto;display:block">${gy}${ax}${line}${dots}</svg>`;
+}
+function dcModalHTML(u, h, mem){
+  const head=`<button class="dcm-x" aria-label="Close" onclick="dcClose()">×</button><h3>${esc(mem?u.fa:maskAddress(u.fa))}</h3>`+
+    `<div class="dcm-sub">${esc(u.bt)} · type ${esc(u.tc)} · ${u.sqft?Number(u.sqft).toLocaleString()+' sqft (brochure)':''} · floor ${u.fl}, stack ${u.st}${u.fl===5?' · level 5 (PES)':''}</div>`;
+  if(!mem) return head+`<div class="dcm-box">${lockNote()}</div>`;
+  if(!h.length) return head+`<div class="dcm-box">No caveat has been lodged for this unit yet.</div>`;
+  const c=h[h.length-1];
+  const cards=`<div class="dcm-cards">`+
+    `<div class="dcm-card"><div class="k">Latest price</div><div class="v">S$${Number(c.pr).toLocaleString()}</div></div>`+
+    `<div class="dcm-card"><div class="k">Unit price</div><div class="v">S$${Math.round(Number(c.psf)).toLocaleString()} psf</div></div>`+
+    `<div class="dcm-card"><div class="k">Last sale</div><div class="v">${fmtSD(c.sdRaw)}</div></div>`+
+    `<div class="dcm-card"><div class="k">Size</div><div class="v">${c.area?Number(c.area).toLocaleString():(u.sqft||'—')} sqft</div></div></div>`;
+  const ss=dcSSD(c.sdRaw);
+  const ssd=`<div class="dcm-box"><div class="dcm-bh">Seller’s Stamp Duty (current owner)${ss.none?'<span class="dcm-pill na">No SSD \u00b7 bought before 20 Feb 2010</span>':ss.within?'<span class="dcm-pill in">Within SSD period</span>':'<span class="dcm-pill out">SSD period ended</span>'}</div>`+
+    (ss.none?'':`<div class="dcm-kv"><div><div class="k">Caveat date (proxy for purchase)</div><div class="v">${fmtSD(c.sdRaw)}</div></div><div><div class="k">SSD period ends (est.)</div><div class="v">${fmtSD(ss.end)}</div></div><div><div class="k">Holding period</div><div class="v">${ss.yrs} years</div></div><div><div class="k">SSD if sold today (est.)</div><div class="v">${ss.rate}</div></div></div>`)+
+    `<div class="dcm-note">Holding period and rate follow the IRAS table for the date the current owner bought: 4 years from 4 Jul 2025 (16/12/8/4%); 3 years from 11 Mar 2017 to 3 Jul 2025 (12/8/4%); 4 years from 14 Jan 2011 to 10 Mar 2017 (16/12/8/4%); tiered rates for 20 Feb 2010 to 13 Jan 2011; none before 20 Feb 2010. Rates apply to the higher of price or market value.</div>`+
+    `<div class="dcm-warn"><b>Important: SSD runs from the date of purchase, not the caveat date.</b> IRAS counts the holding period from the date of purchase — in most cases the date the Option to Purchase was accepted, or the Sale and Purchase Agreement date (e.g. new launches). A caveat is normally lodged one to two weeks after that, so the actual purchase date is usually slightly earlier than shown, and the SSD period ends correspondingly earlier. The SSD figures here are estimates from caveat dates. If a sale falls close to an anniversary, check the OTP / S&amp;P date in the owner’s documents. Not tax advice — see <a href="https://www.iras.gov.sg/taxes/stamp-duty/for-property/selling-or-disposing-property/seller's-stamp-duty-(ssd)-for-residential-property" target="_blank" rel="noopener">IRAS: SSD for residential property</a>.</div></div>`;
+  let rent='';
+  if(rrOk()){ const y=rrYield({pr:c.pr,area:u.sqft||c.area,sdRaw:String(BF_RRENT.l12_to).slice(0,10)});
+    if(y) rent=`<div class="dcm-box"><div class="dcm-bh">Rent &amp; yield</div><div class="dcm-kv"><div><div class="k">Similar units rent for</div><div class="v">S$${Math.round(y.rent).toLocaleString()}/mth</div></div><div><div class="k">Based on</div><div class="v">${y.n} leases${y.thin?' (thin)':''}</div></div><div><div class="k">Est. gross yield on last price</div><div class="v">${y.y.toFixed(1)}%</div></div></div><div class="dcm-note">Median rent of leases in this project, ${y.lo.toLocaleString()}–${y.hi.toLocaleString()} sqft, last 12 months (URA REALIS). Gross, before costs, tax and vacancy.</div></div>`; }
+  const chart=`<div class="dcm-box"><div class="dcm-bh">Price history <span style="font-weight:400;font-size:12px;color:var(--mut)">${h.length} caveat${h.length===1?'':'s'}</span></div>${dcPriceChart(h)}</div>`;
+  const rows=h.slice().reverse().map((x,i,arr)=>{ const p=arr[i+1]; const s2=dcSSD(x.sdRaw); const sp=p?dcSSD(p.sdRaw,x.sdRaw):null;
+    let ch='', ar='', held='';
+    if(p&&Number(p.pr)>0){ const d=(Number(x.pr)/Number(p.pr)-1)*100, yrs=(new Date(x.sdRaw)-new Date(p.sdRaw))/3.15576e10;
+      ch=`<span class="dc-g ${d>=0?'up':'dn'}">${d>=0?'+':''}${d.toFixed(1)}% (${d>=0?'+':'−'}S$${Math.abs(Number(x.pr)-Number(p.pr)).toLocaleString()})</span>`;
+      held=yrs.toFixed(1)+' yrs'; if(yrs>=0.5) ar=((Math.pow(Number(x.pr)/Number(p.pr),1/yrs)-1)*100).toFixed(2)+'%'; }
+    return `<div class="dcm-tx"><div class="dcm-txh">${fmtSD(x.sdRaw)}<span class="dcm-tag">${esc(x.tos||'')}</span></div><div class="dcm-kv">`+
+      `<div><div class="k">Price</div><div class="v">S$${Number(x.pr).toLocaleString()}</div></div>`+
+      `<div><div class="k">Unit price</div><div class="v">S$${Math.round(Number(x.psf)).toLocaleString()} psf</div></div>`+
+      `<div><div class="k">Buyer\u2019s SSD window</div><div class="v">${s2.none?'none':'to '+fmtSD(s2.end)}</div></div>`+
+      (p?`<div><div class="k">Seller\u2019s SSD at this sale</div><div class="v">${sp.none?'None (bought pre-2010)':sp.within?sp.rate+' \u00b7 within '+sp.yrs+' yrs':'None \u00b7 held over '+sp.yrs+' yrs'}</div></div>`:'')+
+      (p?`<div><div class="k">Change vs previous</div><div class="v">${ch}</div></div><div><div class="k">Held · annualised</div><div class="v">${held}${ar?' · '+ar:''}</div></div>`:'')+
+      `</div></div>`; }).join('');
+  const hist=`<div class="dcm-box"><div class="dcm-bh">Transaction history <span style="font-weight:400;font-size:12px;color:var(--mut)">${h.length} record${h.length===1?'':'s'}</span></div><div class="dcm-hist">${rows}</div><div class="dcm-note">Prices and dates from URA caveats. SSD windows and seller’s SSD are estimated from caveat dates, not the actual purchase / sale dates (OTP or S&amp;P), which are usually one to two weeks earlier. Change and annualised return are on price only, before stamp duties, fees and costs.</div></div>`;
+  return head+cards+ssd+chart+rent+hist;
+}
 function dcSectionHTML(){
   if(!dcOk()) return '';
   const mem=isMember(), sales=mem?dcSales():{};
@@ -3061,42 +3166,29 @@ function dcSectionHTML(){
       const col=us.filter(u=>u.st===st&&u.fl>5), u0=col[0]||us.find(u=>u.st===st);
       const lp=recent(us.filter(u=>u.st===st));
       const avg=lp.length?Math.round(lp.reduce((a,b)=>a+b,0)/lp.length):null;
-      return `<div class="dc-h"><b>#${String(st).padStart(2,'0')}</b>${esc(u0.tt)} · ${u0.sqft?Number(u0.sqft).toLocaleString()+' sf':''}${mem?(avg?'<br>12m S$'+avg.toLocaleString()+' psf<br><span style="font-weight:400">'+lp.length+' sale'+(lp.length===1?'':'s')+'</span>':'<br><span style="font-weight:400">no sale in 12 mths</span>'):''}</div>`; }).join('');
-  const flAvg=fl=>{ if(!mem) return ''; const v=recent(us.filter(u=>u.fl===fl)); return v.length?'<span class="dc-fa">12m S$'+Math.round(v.reduce((a,b)=>a+b,0)/v.length).toLocaleString()+'</span><span class="dc-fa" style="font-weight:400">'+v.length+' sale'+(v.length===1?'':'s')+'</span>':'<span class="dc-fa" style="font-weight:400">\u2014</span>'; };
-  const rows=floors.map(fl=>'<div class="dc-fl">'+String(fl).padStart(2,'0')+flAvg(fl)+'</div>'+stacks.map(st=>{
+      const L5=mem?[ '12m average', avg?'S$'+avg.toLocaleString()+' psf':'\u2014', lp.length?lp.length+' sale'+(lp.length===1?'':'s'):'no sale' ]:[];
+      return `<div class="dc-h"><b>#${String(st).padStart(2,'0')}</b><span>${esc(u0.tt)} \u00b7 ${u0.sqft?Number(u0.sqft).toLocaleString()+' sf':''}</span>`+L5.map((t,k)=>`<span class="${k===1?'dc-hv':''}">${t}</span>`).join('')+`</div>`; }).join('');
+  const flAvg=fl=>{ if(!mem) return ''; const v=recent(us.filter(u=>u.fl===fl)); const av=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;
+    return '<span class="dc-fa">12m avg</span><span class="dc-fa dc-hv">'+(av?'S$'+av.toLocaleString():'\u2014')+'</span><span class="dc-fa">'+(v.length?v.length+' sale'+(v.length===1?'':'s'):'no sale')+'</span>'; };
+  const rows=floors.map(fl=>'<div class="dc-fl"><b>'+String(fl).padStart(2,'0')+'</b>'+flAvg(fl)+'</div>'+stacks.map(st=>{
       const u=at[fl+'|'+st]; if(!u) return '<div></div>';
       const c=mem?last(u):null, h=mem?(sales[dcNz(u.fa)]||[]):[];
       let bg=DC_BED[u.bt]||'#E8E4DA', dark=false;
       if(BF_DMODE==='psf'&&mem){ if(c&&Number(c.psf)>0&&pmax>pmin){ const t=(Number(c.psf)-pmin)/(pmax-pmin); bg=dcMix(t); dark=t>0.55; } else if(c&&Number(c.psf)>0){ bg=dcMix(.5); dark=false; } else bg='#FFFFFF'; }
+      const L=(cls,t)=>`<div class="${cls}">${t||'&nbsp;'}</div>`;
       let body;
-      if(!mem) body=`<div class="dc-s">${esc(u.bt)}</div><div class="dc-s">${u.sqft?Number(u.sqft).toLocaleString()+' sqft':''}</div>`;
+      if(!mem) body=L('dc-s',esc(u.bt))+L('dc-s',u.sqft?Number(u.sqft).toLocaleString()+' sqft':'')+L('dc-s','')+L('dc-s','')+L('dc-s','');
       else if(c){
-        const prev=h.length>1?h[h.length-2]:null; let g='';
-        if(prev&&Number(prev.pr)>0){ const d=(Number(c.pr)/Number(prev.pr)-1)*100; g=`<div class="dc-g ${d>=0?'up':'dn'}">${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(1)}%<span class="dc-since">since ${dcMonYY(prev.sdRaw)}</span></div>`; }
-        body=`<div class="dc-p">${dcShort(c.pr)}</div><div class="dc-s">S$${Math.round(Number(c.psf)).toLocaleString()} psf</div><div class="dc-d">${fmtSD(c.sdRaw)}</div>${g}`;
-      } else body=`<div class="dc-none">No caveat</div><div class="dc-s">${u.sqft?Number(u.sqft).toLocaleString()+' sqft':''}</div>`;
+        const prev=h.length>1?h[h.length-2]:null; let gc='dc-g', gl='', sl='';
+        if(prev&&Number(prev.pr)>0){ const d=(Number(c.pr)/Number(prev.pr)-1)*100; gc='dc-g '+(d>=0?'up':'dn'); gl=(d>=0?'\u25B2':'\u25BC')+' '+Math.abs(d).toFixed(1)+'%'; sl='since '+dcMonYY(prev.sdRaw); }
+        body=L('dc-p',dcShort(c.pr))+L('dc-s','S$'+Math.round(Number(c.psf)).toLocaleString()+' psf')+L('dc-d',fmtSD(c.sdRaw))+L(gc,gl)+L('dc-sn',sl);
+      } else body=L('dc-p dc-none','\u2014')+L('dc-none','No caveat')+L('dc-d','')+L('dc-g','')+L('dc-sn','');
       const lbl=`${u.unit}, ${u.bt}, type ${u.tc}${c?', last sold '+fmtSD(c.sdRaw)+' at S$'+Number(c.pr).toLocaleString():''}`;
       return `<div class="dc-c"><button class="dc-cell${dark?' dark':''}${BF_DU===u.fa?' on':''}" style="background:${bg}" aria-label="${esc(lbl)}" onclick="dcPick('${esc(u.fa)}')"><div class="dc-u">${esc(u.unit)}<span>${esc(u.tc)}</span></div>${body}</button></div>`; }).join('')).join('');
-  // detail
+  // detail -> pop-up (v9.9.74g)
   let det='';
-  if(BF_DU){
-    const u=BF_UMIX.find(x=>x.fa===BF_DU);
-    if(u){
-      const kv=`<div class="dc-kv"><span><b>${esc(u.bt)}</b></span><span>Type <b>${esc(u.tc)}</b></span><span><b>${u.sqft?Number(u.sqft).toLocaleString():'—'}</b> sqft</span><span>Floor <b>${u.fl}</b> · stack <b>${u.st}</b>${u.fl===5?' · level 5 (PES)':''}</span></div>`;
-      if(!mem) det=`<div class="dc-det"><h4>${esc(maskAddress(u.fa))}</h4>${kv}${lockNote()}</div>`;
-      else{
-        const h=(sales[dcNz(u.fa)]||[]).slice().reverse();
-        const rowsH=h.map((c,i)=>{ const p=h[i+1]; let ch='—', hold='';
-          if(p&&Number(p.pr)>0){ const d=(Number(c.pr)/Number(p.pr)-1)*100, yrs=(new Date(c.sdRaw)-new Date(p.sdRaw))/3.15576e10;
-            ch=`<span class="dc-g ${d>=0?'up':'dn'}">${d>=0?'+':''}${d.toFixed(1)}% (${d>=0?'+':'−'}S$${Math.abs(Number(c.pr)-Number(p.pr)).toLocaleString()})</span>`; hold=yrs>0?yrs.toFixed(1)+' yrs':''; }
-          return `<tr><td class="mono nowrap">${fmtSD(c.sdRaw)}</td><td class="sub">${esc(c.tos||'')}</td><td class="mono num">S$${Number(c.pr).toLocaleString()}</td><td class="mono num">S$${Math.round(Number(c.psf)).toLocaleString()}</td><td class="mono num">${ch}</td><td class="mono num">${hold}</td></tr>`; }).join('')||'<tr><td colspan="6" style="padding:14px;color:var(--mut)">No caveat lodged for this unit yet.</td></tr>';
-        let rent='';
-        if(rrOk()&&h.length){ const y=rrYield({pr:h[0].pr,area:u.sqft||h[0].area,sdRaw:String(BF_RRENT.l12_to).slice(0,10)});
-          if(y) rent=`<div class="rb-note">Similar units here rent for about <b>S$${Math.round(y.rent).toLocaleString()}/mth</b> (${y.n} leases, ${y.lo.toLocaleString()}–${y.hi.toLocaleString()} sqft, last 12 months) → est. gross yield <b>${y.y.toFixed(1)}%</b> on the last price${y.thin?' (thin data)':''}.</div>`; }
-        det=`<div class="dc-det"><h4>${esc(u.fa)}</h4>${kv}<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Date</th><th>Sale type</th><th class="num">Price</th><th class="num">PSF</th><th class="num">Change vs previous</th><th class="num">Held</th></tr></thead><tbody>${rowsH}</tbody></table></div>${rent}</div>`;
-      }
-    }
-  }
+  if(BF_DU){ const u=BF_UMIX.find(x=>x.fa===BF_DU);
+    if(u) det=`<div class="dcm-ov" onclick="if(event.target===this)dcClose()"><div class="dcm" role="dialog" aria-modal="true" aria-label="${esc(u.fa)}">${dcModalHTML(u, mem?(sales[dcNz(u.fa)]||[]):[], mem)}</div></div>`; }
   const sold=mem?us.filter(u=>last(u)).length:null;
   return `<div class="bf-sec bf-dist">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
     `<div class="dc-bar"><span class="dc-grp"><span class="dc-lbl">Block</span>${blkChips}</span>${modeChips}</div>${legend}`+
