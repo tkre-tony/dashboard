@@ -2889,19 +2889,26 @@ function rrYieldCell(c){
   return `<div class="bought-lbl">Est. yield</div><div class="bought-val rr-y" title="S$${Math.round(r.rent).toLocaleString()}/mth median rent · ${r.n} leases, ${r.lo.toLocaleString()}–${r.hi.toLocaleString()} sqft, last 12 months">${r.y.toFixed(1)}%${r.thin?'<span class="rr-thin">THIN</span>':''}</div>`;
 }
 function rrYieldChart(qs){
-  const pts=qs.filter(q=>q.rent_psf!=null&&q.sale_psf!=null&&q.sale_psf>0).map(q=>({q:q.q,y:Number(q.rent_psf)*12/Number(q.sale_psf)*100}));
+  const pts=qs.filter(q=>q.rent_psf!=null&&q.sale_psf!=null&&q.sale_psf>0).map(q=>Object.assign({y:Number(q.rent_psf)*12/Number(q.sale_psf)*100},q));
   if(pts.length<2) return '';
-  const W=640,H=200,L=50,R=620,T=26,B=160;
+  /* v9.9.72b: sale psf / rent psf / counts drawn inside the chart under each quarter (no scroll table) */
+  const W=640,H=262,L=96,R=626,T=26,B=150;
   const ys=pts.map(p=>p.y); let mn=Math.floor((Math.min.apply(null,ys)-0.2)*10)/10, mx=Math.ceil((Math.max.apply(null,ys)+0.2)*10)/10; if(mx-mn<0.4){mx+=0.2;mn-=0.2;}
-  const X=i=>L+18+i*((R-L-36)/(pts.length-1)), Y=v=>B-(v-mn)/(mx-mn)*(B-T);
+  const X=i=>L+24+i*((R-L-48)/(pts.length-1)), Y=v=>B-(v-mn)/(mx-mn)*(B-T);
   const last=String(BF_RRENT.l12_to||'').slice(5,7), open=last&&!['03','06','09','12'].includes(last);
-  const grid=[mx,(mx+mn)/2,mn].map(v=>`<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${R}" y2="${Y(v).toFixed(1)}" stroke="#EFE8D8"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6B5B3E" font-family="ui-monospace,Menlo,Consolas,monospace">${v.toFixed(1)}%</text>`).join('');
+  const mono='font-family="ui-monospace,Menlo,Consolas,monospace"';
+  const grid=[mx,(mx+mn)/2,mn].map(v=>`<line x1="${L}" y1="${Y(v).toFixed(1)}" x2="${R}" y2="${Y(v).toFixed(1)}" stroke="#EFE8D8"/><text x="${L-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6B5B3E" ${mono}>${v.toFixed(1)}%</text>`).join('');
   const line=`<polyline points="${pts.map((p,i)=>X(i).toFixed(1)+','+Y(p.y).toFixed(1)).join(' ')}" fill="none" stroke="#1a4f9c" stroke-width="2.4"/>`;
-  const dots=pts.map((p,i)=>{ const isOpen=open&&i===pts.length-1;
-    return `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4.5" fill="${isOpen?'#FFFCF5':'#1a4f9c'}" stroke="#1a4f9c" stroke-width="2"><title>${rrQ(p.q)}: ${p.y.toFixed(2)}%</title></circle>`+
-      `<text x="${X(i).toFixed(1)}" y="${(Y(p.y)-10).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#15233f" font-family="ui-monospace,Menlo,Consolas,monospace">${p.y.toFixed(1)}%</text>`+
-      `<text x="${X(i).toFixed(1)}" y="${B+22}" text-anchor="middle" font-size="10.5" fill="#4a4a4a">${rrQ(p.q)}${isOpen?'*':''}</text>`; }).join('');
-  return `<svg class="rr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Implied gross yield by quarter">${grid}${line}${dots}</svg>`+(open?`<div class="rb-note" style="margin-top:2px">* Quarter not complete yet.</div>`:'');
+  const rows=[[B+24,'Quarter'],[B+46,'Sale psf'],[B+66,'Rent psf'],[B+86,'Sales · leases']];
+  const lbls=`<line x1="${L-90}" y1="${B+32}" x2="${R}" y2="${B+32}" stroke="#E8DFC8"/>`+rows.map(([y,t],k)=>`<text x="${L-90}" y="${y}" font-size="10.5" fill="${k?'#6B5B3E':'#15233f'}" font-weight="${k?400:700}">${t}</text>`).join('');
+  const dots=pts.map((p,i)=>{ const isOpen=open&&i===pts.length-1, x=X(i).toFixed(1);
+    return `<circle cx="${x}" cy="${Y(p.y).toFixed(1)}" r="4.5" fill="${isOpen?'#FFFCF5':'#1a4f9c'}" stroke="#1a4f9c" stroke-width="2"><title>${rrQ(p.q)}: ${p.y.toFixed(2)}%</title></circle>`+
+      `<text x="${x}" y="${(Y(p.y)-10).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#15233f" ${mono}>${p.y.toFixed(1)}%</text>`+
+      `<text x="${x}" y="${B+24}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#15233f">${rrQ(p.q)}${isOpen?'*':''}</text>`+
+      `<text x="${x}" y="${B+46}" text-anchor="middle" font-size="10.5" fill="#111827" ${mono}>${Number(p.sale_psf).toLocaleString()}</text>`+
+      `<text x="${x}" y="${B+66}" text-anchor="middle" font-size="10.5" fill="#111827" ${mono}>${Number(p.rent_psf).toFixed(2)}</text>`+
+      `<text x="${x}" y="${B+86}" text-anchor="middle" font-size="10" fill="#6B5B3E" ${mono}>${p.sale_n||0}·${p.rent_n||0}</text>`; }).join('');
+  return `<svg class="rr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Implied gross yield by quarter, with median sale psf and rent psf">${grid}${line}${lbls}${dots}</svg>`+(open?`<div class="rb-note" style="margin-top:2px">* Quarter not complete yet.</div>`:'');
 }
 function resRentSectionHTML(){
   const p=CUR_PIN; if(!p||!RR_TYPES[p.t]||!rrOk()) return '';
@@ -2920,10 +2927,7 @@ function resRentSectionHTML(){
   const bandRows=(R.bands||[]).map(b=>`<tr class="${b.n<RR_MIN_N?'thin':''}"><td>${Number(b.lo).toLocaleString()} – ${Number(b.hi).toLocaleString()}</td><td>${b.n}</td><td>${rrMoney(b.median)}</td><td>${b.n>1?Number(b.min).toLocaleString()+' – '+Number(b.max).toLocaleString():'—'}</td></tr>`).join('');
   const qs=(R.quarters||[]);
   const chart=rrYieldChart(qs);
-  const qtbl=qs.length?`<div class="rb-tblwrap"><table class="rb-tbl rr-tbl"><thead><tr><th>Quarter</th>${qs.map(q=>`<th>${rrQ(q.q)}</th>`).join('')}</tr></thead><tbody>`+
-    `<tr><td>Sale psf</td>${qs.map(q=>`<td>${q.sale_psf!=null?Number(q.sale_psf).toLocaleString():'—'}</td>`).join('')}</tr>`+
-    `<tr><td>Rent psf</td>${qs.map(q=>`<td>${q.rent_psf!=null?Number(q.rent_psf).toFixed(2):'—'}</td>`).join('')}</tr>`+
-    `<tr><td>Sales · leases</td>${qs.map(q=>`<td>${q.sale_n||0} · ${q.rent_n||0}</td>`).join('')}</tr></tbody></table></div>`:'';
+  const qtbl='';
   return `<div class="bf-sec"><div class="bf-h">Rent &amp; Yield <span class="bf-cnt">URA REALIS rental contracts · last 12 months (${win}) · ${Number(R.l12_n||0).toLocaleString()} leases</span></div>`+
     (cards?`<div class="rr-grid">${cards}</div>`:'')+ctx+
     `<div class="rr-cols">`+
