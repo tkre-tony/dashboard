@@ -458,13 +458,21 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .dc-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:#4a4a4a;margin:0 0 10px}
 .dc-sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15);vertical-align:-2px;margin-right:5px}
 .dc-wrap{overflow-x:auto;border:1px solid var(--bdr);border-radius:10px;background:var(--srf)}
-.dc-tbl{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed}
+.dc-grid{display:grid;gap:3px;padding:3px;box-sizing:border-box;width:100%}
+.dc-h{font-size:10.5px;color:var(--mut);font-weight:700;padding:4px 2px;text-align:center;align-self:end;line-height:1.35;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dc-h b{display:block;font-size:12px;color:var(--txt)}
+.dc-grid>.dc-fl{position:sticky;left:0;background:var(--srf);z-index:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--txt);display:flex;align-items:center;justify-content:flex-end;padding-right:6px}
+.dc-grid>.dc-h.dc-fl{align-items:flex-end;padding-bottom:4px;font-family:inherit;font-size:10.5px;color:var(--mut);text-align:right;line-height:1.35}
+.dc-grid>.dc-fl{flex-direction:column;align-items:flex-end;justify-content:center;text-align:right}
+.dc-fa{display:block;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:10px;font-weight:600;color:var(--mut);line-height:1.3;white-space:nowrap}
+.dc-c{min-width:0;display:flex}
+.dc-cell>div{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dc-tbl th.dc-fl{width:50px}
 .dc-since{display:block;font-weight:400;opacity:.85}
 .dc-tbl th{font-size:10.5px;color:var(--mut);font-weight:700;padding:4px 2px;text-align:center;vertical-align:bottom;line-height:1.35}
 .dc-tbl th b{display:block;font-size:12px;color:var(--txt)}
 .dc-tbl th.dc-fl,.dc-tbl td.dc-fl{position:sticky;left:0;background:var(--srf);z-index:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--txt);padding:0 8px;text-align:right}
-.dc-cell{width:100%;min-width:0;min-height:74px;border:1px solid rgba(0,0,0,.08);border-radius:6px;padding:5px 6px;text-align:left;cursor:pointer;font:inherit;color:#15233f;display:flex;flex-direction:column;gap:1px}
+.dc-cell{width:100%;min-width:0;height:104px;min-height:104px;overflow:hidden;border:1px solid rgba(0,0,0,.08);border-radius:6px;padding:5px 6px;text-align:left;cursor:pointer;font:inherit;color:#15233f;display:flex;flex-direction:column;gap:1px}
 .dc-cell:hover{outline:2px solid #1a4f9c}.dc-cell.on{outline:3px solid #15233f}
 .dc-u{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700;display:flex;justify-content:space-between;gap:6px}
 .dc-u span{font-weight:400;opacity:.75}
@@ -3034,6 +3042,8 @@ function dcMix(t){ const a=[244,239,227], b=[26,79,156]; return 'rgb('+a.map((x,
 function dcSectionHTML(){
   if(!dcOk()) return '';
   const mem=isMember(), sales=mem?dcSales():{};
+  const dcCut=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
+  const recent=list=>list.flatMap(u=>(sales[dcNz(u.fa)]||[]).filter(c=>String(c.sdRaw)>=dcCut)).map(c=>Number(c.psf)).filter(v=>v>0);
   const blks=[...new Set(BF_UMIX.map(u=>u.addr))].sort((x,y)=>parseInt(x)-parseInt(y)||x.localeCompare(y));
   if(!BF_DBLK||!blks.includes(BF_DBLK)) BF_DBLK=blks[0];
   const us=BF_UMIX.filter(u=>u.addr===BF_DBLK);
@@ -3047,13 +3057,14 @@ function dcSectionHTML(){
   const legend=BF_DMODE==='psf'&&mem&&psfs.length?
     `<div class="dc-legend"><span><span class="dc-sw" style="background:${dcMix(0)}"></span>S$${Math.round(pmin).toLocaleString()} psf</span><span><span class="dc-sw" style="background:${dcMix(.5)}"></span>mid</span><span><span class="dc-sw" style="background:${dcMix(1)}"></span>S$${Math.round(pmax).toLocaleString()} psf</span><span><span class="dc-sw" style="background:#fff"></span>no caveat</span></div>`:
     `<div class="dc-legend">${Object.keys(DC_BED).filter(k=>BF_UMIX.some(u=>u.bt===k)).map(k=>`<span><span class="dc-sw" style="background:${DC_BED[k]}"></span>${k} · ${BF_UMIX.filter(u=>u.bt===k).length}</span>`).join('')}</div>`;
-  const head='<tr><th class="dc-fl">Floor</th>'+stacks.map(st=>{
+  const head='<div class="dc-h dc-fl">Stack →<br>Floor ↓</div>'+stacks.map(st=>{
       const col=us.filter(u=>u.st===st&&u.fl>5), u0=col[0]||us.find(u=>u.st===st);
-      const lp=col.map(last).filter(Boolean).map(c=>Number(c.psf)).filter(v=>v>0);
+      const lp=recent(us.filter(u=>u.st===st));
       const avg=lp.length?Math.round(lp.reduce((a,b)=>a+b,0)/lp.length):null;
-      return `<th><b>#${String(st).padStart(2,'0')}</b>${esc(u0.tt)} · ${u0.sqft?Number(u0.sqft).toLocaleString()+' sf':''}${mem&&avg?'<br>avg S$'+avg.toLocaleString()+' psf':''}</th>`; }).join('')+'</tr>';
-  const rows=floors.map(fl=>'<tr><td class="dc-fl">'+String(fl).padStart(2,'0')+'</td>'+stacks.map(st=>{
-      const u=at[fl+'|'+st]; if(!u) return '<td></td>';
+      return `<div class="dc-h"><b>#${String(st).padStart(2,'0')}</b>${esc(u0.tt)} · ${u0.sqft?Number(u0.sqft).toLocaleString()+' sf':''}${mem?(avg?'<br>12m S$'+avg.toLocaleString()+' psf<br><span style="font-weight:400">'+lp.length+' sale'+(lp.length===1?'':'s')+'</span>':'<br><span style="font-weight:400">no sale in 12 mths</span>'):''}</div>`; }).join('');
+  const flAvg=fl=>{ if(!mem) return ''; const v=recent(us.filter(u=>u.fl===fl)); return v.length?'<span class="dc-fa">12m S$'+Math.round(v.reduce((a,b)=>a+b,0)/v.length).toLocaleString()+'</span><span class="dc-fa" style="font-weight:400">'+v.length+' sale'+(v.length===1?'':'s')+'</span>':'<span class="dc-fa" style="font-weight:400">\u2014</span>'; };
+  const rows=floors.map(fl=>'<div class="dc-fl">'+String(fl).padStart(2,'0')+flAvg(fl)+'</div>'+stacks.map(st=>{
+      const u=at[fl+'|'+st]; if(!u) return '<div></div>';
       const c=mem?last(u):null, h=mem?(sales[dcNz(u.fa)]||[]):[];
       let bg=DC_BED[u.bt]||'#E8E4DA', dark=false;
       if(BF_DMODE==='psf'&&mem){ if(c&&Number(c.psf)>0&&pmax>pmin){ const t=(Number(c.psf)-pmin)/(pmax-pmin); bg=dcMix(t); dark=t>0.55; } else if(c&&Number(c.psf)>0){ bg=dcMix(.5); dark=false; } else bg='#FFFFFF'; }
@@ -3065,7 +3076,7 @@ function dcSectionHTML(){
         body=`<div class="dc-p">${dcShort(c.pr)}</div><div class="dc-s">S$${Math.round(Number(c.psf)).toLocaleString()} psf</div><div class="dc-d">${fmtSD(c.sdRaw)}</div>${g}`;
       } else body=`<div class="dc-none">No caveat</div><div class="dc-s">${u.sqft?Number(u.sqft).toLocaleString()+' sqft':''}</div>`;
       const lbl=`${u.unit}, ${u.bt}, type ${u.tc}${c?', last sold '+fmtSD(c.sdRaw)+' at S$'+Number(c.pr).toLocaleString():''}`;
-      return `<td><button class="dc-cell${dark?' dark':''}${BF_DU===u.fa?' on':''}" style="background:${bg}" aria-label="${esc(lbl)}" onclick="dcPick('${esc(u.fa)}')"><div class="dc-u">${esc(u.unit)}<span>${esc(u.tc)}</span></div>${body}</button></td>`; }).join('')+'</tr>').join('');
+      return `<div class="dc-c"><button class="dc-cell${dark?' dark':''}${BF_DU===u.fa?' on':''}" style="background:${bg}" aria-label="${esc(lbl)}" onclick="dcPick('${esc(u.fa)}')"><div class="dc-u">${esc(u.unit)}<span>${esc(u.tc)}</span></div>${body}</button></div>`; }).join('')).join('');
   // detail
   let det='';
   if(BF_DU){
@@ -3089,8 +3100,8 @@ function dcSectionHTML(){
   const sold=mem?us.filter(u=>last(u)).length:null;
   return `<div class="bf-sec bf-dist">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
     `<div class="dc-bar"><span class="dc-grp"><span class="dc-lbl">Block</span>${blkChips}</span>${modeChips}</div>${legend}`+
-    `<div class="dc-wrap"><table class="dc-tbl" style="min-width:${50+stacks.length*104}px"><thead>${head}</thead><tbody>${rows}</tbody></table></div>${det}`+
-    `<div class="rb-note">${us.length} units in ${esc(BF_DBLK)}${mem?' · '+sold+' with at least one caveat':''}. Each cell shows the unit’s latest caveat and the change from the caveat before it; tap a unit for its full history${mem?'':' (sign in free to see unit-level sales)'}. Unit types and sizes from the developer’s sales brochure; areas are estimates subject to final survey. Gains are price changes only, before stamp duties and costs.</div></div>`;
+    `<div class="dc-wrap"><div class="dc-grid" style="grid-template-columns:84px repeat(${stacks.length},minmax(0,1fr));min-width:${84+stacks.length*86}px">${head}${rows}</div></div>${det}`+
+    `<div class="rb-note">${us.length} units in ${esc(BF_DBLK)}${mem?' · '+sold+' with at least one caveat \u00b7 stack and floor averages use caveats from the last 12 months only':''}. Each cell shows the unit’s latest caveat and the change from the caveat before it; tap a unit for its full history${mem?'':' (sign in free to see unit-level sales)'}. Unit types and sizes from the developer’s sales brochure; areas are estimates subject to final survey. Gains are price changes only, before stamp duties and costs.</div></div>`;
 }
 function rrListSectionHTML(){
   if(!rrListOk()) return '';
