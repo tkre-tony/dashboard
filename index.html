@@ -449,6 +449,11 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .rr-tbl tr.thin td{color:#9a917e}
 .rr-svg{width:100%;height:auto;display:block}
 .rr-y{color:var(--g1);font-weight:700}
+.bf-body.list-rent .bf-cav{display:none}.bf-body:not(.list-rent) .bf-rlist{display:none}
+.bf-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bf-tab{border:1px solid var(--bdr);background:var(--srf2);border-radius:7px;padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;color:var(--mut)}
+.bf-tab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.rr-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .rr-thin{font-family:system-ui,sans-serif;font-size:9.5px;font-weight:700;color:#8A5A00;background:#FFF1CC;border-radius:3px;padding:1px 4px;margin-left:4px}
 .mktvol{flex:none;padding:9px 12px 6px;border-bottom:1px solid var(--bdr);background:var(--srf)}
 .mv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
@@ -1147,7 +1152,8 @@ window.addEventListener('resize',function(){ clearTimeout(_mvRz); _mvRz=setTimeo
 let detailTab='caveats', BLD_TXNS=null, BLD_TXN_KEY=null, BLD_SHOWN=0, _bldSeq=0, _preDetailSplit=null; const BLD_PAGE=25;
 let CUR_PIN=null, BF_OPEN=false, BF_PAGE=0, BF_SIZE=25, BF_PERIOD='all'; let BF_SORT={k:'sd',dir:'desc'}; let BLD_PAIRS={};
 let BF_RENT=null, BF_RENT_KEY=null;
-let BF_RRENT=null, BF_RRENT_KEY=null;   // v9.9.72 (S453): residential rent & yield for the open condo / apartment / EC building (pa_res_rent RPC)
+let BF_RRENT=null, BF_RRENT_KEY=null;
+let BF_LIST='cav', BF_RLIST=null, BF_RL_BED='all', BF_RL_PAGE=0;   // v9.9.73 (S453): All Caveats | All Rentals tab (pa_res_rent_list RPC)   // v9.9.72 (S453): residential rent & yield for the open condo / apartment / EC building (pa_res_rent RPC)
 let BF_CRENT=null, BF_CRENT_KEY=null;   // v9.9.64: REALIS street/district rents for the open commercial building (pa_commercial_rent RPC)   // v9.9.54: JTC rent benchmark for the open industrial building (pa_rent_benchmark RPC)
 
 // chip display value -> the URA property_type strings stored in the DB (for server-side filter)
@@ -2563,7 +2569,7 @@ function renderBldTxns(){
 function showMoreBldTxns(){ BLD_SHOWN+=50; renderBldTxns(); }
 
 // ===== Full-width building detail view (S140 inc2): basic chart + full caveat table =====
-function openBuildingFull(){ if(!CUR_PIN) return; BF_OPEN=true; BF_PAGE=0;
+function openBuildingFull(){ if(!CUR_PIN) return; BF_OPEN=true; BF_PAGE=0; BF_LIST='cav';
   document.getElementById('detailFull').classList.add('show'); renderBuildingFull(); }
 function closeBuildingFull(){ BF_OPEN=false; document.getElementById('detailFull').classList.remove('show'); }
 function bfFiltered(){
@@ -2853,7 +2859,8 @@ function rrProject(){
 }
 async function loadResRent(){
   const key=rrProject(); if(!key||BF_RRENT_KEY===key) return;
-  BF_RRENT_KEY=key; BF_RRENT=null;
+  BF_RRENT_KEY=key; BF_RRENT=null; BF_RLIST=null; BF_RL_PAGE=0; BF_RL_BED='all';
+  loadResRentList(key);
   try{
     const res=await fetch(SUPA_REST+'/rpc/pa_res_rent',{method:'POST',
       headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
@@ -2937,6 +2944,58 @@ function resRentSectionHTML(){
     `</div>`+
     `<div class="rb-note">Source: URA REALIS private residential rental contracts (lease commencement month) and URA caveats. Rent psf uses the midpoint of URA's size band. Est. yield on caveat rows: median rent of the same size band over the last 12 months × 12 ÷ price, shown for caveats from ${rrMon(R.l12_from)}; under ${RR_MIN_N} leases the band widens to its neighbours and is marked THIN. Gross, before costs, tax and vacancy. Indicative only, not a valuation.</div></div>`;
 }
+// ===== v9.9.73 (S453): All Rentals list on the full building view =====
+async function loadResRentList(key){
+  try{
+    const res=await fetch(SUPA_REST+'/rpc/pa_res_rent_list',{method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+      body:JSON.stringify({p_project:key})});
+    if(!res.ok) return;
+    const j=await res.json();
+    if(BF_RRENT_KEY!==key||!Array.isArray(j)) return;
+    BF_RLIST=j; if(BF_OPEN) renderBuildingFull();
+  }catch(e){ /* rentals list is an enhancement; ignore */ }
+}
+function rrListOk(){ const p=CUR_PIN; return !!(p&&RR_TYPES[p.t]&&BF_RRENT_KEY===rrProject()&&Array.isArray(BF_RLIST)&&BF_RLIST.length); }
+function bfSetList(w){ BF_LIST=w; renderBuildingFull(); }
+function rrSetBed(b){ BF_RL_BED=b; BF_RL_PAGE=0; renderBuildingFull(); }
+function rrPage(d){ BF_RL_PAGE+=d; renderBuildingFull(); }
+function rrBedKey(r){ return r.bed==null?'na':(r.bed>=4?'4':String(r.bed)); }
+function bfListHead(total){
+  const cav=`${total.toLocaleString()} record${total===1?'':'s'}${isMember()?'':' · masked'}`;
+  if(!rrListOk()) return `<div class="bf-h">All Caveats <span class="bf-cnt">${cav}</span></div>`;
+  const n=BF_RLIST.length;
+  return `<div class="bf-h"><span class="bf-tabs"><button class="bf-tab${BF_LIST!=='rent'?' on':''}" onclick="bfSetList('cav')">All Caveats · ${total.toLocaleString()}</button>`+
+    `<button class="bf-tab${BF_LIST==='rent'?' on':''}" onclick="bfSetList('rent')">All Rentals · ${n.toLocaleString()}</button></span>`+
+    `<span class="bf-cnt">${BF_LIST==='rent'?'URA REALIS rental contracts · since '+rrMon(BF_RLIST[n-1].m):cav}</span></div>`;
+}
+function rrListSectionHTML(){
+  if(!rrListOk()) return '';
+  const all=BF_RLIST, cnt={all:all.length};
+  all.forEach(r=>{ const k=rrBedKey(r); cnt[k]=(cnt[k]||0)+1; });
+  const rows=BF_RL_BED==='all'?all:all.filter(r=>rrBedKey(r)===BF_RL_BED);
+  const total=rows.length, pages=Math.max(1,Math.ceil(total/BF_SIZE));
+  if(BF_RL_PAGE>pages-1)BF_RL_PAGE=pages-1; if(BF_RL_PAGE<0)BF_RL_PAGE=0;
+  const start=BF_RL_PAGE*BF_SIZE, end=Math.min(start+BF_SIZE,total);
+  const chipDefs=[['all','All'],['1','1-bed'],['2','2-bed'],['3','3-bed'],['4','4-bed +'],['na','Not stated']].filter(([k])=>cnt[k]);
+  const chips=chipDefs.map(([k,l])=>`<button class="bf-chip${BF_RL_BED===k?' on':''}" onclick="rrSetBed('${k}')">${l} · ${cnt[k]}</button>`).join('');
+  const body=rows.slice(start,end).map(r=>{
+    const mid=(Number(r.lo)+Number(r.hi))/2, psf=mid>0?Number(r.rent)/mid:null;
+    return `<tr><td class="mono nowrap">${rrMon(r.m)}</td><td class="mono num">${r.bed==null?'—':r.bed}</td>`+
+      `<td class="mono num">${Number(r.lo).toLocaleString()} – ${Number(r.hi).toLocaleString()}</td>`+
+      `<td class="mono num">S$${Number(r.rent).toLocaleString()}</td><td class="mono num">${psf?'S$'+psf.toFixed(2):'—'}</td>`+
+      `<td class="sub">${esc(r.type==='Non-landed Properties'?'Non-landed':r.type||'')}</td></tr>`; }).join('')||
+    '<tr><td colspan="6" style="padding:22px;text-align:center;color:var(--mut)">No leases for this filter.</td></tr>';
+  return `<div class="bf-sec bf-rlist">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
+    `<div class="rr-chips">${chips}</div>`+
+    `<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Lease start</th><th class="num">Bedrooms</th><th class="num">Size (sqft)</th><th class="num">Monthly rent</th><th class="num">Rent psf (est.)</th><th>Type</th></tr></thead><tbody>${body}</tbody></table></div>`+
+    `<div class="bf-foot"><span>Showing ${total?start+1:0}–${end} of ${total.toLocaleString()}</span>`+
+      `<span class="bf-pager"><button class="bf-pg" ${BF_RL_PAGE<=0?'disabled':''} onclick="rrPage(-1)">‹</button>`+
+      `<span>Page ${BF_RL_PAGE+1} / ${pages}</span>`+
+      `<button class="bf-pg" ${BF_RL_PAGE>=pages-1?'disabled':''} onclick="rrPage(1)">›</button>`+
+      `<select class="bf-size" onchange="bfSetSize(this.value)">${[10,25,50,100].map(n=>`<option value="${n}"${n===BF_SIZE?' selected':''}>Show ${n}</option>`).join('')}</select></span></div>`+
+    `<div class="rb-note">Source: URA REALIS private residential rental contracts, by lease commencement month. URA publishes size bands, not exact areas or unit numbers; rent psf uses the band midpoint.</div></div>`;
+}
 function renderBuildingFull(){
   const el=document.getElementById('detailFull'); if(!el||!CUR_PIN) return;
   const p=CUR_PIN, hcol=TYPE_COLORS[p.t]||'#888';
@@ -2978,7 +3037,7 @@ function renderBuildingFull(){
   }).join('')||'<tr><td colspan="11" style="padding:22px;text-align:center;color:var(--mut)">No caveats in this period.</td></tr>';
   const pchips=['all','10y','5y','3y','1y'].map(xx=>`<button class="bf-chip${BF_PERIOD===xx?' on':''}" onclick="bfSetPeriod('${xx}')">${xx==='all'?'All':xx.toUpperCase()}</button>`).join('');
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
-  el.innerHTML=head+`<div class="bf-body">
+  el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':''}">
     <div class="bf-sec">
       <div class="bf-h">Transaction Volume <span class="bf-periods">${pchips}</span></div>
       ${volumeChartSVG(all)}
@@ -2986,8 +3045,8 @@ function renderBuildingFull(){
     ${rentSectionHTML()}
     ${commercialRentSectionHTML()}
     ${resRentSectionHTML()}
-    <div class="bf-sec">
-      <div class="bf-h">All Caveats <span class="bf-cnt">${total.toLocaleString()} record${total===1?'':'s'}${isMember()?'':' \u00b7 masked'}</span></div>
+    <div class="bf-sec bf-cav">
+      ${bfListHead(total)}
       <div class="bf-tablewrap"><table class="mptbl"><thead><tr>`+
         th('sd','Date')+th('di','Dist.')+th('n','Project')+th('addr','Address')+
         th('tos','Sale Type')+th('t','Type')+th('toa','Area Type')+
@@ -3004,6 +3063,7 @@ function renderBuildingFull(){
       </div>
       ${lockNote()}
     </div>
+    ${rrListSectionHTML()}
   </div>`;
   loadRentBenchmark();
   loadCommercialRent();
