@@ -3618,6 +3618,11 @@ function acSegCounts(q){
   q=String(q||'').trim().toLowerCase(); var segs={}; if(q.length<2) return segs;
   var data=acData();
   for(var i=0;i<data.length;i++){ if((data[i].n||'').toLowerCase()===q) segs[data[i].seg]=(segs[data[i].seg]||0)+(Number(data[i].d)||0); }
+  if(Object.keys(segs).length||q.length<4) return segs;
+  var hit=[], names={};   // v9.9.74r: no exact name - try names containing the text, if they are few
+  for(var j=0;j<data.length;j++){ var nm=(data[j].n||'').toLowerCase(); if(nm&&nm!=='n.a.'&&nm.indexOf(q)>=0){ hit.push(data[j]); names[nm]=1; } }
+  if(!hit.length||Object.keys(names).length>5) return {};
+  hit.forEach(function(o){ segs[o.seg]=(segs[o.seg]||0)+(Number(o.d)||0); });
   return segs;
 }
 function acAutoSeg(){
