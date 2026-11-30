@@ -3114,7 +3114,11 @@ function bfListHead(total){
     `</span><span class="bf-cnt">${right}</span></div>`;
 }
 // ===== v9.9.74 (S453): Distribution Chart =====
-const DC_BED={'1 Bedroom':'#CFE0F5','2 Bedroom':'#CDEBDD','2 Bedroom Premium':'#E6EFC4','2 Bedroom Dual Key':'#F3E2C2','3 Bedroom':'#F2D3CF','3 Bedroom Premium':'#E3D5F0'};
+const DC_BED={'1 Bedroom':'#CFE0F5','2 Bedroom':'#CDEBDD','2 Bedroom Premium':'#E6EFC4','2 Bedroom Dual Key':'#F3E2C2','3 Bedroom':'#F2D3CF','3 Bedroom Premium':'#E3D5F0',
+  /* v9.9.76c (S454): more brochure families (Lucerne Grand) */
+  '1 Bedroom + Study':'#B8D4EF','2 Bedroom + Study':'#A9DCCB','3 Bedroom + Study':'#EBC0BA','3 Bedroom Premium + Study':'#D7C3EC','3 Bedroom Dual Key':'#F0CFA8',
+  '4 Bedroom':'#F6E3A6','4 Bedroom Premium':'#EAD9B0','4 Bedroom Premium + Study':'#F3CDB8','4 Bedroom Premium + Entertainment':'#D9BFA6','4 Bedroom Dual Key':'#E7C9A0',
+  '5 Bedroom':'#C9D3E8','5 Bedroom Premium':'#BCC8E2','Penthouse':'#CDB7D9'};
 function dcNz(x){ return String(x||'').toUpperCase().replace(/\s+/g,' ').trim().replace(/\s*#\s*0*(\d{1,3})\s*-\s*0*(\d{1,4})([A-Z]?)\b/,(m,a,b,c)=>' #'+String(a).padStart(2,'0')+'-'+String(b).padStart(2,'0')+c).trim(); }
 // v9.9.74k: size bands stand in for bedroom type when the tower is inferred from caveats
 const DC_SZ=[[549,'Up to 549 sqft','#CFE0F5'],[799,'550–799 sqft','#CDEBDD'],[1099,'800–1,099 sqft','#E6EFC4'],[1499,'1,100–1,499 sqft','#F3E2C2'],[1999,'1,500–1,999 sqft','#F2D3CF'],[1e12,'2,000 sqft and above','#E3D5F0']];
@@ -3299,7 +3303,7 @@ function dcSectionHTML(){
   const modeChips=mem?`<span class="dc-grp"><span class="dc-lbl">Colour</span><button class="bf-chip${BF_DMODE==='bed'?' on':''}" onclick="dcSetMode('bed')">${BF_UMIX_SRC==='cav'?'Unit size':'Bedroom type'}</button><button class="bf-chip${BF_DMODE==='psf'?' on':''}" onclick="dcSetMode('psf')" title="Shade each unit by the psf of its latest caveat">Latest psf</button></span>`:'';
   const legend=BF_DMODE==='psf'&&mem&&psfs.length?
     `<div class="dc-legend"><span style="font-weight:600">Shaded by each unit’s latest caveat psf (this block):</span><span><span class="dc-sw" style="background:${dcMix(0)}"></span>Lowest S$${Math.round(pmin).toLocaleString()} psf</span><span><span class="dc-sw" style="background:${dcMix(.5)}"></span>Middle</span><span><span class="dc-sw" style="background:${dcMix(1)}"></span>Highest S$${Math.round(pmax).toLocaleString()} psf</span><span><span class="dc-sw" style="background:#fff"></span>No caveat yet</span>${dcMirNote()}</div>`:
-    `<div class="dc-legend">${Object.keys(DC_BED).filter(k=>BF_UMIX.some(u=>u.bt===k)).map(k=>`<span><span class="dc-sw" style="background:${DC_BED[k]}"></span>${k} · ${BF_UMIX.filter(u=>u.bt===k).length}</span>`).join('')}${dcMirNote()}</div>`;
+    `<div class="dc-legend">${Object.keys(DC_BED).filter(k=>BF_UMIX.some(u=>u.bt===k)).concat([...new Set(BF_UMIX.map(u=>u.bt).filter(k=>k&&!(k in DC_BED)))]).map(k=>`<span><span class="dc-sw" style="background:${DC_BED[k]||'#E8E4DA'}"></span>${k} · ${BF_UMIX.filter(u=>u.bt===k).length}</span>`).join('')}${dcMirNote()}</div>`;
   const head='<div class="dc-h dc-fl">Stack →<br>Floor ↓</div>'+stacks.map(st=>{
       const col=us.filter(u=>u.st===st&&u.fl>5), u0=col[0]||us.find(u=>u.st===st);
       const lp=recent(us.filter(u=>u.st===st));
