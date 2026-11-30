@@ -2732,7 +2732,31 @@ function bfSort(k){ if(BF_SORT.k===k){BF_SORT.dir=BF_SORT.dir==='asc'?'desc':'as
 function bfSetPeriod(p){ BF_PERIOD=p; BF_PAGE=0; renderBuildingFull(); }
 function bfSetSize(n){ BF_SIZE=+n; BF_PAGE=0; renderBuildingFull(); }
 function bfPage(d){ BF_PAGE+=d; renderBuildingFull(); }
+let BF_VGRAN='m';   // v9.9.78d (S454): Transaction Volume chart, m = monthly (default), y = annual
+function bfSetGran(g){ BF_VGRAN=g; renderBuildingFull(); }
+function volumeChartMonthlySVG(rows){
+  const by={}; (rows||[]).forEach(c=>{ const k=(c.sdRaw||'').slice(0,7); if(/^\d{4}-\d{2}$/.test(k)) by[k]=(by[k]||0)+1; });
+  const ks=Object.keys(by).sort();
+  if(!ks.length) return '<div class="note" style="padding:18px;color:var(--mut)">No dated caveats to chart.</div>';
+  const ms=[]; let yy=+ks[0].slice(0,4), mm=+ks[0].slice(5,7); const ey=+ks[ks.length-1].slice(0,4), em=+ks[ks.length-1].slice(5,7);
+  while(yy<ey||(yy===ey&&mm<=em)){ const k=yy+'-'+String(mm).padStart(2,'0'); ms.push(k); if(!by[k]) by[k]=0; mm++; if(mm>12){mm=1;yy++;} }
+  const W=760,H=240,padL=42,padB=30,padT=14,padR=12, cw=W-padL-padR, ch=H-padT-padB;
+  const max=Math.max.apply(null,ms.map(k=>by[k])), niceMax=Math.max(1,Math.ceil(max/5)*5);
+  const bw=cw/ms.length, barw=Math.max(1,Math.min(34,bw*0.7));
+  const x=i=>padL+i*bw+(bw-barw)/2, y=v=>padT+ch-(v/niceMax)*ch;
+  const grid=[0,niceMax/2,niceMax].map(t=>`<line x1="${padL}" x2="${W-padR}" y1="${y(t)}" y2="${y(t)}" stroke="var(--bdr)"/><text x="${padL-6}" y="${y(t)+3}" text-anchor="end" font-size="10" fill="var(--mut)">${Math.round(t)}</text>`).join('');
+  const nYears=ey-(+ks[0].slice(0,4))+1, ystep=Math.max(1,Math.ceil(nYears/12));
+  const bars=ms.map((k,i)=>{ const v=by[k], h=Math.max(0,(padT+ch)-y(v)), mo=+k.slice(5,7), yr=+k.slice(0,4);
+    let lbl='';
+    if(ms.length<=36){ if(i%Math.ceil(ms.length/12)===0) lbl=`${_MON[mo-1]} ${String(yr).slice(2)}`; }
+    else if(mo===1&&(yr-(+ks[0].slice(0,4)))%ystep===0) lbl=String(yr);
+    const t=lbl?`<text x="${x(i)+barw/2}" y="${H-padB+15}" text-anchor="middle" font-size="9.5" fill="var(--mut)">${lbl}</text>`:'';
+    return (v?`<rect x="${x(i)}" y="${y(v)}" width="${barw}" height="${h}" rx="${barw>4?2:0}" fill="var(--g1)"><title>${_MON[mo-1]} ${yr}: ${v} caveat${v===1?'':'s'}</title></rect>`:'')+t;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" class="bf-chart" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`;
+}
 function volumeChartSVG(rows){
+  if(BF_VGRAN!=='y') return volumeChartMonthlySVG(rows);
   const by={}; (rows||[]).forEach(c=>{ const y=(c.sdRaw||'').slice(0,4); if(/^\d{4}$/.test(y)) by[y]=(by[y]||0)+1; });
   const yk=Object.keys(by).sort();
   if(!yk.length) return '<div class="note" style="padding:18px;color:var(--mut)">No dated caveats to chart.</div>';
@@ -3555,7 +3579,7 @@ function renderBuildingFull(){
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
   el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':''))}">
     <div class="bf-sec">
-      <div class="bf-h">Transaction Volume <span class="bf-periods">${pchips}</span></div>
+      <div class="bf-h">Transaction Volume <span class="bf-periods"><button class="bf-chip${BF_VGRAN!=='y'?' on':''}" onclick="bfSetGran('m')">Monthly</button><button class="bf-chip${BF_VGRAN==='y'?' on':''}" onclick="bfSetGran('y')">Annual</button><span style="width:10px;display:inline-block"></span>${pchips}</span></div>
       ${volumeChartSVG(all)}
     </div>
     ${rentSectionHTML()}
