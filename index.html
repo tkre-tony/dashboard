@@ -416,6 +416,13 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-chip.on{background:var(--g1);color:#fff;border-color:var(--g1)}
 .bf-cnt{font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0;font-size:11.5px}
 .bf-chart{width:100%;height:auto;display:block;background:var(--srf2);border:1px solid var(--bdr);border-radius:10px;padding:6px}
+.ds-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:4px 0 12px}   /* v9.9.77 (S454) */
+.ds-tile{background:var(--srf);border:1px solid var(--bdr);border-radius:9px;padding:10px 12px}
+.ds-tile b{display:block;font-family:'DM Mono',monospace;font-size:17px;color:var(--navy)}
+.ds-tile span{font-size:11.5px;color:var(--mut)}
+.ds-pa{background:#EEF4FF;border:1px solid #C9D8F2;border-radius:9px;padding:9px 12px;margin:0 0 12px;font-size:13px;color:var(--navy)}
+.ds-ab{color:#B3261E;font-weight:700}.ds-rs{color:var(--mut)}
+@media (max-width:700px){.ds-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rb-card{background:var(--srf2);border:1px solid var(--bdr);border-radius:10px;padding:14px 16px}
 .rb-row{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--bdr)}
 .rb-row:last-of-type{border-bottom:none}
@@ -3056,6 +3063,53 @@ function rrYieldChart(qs){
       `<text x="${x}" y="${B+86}" text-anchor="middle" font-size="10" fill="#6B5B3E" ${mono}>${p.sale_n||0}·${p.rent_n||0}</text>`; }).join('');
   return `<svg class="rr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Implied gross yield by quarter, with median sale psf and rent psf">${grid}${line}${lbls}${dots}</svg>`+(open?`<div class="rb-note" style="margin-top:2px">* Quarter not complete yet.</div>`:'');
 }
+// ===== v9.9.77 (S454): URA developer sales on the project page =====
+let BF_DS=null, BF_DS_KEY=null;
+async function loadDevSales(){
+  const p=CUR_PIN; if(!p||!RR_TYPES[p.t]) return;
+  const key=rrProject(); if(!key||BF_DS_KEY===key) return;
+  BF_DS_KEY=key; BF_DS=null;
+  try{
+    const res=await fetch(SUPA_REST+'/rpc/pa_dev_sales',{method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+      body:JSON.stringify({p_project:key})});
+    if(!res.ok) return;
+    const j=await res.json();
+    if(BF_DS_KEY!==key||!Array.isArray(j)||!j.length) return;
+    BF_DS={_key:key, rows:j}; if(BF_OPEN) renderBuildingFull();
+  }catch(e){ /* developer sales are an enhancement; ignore */ }
+}
+function dsOk(){ return !!(BF_DS&&BF_DS._key===rrProject()&&BF_DS.rows.length); }
+function dsN(v){ return v==null?'\u2014':Number(v).toLocaleString(); }
+function devSalesSectionHTML(){
+  if(!dsOk()) return '';
+  const rows=BF_DS.rows, L=rows[0], mon=rrMon(L.month);
+  const nextM=(()=>{ const d=new Date(String(L.month).slice(0,10)+'T00:00:00'); d.setMonth(d.getMonth()+1); return d.toISOString().slice(0,10); })();
+  const ns=(BLD_TXNS||[]).filter(c=>/new/i.test(c.tos||''));
+  const units=new Set(ns.filter(c=>!(c.nu>1)).map(c=>dcNz(c.addr)));
+  const bulk=ns.filter(c=>c.nu>1).reduce((a,c)=>a+Number(c.nu||0),0), u=units.size+bulk;
+  const after=ns.filter(c=>String(c.sdRaw||'')>=nextM).length;
+  const last=ns.map(c=>String(c.sdRaw||'')).sort().pop();
+  const tu=Number(L.total_units)||null;
+  const pa=ns.length?`<div class="ds-pa"><b>PropertyAtlas caveats:</b> ${u.toLocaleString()} unit${u===1?'':'s'} with a new-sale caveat${last?' (latest caveat '+fmtSD(last)+')':''}`+
+    (after?` · ${after.toLocaleString()} new-sale caveat${after===1?'':'s'} dated after ${mon}`:'')+
+    (tu&&u<=tu?` · <b>${(tu-u).toLocaleString()} of ${tu.toLocaleString()} units</b> without one`:'')+
+    `. Caveats arrive with each Tuesday and Friday URA release, ahead of the monthly developer sales figure; a buyer does not have to lodge one.</div>`:'';
+  const tiles=[[dsN(L.total_units),'Total units'],[dsN(L.cum_launched),'Launched to date'],[dsN(L.cum_sold),'Sold to date (end '+mon+')'],
+    [dsN(L.unsold_total),'Unsold (incl. not launched)'],[L.median_psf?'S$'+dsN(L.median_psf):'\u2014',L.median_psf?'Median psf in '+mon+(L.low_psf?' \u00b7 '+dsN(L.low_psf)+'\u2013'+dsN(L.high_psf):''):'No sales in '+mon]]
+    .map(([v,l])=>`<div class="ds-tile"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+  const hist=rows.filter(r=>Number(r.sold_month)||Number(r.launched_month)||Number(r.implied_aborted)).slice(0,12);
+  const ab=r=>{ const a=Number(r.implied_aborted); if(!a) return '\u2014';
+    return a>0?`<span class="ds-ab" title="Cumulative sold is ${a} below last month's cumulative plus this month's sales: abortive sales">\u2212${a}</span>`
+              :`<span class="ds-rs" title="Cumulative sold is ${-a} above last month's cumulative plus this month's sales: URA restatement or a late booking">+${-a}</span>`; };
+  const body=hist.map(r=>`<tr><td class="mono nowrap">${rrMon(r.month)}</td><td class="mono num">${dsN(r.launched_month)}</td><td class="mono num">${dsN(r.sold_month)}</td>`+
+    `<td class="mono num">${dsN(r.cum_sold)}</td><td class="mono num">${dsN(r.unsold_total)}</td><td class="mono num">${r.median_psf?'S$'+dsN(r.median_psf):'\u2014'}</td>`+
+    `<td class="mono num">${r.low_psf?dsN(r.low_psf)+'\u2013'+dsN(r.high_psf):'\u2014'}</td><td class="mono num">${ab(r)}</td></tr>`).join('');
+  return `<div class="bf-sec"><div class="bf-h">Developer Sales <span class="bf-cnt">URA monthly developer sales${L.developer?' \u00b7 '+esc(L.developer):''}</span></div>`+
+    `<div class="ds-tiles">${tiles}</div>${pa}`+
+    (body?`<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Month</th><th class="num">Launched</th><th class="num">Sold</th><th class="num">Sold to date</th><th class="num">Unsold</th><th class="num">Median psf</th><th class="num">Range psf</th><th class="num">Aborted</th></tr></thead><tbody>${body}</tbody></table></div>`:'')+
+    `<div class="rb-note">Source: URA developer sales, monthly (units sold by developers, as reported to URA, including options granted); the series analysts use for new-sale volumes. Aborted is a PropertyAtlas calculation: last month’s cumulative sold plus this month’s sales, less this month’s cumulative sold; a positive gap is abortive sales, a negative one is shown as + (a URA restatement or a late booking). PropertyAtlas caveats count units with a new-sale caveat in URA REALIS.</div></div>`;
+}
 function resRentSectionHTML(){
   const p=CUR_PIN; if(!p||!RR_TYPES[p.t]||!rrOk()) return '';
   const R=BF_RRENT, beds=(R.beds||[]).filter(b=>b.bed>=1&&b.bed<=5&&b.n>=1);
@@ -3416,6 +3470,7 @@ function renderBuildingFull(){
     </div>
     ${rentSectionHTML()}
     ${commercialRentSectionHTML()}
+    ${devSalesSectionHTML()}
     ${resRentSectionHTML()}
     <div class="bf-sec bf-cav">
       ${bfListHead(total)}
@@ -3443,6 +3498,7 @@ function renderBuildingFull(){
   loadResRent();
   loadUnitMix();
   loadProjUnits();
+  loadDevSales();
 }
 
 function apply(){
