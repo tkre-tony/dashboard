@@ -2737,8 +2737,16 @@ function showMoreBldTxns(){ BLD_SHOWN+=50; renderBldTxns(); }
 
 // ===== Full-width building detail view (S140 inc2): basic chart + full caveat table =====
 function openBuildingFull(){ if(!CUR_PIN) return; BF_OPEN=true; BF_PAGE=0; BF_LIST='cav'; BF_DU=null;
+  try{ if(!(history.state&&history.state.paBF)) history.pushState({paBF:1},''); }catch(e){}   // v9.9.79d: Back closes this page
   document.getElementById('detailFull').classList.add('show'); renderBuildingFull(); }
-function closeBuildingFull(){ PA_DIVE_UNTIL=0; BF_OPEN=false; document.getElementById('detailFull').classList.remove('show'); }
+function closeBuildingFull(fromPop){
+  if(!fromPop){ try{ if(history.state&&history.state.paBF){ history.back(); return; } }catch(e){} }   // v9.9.79d: let popstate close it
+  PA_DIVE_UNTIL=0; BF_OPEN=false; document.getElementById('detailFull').classList.remove('show'); }
+window.addEventListener('popstate',function(e){   // v9.9.79d
+  const st=e.state||{};
+  if(st.paBF){ if(!BF_OPEN&&CUR_PIN){ BF_OPEN=true; document.getElementById('detailFull').classList.add('show'); renderBuildingFull(); } return; }
+  if(BF_OPEN) closeBuildingFull(true);
+});
 function bfFiltered(){
   let rows=BLD_TXNS||[];
   if(BF_PERIOD!=='all'){ const yrs={'10y':10,'5y':5,'3y':3,'1y':1}[BF_PERIOD]||0;
@@ -3664,6 +3672,7 @@ function bfOverviewHTML(){
 function bfOpenOnMap(){
   const pts=bfPts(); closeBuildingFull();
   if(!pts.length||!map) return;
+  setTimeout(function(){ try{ map.resize(); }catch(e){} },60);
   if(pts.length>1){ const b=new maplibregl.LngLatBounds(); pts.forEach(x=>b.extend([x.lng,x.lat])); map.fitBounds(b,{padding:120,maxZoom:17}); }
   else map.flyTo({center:[pts[0].lng,pts[0].lat],zoom:Math.max(map.getZoom(),16.5),speed:1.4});
 }
