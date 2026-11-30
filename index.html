@@ -2445,15 +2445,17 @@ async function openResProject(name,di0){
   try{
     const sel='select=id,project_name,transacted_price,area_sqft,unit_price_psf,sale_date,address,type_of_sale,type_of_area,property_type,tenure,postal_district,planning_region,planning_area,postal_code,number_of_units,lat,lng,side_note';
     const base=SUPA_REST+cfg.rest+'?'+sel+'&project_name=eq.'+encodeURIComponent(name)+(di?'&postal_district=eq.'+di:'')+'&order=sale_date.desc,id.desc';
-    let rows=[], total=0;
-    for(let off=0; off<5000; off+=1000){
-      const res=await fetch(base+'&limit=1000&offset='+off,{headers:{'apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON,'Prefer':'count=exact'}});
-      if(!res.ok) throw new Error('HTTP '+res.status);
-      const ct=res.headers.get('content-range'); total=ct?(parseInt(ct.split('/')[1])||0):total;
-      const part=await res.json(); rows=rows.concat(part||[]);
+    /* v9.9.79e (S454): no per-page exact count; pages 2-5 fetched in parallel when page 1 is full */
+    const _H={headers:{'apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON}};
+    const _pg=off=>fetch(base+'&limit=1000&offset='+off,_H).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+    let rows=(await _pg(0))||[];
+    if(seq!==_bldSeq) return;
+    if(rows.length>=1000){
+      const more=await Promise.all([1000,2000,3000,4000].map(o=>_pg(o).catch(()=>[])));
       if(seq!==_bldSeq) return;
-      if(!part||part.length<1000||rows.length>=total) break;
+      for(const part of more){ if(!part||!part.length) break; rows=rows.concat(part); if(part.length<1000) break; }
     }
+    const total=rows.length;
     if(seq!==_bldSeq) return;
     const cavs=rows.map(rowToCaveat);
     const mode=a=>{const m={};a.forEach(x=>{if(x)m[x]=(m[x]||0)+1;});let b=null,n=0;Object.keys(m).forEach(k=>{if(m[k]>n){n=m[k];b=k;}});return b;};
