@@ -1315,6 +1315,15 @@ function landedNoMapNote(c){
   if(!c.pc) return 'Location not mappable \u2014 no postal code in caveat record';
   return 'Location not mappable \u2014 postal code retired/superseded';
 }
+/* v9.9.78c (S454): search text that is exactly a project name in this segment -> that project only */
+function resExactProj(){
+  if(!fQ||!isRes(fSeg)) return null;
+  var L=RES_AC[fSeg]; if(!L) return null;
+  var q=String(fQ).trim().toLowerCase(); if(q.length<2) return null;
+  for(var i=0;i<L.length;i++){ var n=L[i].n||''; if(n&&n!=='N.A.'&&n.toLowerCase()===q) return n; }
+  return null;
+}
+function resExactFilter(n){ return 'project_name=ilike.'+encodeURIComponent(String(n).replace(/([\\%_])/g,'\\$1')); }
 function buildLandedURL(forPins){
   const P=['select=id,project_name,transacted_price,area_sqft,unit_price_psf,sale_date,address,type_of_sale,type_of_area,property_type,tenure,postal_district,planning_region,planning_area,postal_code,number_of_units,nett_price,lat,lng,side_note'];
   const _rt=resTypes();
@@ -1333,7 +1342,9 @@ function buildLandedURL(forPins){
   }
   else{ const days=PERIOD_DAYS[cavPeriod]||365;
         P.push('sale_date=gte.'+new Date(Date.now()-days*864e5).toISOString().slice(0,10)); }
-  if(fQ){ const q=fQ.replace(/[(),.\\]/g,' ').replace(/\s+/g,' ').trim();
+  const _ex=resExactProj();
+  if(_ex) P.push(resExactFilter(_ex));
+  else if(fQ){ const q=fQ.replace(/[(),.\\]/g,' ').replace(/\s+/g,' ').trim();
           if(q) P.push('or=(address.ilike.*'+encodeURIComponent(q)+'*,project_name.ilike.*'+encodeURIComponent(q)+'*)'); }
   const dir=(cavSort==='asc')?'asc':'desc';
   P.push('order=sale_date.'+dir+',id.'+dir);
@@ -1362,7 +1373,10 @@ async function runLandedSearch(){
        comes from nonlanded_count (precomputed for whole-history views), and the map pins start immediately. */
     const _nl=(fSeg!=='landed');
     if(_nl) loadResBuildingPins(_seq);
-    const _cnt=_nl?fetch(SUPA_REST+'/rpc/nonlanded_count',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(resRpcBody())}).then(r=>r.ok?r.json():null).catch(()=>null):null;
+    const _exN=_nl?resExactProj():null;
+    const _cnt=_nl&&_exN?fetch(buildLandedURL().replace(/&limit=\d+/,'&limit=1').replace(/&offset=\d+/,''),{headers:{'apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON,'Prefer':'count=exact'}})
+        .then(r=>{ const cr=r.ok?(r.headers.get('content-range')||''):''; const m=cr.match(/\/(\d+)$/); return m?Number(m[1]):null; }).catch(()=>null)
+      :_nl?fetch(SUPA_REST+'/rpc/nonlanded_count',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(resRpcBody())}).then(r=>r.ok?r.json():null).catch(()=>null):null;
     const res=await fetch(buildLandedURL(),{headers:_nl?{'apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON}:{'apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON,'Prefer':'count=exact'}});
     if(!res.ok) throw new Error('HTTP '+res.status);
     const rows=await res.json();
@@ -1575,7 +1589,9 @@ async function loadResBuildingPins(seq){
     if(!r.ok){ resPinsFailed(); return; }
     const rows=await r.json();
     if(seq!==cavSeq) return;
-    RES_PINS_OK=true; resPinsDraw(rows); resFitPins();
+    const _ex=resExactProj(), _exu=_ex?_ex.toUpperCase():null;
+    const _rows=_exu?(rows||[]).filter(b=>String(b.project_name||'').toUpperCase()===_exu):rows;
+    RES_PINS_OK=true; resPinsDraw(_rows); resFitPins();
   }catch(e){ if(seq===cavSeq) resPinsFailed(); }
 }
 function resPinsDraw(rows){
@@ -3873,6 +3889,10 @@ function closeAC(){acItems=[];acActive=-1;const b=document.getElementById('ac');
 
 const qEl=document.getElementById('q');
 qEl.addEventListener('input',()=>{acItems=buildSuggest(qEl.value);acActive=-1;renderAC();});
+/* v9.9.78b (S454): preload residential suggestion lists so the first keystroke already finds condo / landed / EC names */
+function resAcPreload(){ ['nonlanded','landed','ec'].forEach(function(g){ if(!RES_AC[g]) resAcLoad(g); }); }
+qEl.addEventListener('focus',resAcPreload);
+setTimeout(function(){ (window.requestIdleCallback||function(f){f();})(resAcPreload); },2500);
 qEl.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'){if(acItems.length){e.preventDefault();acActive=(acActive+1)%acItems.length;paintAC();}}
   else if(e.key==='ArrowUp'){if(acItems.length){e.preventDefault();acActive=(acActive-1+acItems.length)%acItems.length;paintAC();}}
