@@ -411,6 +411,12 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-body{padding:16px 20px 44px;max-width:1100px}
 .bf-sec{margin-bottom:24px}
 /* v9.9.79 (S454): location section on the full project / building page */
+.bf-ov{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:4px 16px}   /* v9.9.79b */
+.bf-ov>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--bdr);font-size:13px}
+.bf-ov>div:nth-last-child(-n+2){border-bottom:none}
+.bf-ov .k{color:var(--mut)}.bf-ov .v{color:var(--txt);font-weight:600;text-align:right}
+.bf-ov .v small{font-weight:400;color:var(--mut)}
+@media (max-width:760px){.bf-ov{grid-template-columns:1fr}.bf-ov>div:nth-last-child(2){border-bottom:1px solid var(--bdr)}}
 .bf-loc{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:stretch}
 .bf-loc-map{height:280px;border:1px solid var(--bdr);border-radius:10px;overflow:hidden;background:#eef0ea}
 .bf-loc-map>div{width:100%;height:100%}
@@ -3618,6 +3624,42 @@ function bfMiniMount(){
   BF_MINI.resize();
   if(BF_MINI_KEY!==key){ BF_MINI_KEY=key; draw(); }
 }
+function bfLeaseLeft(tn){
+  const t=String(tn||''); if(/freehold/i.test(t)) return 'Freehold';
+  const m=t.match(/(\d{2,4})\s*yrs?\b.*?(\d{1,2})\/(\d{1,2})\/(\d{4})/i); if(!m) return null;
+  const n=+m[1], st=new Date(+m[4],+m[3]-1,+m[2]); if(isNaN(st)) return null;
+  const left=Math.floor(n-(Date.now()-st.getTime())/(365.25*864e5));
+  return left>=0?left+' yrs':null;
+}
+function bfOverviewHTML(){
+  const p=CUR_PIN||{}, rows=BLD_TXNS||[], out=[];
+  const add=(k,v)=>{ if(v!=null&&v!=='') out.push(`<div><span class="k">${k}</span><span class="v">${v}</span></div>`); };
+  const streets=[...new Set(rows.map(c=>String(c.addr||'').replace(/\s*#.*$/,'').replace(/^[0-9]+[A-Z]?(\s*[,\/&-]\s*[0-9]+[A-Z]?)*\s+/,'').trim()).filter(Boolean))];
+  const ds=(typeof dsOk==='function'&&dsOk())?BF_DS.rows[0]:null;
+  const pu=(typeof dcPu==='function')?dcPu():null;
+  add('Street',streets.length?esc(streets.slice(0,2).map(x=>x.replace(/\b([A-Z])([A-Z']*)\b/g,(a,b,c)=>b+c.toLowerCase())).join(' · '))+(streets.length>2?` <small>+${streets.length-2}</small>`:''):null);
+  add('Developer',ds&&ds.developer?esc(ds.developer):null);
+  add('Property type',p.t?esc(dispType(p.t)):null);
+  add('Market segment',ds&&ds.market_segment?esc(ds.market_segment):null);
+  const tu=pu&&Number(pu.ut)>0?Number(pu.ut):(ds&&Number(ds.total_units)>0?Number(ds.total_units):(typeof dcTotal==='function'&&BF_UMIX_SRC==='bro'?dcTotal():null));
+  add('Total units',tu?tu.toLocaleString():null);
+  add('Tenure',p.tn?esc(p.tn):null);
+  add('Lease remaining',bfLeaseLeft(p.tn));
+  if(pu&&pu.cd) add('Completion',/^\d{4}-\d{2}-\d{2}/.test(String(pu.cd))?fmtSD(String(pu.cd).slice(0,10)):esc(pu.cd));
+  const single=rows.filter(c=>!(c.nu>1)&&Number(c.area)>0), ar=single.map(c=>Number(c.area));
+  if(ar.length) add('Unit sizes',Math.min(...ar).toLocaleString()+' – '+Math.max(...ar).toLocaleString()+' sqft');
+  const pc=(rows.find(c=>c.pc)||{}).pc; add('Postal sector',pc?String(pc).padStart(6,'0').slice(0,2):null);
+  if(rows.length){ const sd=rows.map(c=>c.sdRaw).filter(Boolean).sort();
+    add('Caveats',rows.length.toLocaleString()+(sd.length?` <small>${fmtSD(sd[0])} – ${fmtSD(sd[sd.length-1])}</small>`:'')); }
+  const cnt=k=>rows.filter(c=>String(c.tos||'').toLowerCase()===k).length, nn=cnt('new sale'), sb=cnt('sub sale'), rs=cnt('resale');
+  if(nn+sb+rs) add('Sale mix',[nn?nn.toLocaleString()+' new':'',sb?sb.toLocaleString()+' sub sale':'',rs?rs.toLocaleString()+' resale':''].filter(Boolean).join(' · '));
+  const cut=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
+  const ps=single.filter(c=>String(c.sdRaw||'')>=cut&&Number(c.psf)>0).map(c=>Number(c.psf)).sort((a,b)=>a-b);
+  if(ps.length){ const m=ps.length%2?ps[(ps.length-1)/2]:(ps[ps.length/2-1]+ps[ps.length/2])/2;
+    add('Median psf, last 12 months','S$'+Math.round(m).toLocaleString()+` <small>${ps.length.toLocaleString()} caveat${ps.length===1?'':'s'}</small>`); }
+  if(out.length<3) return '';
+  return `<div class="bf-sec"><div class="bf-h">Overview <span class="bf-cnt">From URA caveats, URA developer sales and the URA REALIS project directory</span></div><div class="bf-ov">${out.join('')}</div></div>`;
+}
 function bfOpenOnMap(){
   const pts=bfPts(); closeBuildingFull();
   if(!pts.length||!map) return;
@@ -3666,6 +3708,7 @@ function renderBuildingFull(){
   const pchips=['all','10y','5y','3y','1y'].map(xx=>`<button class="bf-chip${BF_PERIOD===xx?' on':''}" onclick="bfSetPeriod('${xx}')">${xx==='all'?'All':xx.toUpperCase()}</button>`).join('');
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
   el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':''))}">
+    ${bfOverviewHTML()}
     ${bfLocationHTML()}
     <div class="bf-sec">
       <div class="bf-h">Transaction Volume <span class="bf-periods"><button class="bf-chip${BF_VGRAN!=='y'?' on':''}" onclick="bfSetGran('m')">Monthly</button><button class="bf-chip${BF_VGRAN==='y'?' on':''}" onclick="bfSetGran('y')">Annual</button><span style="width:10px;display:inline-block"></span>${pchips}</span></div>
