@@ -422,6 +422,13 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .ds-tile span{font-size:11.5px;color:var(--mut)}
 .ds-pa{background:#EEF4FF;border:1px solid #C9D8F2;border-radius:9px;padding:9px 12px;margin:0 0 12px;font-size:13px;color:var(--navy)}
 .ds-ab{color:#B3261E;font-weight:700}.ds-rs{color:var(--mut)}
+.ds-chart{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:10px 12px 6px;margin:0 0 12px}   /* v9.9.78 (S454) */
+.ds-ch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.ds-ch b{font-size:13px;color:var(--navy)}.ds-ch span.ds-sum{font-size:12px;color:var(--mut)}
+.ds-svg{width:100%;height:auto;display:block}
+.ds-key{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin:2px 0 4px}
+.ds-key i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.ds-key i.ln{height:3px;border-radius:2px;vertical-align:2px}
 @media (max-width:700px){.ds-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rb-card{background:var(--srf2);border:1px solid var(--bdr);border-radius:10px;padding:14px 16px}
 .rb-row{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--bdr)}
@@ -465,6 +472,7 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .rr-y{color:var(--g1);font-weight:700}
 .bf-body.list-rent .bf-cav{display:none}.bf-body:not(.list-rent) .bf-rlist{display:none}
 .bf-body.list-dist .bf-cav{display:none}.bf-body:not(.list-dist) .bf-dist{display:none}
+.bf-body.list-dev .bf-cav{display:none}.bf-body:not(.list-dev) .bf-dsec{display:none}   /* v9.9.78 (S454) */
 /* v9.9.74 (S453): Distribution Chart (stack / tower view) */
 .dc-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 10px}
 .dc-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -3064,7 +3072,7 @@ function rrYieldChart(qs){
   return `<svg class="rr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Implied gross yield by quarter, with median sale psf and rent psf">${grid}${line}${lbls}${dots}</svg>`+(open?`<div class="rb-note" style="margin-top:2px">* Quarter not complete yet.</div>`:'');
 }
 // ===== v9.9.77 (S454): URA developer sales on the project page =====
-let BF_DS=null, BF_DS_KEY=null;
+let BF_DS=null, BF_DS_KEY=null, BF_DSMODE='m';   // v9.9.78: chart mode m = monthly, c = cumulative
 async function loadDevSales(){
   const p=CUR_PIN; if(!p||!RR_TYPES[p.t]) return;
   const key=rrProject(); if(!key||BF_DS_KEY===key) return;
@@ -3081,6 +3089,70 @@ async function loadDevSales(){
 }
 function dsOk(){ return !!(BF_DS&&BF_DS._key===rrProject()&&BF_DS.rows.length); }
 function dsN(v){ return v==null?'\u2014':Number(v).toLocaleString(); }
+function dsSetMode(m){ BF_DSMODE=m; renderBuildingFull(); }
+function dsMonAdd(iso,k){ const d=new Date(String(iso).slice(0,10)+'T00:00:00'); d.setMonth(d.getMonth()+k); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'; }
+function dsSeries(){
+  /* oldest first, from the first month with a launch or a sale; months with no URA row get 0 sold, cumulative carried */
+  const asc=BF_DS.rows.slice().sort((a,b)=>String(a.month).localeCompare(String(b.month)));
+  const i0=asc.findIndex(r=>Number(r.cum_launched)>0||Number(r.cum_sold)>0); if(i0<0) return [];
+  const by={}; asc.forEach(r=>{ by[String(r.month).slice(0,10)]=r; });
+  const out=[], end=String(asc[asc.length-1].month).slice(0,10); let m=String(asc[i0].month).slice(0,10), prev=null, guard=0;
+  while(m<=end&&guard++<400){
+    const r=by[m], tu=Number((r||prev||{}).total_units)||0;
+    if(r){
+      const sold=Number(r.sold_month)||0, cl=Number(r.cum_launched)||0, cs=Number(r.cum_sold)||0;
+      const before=r.prev_cum_sold!=null?Number(r.prev_cum_sold):(prev?Number(prev.cs):cs-sold);
+      const avail=Math.max(cl-before,0);
+      out.push({m, sold, cs, cl, tu, rate:avail>0?Math.min(sold/avail*100,100):null, avail, gap:false});
+      prev={cs, cl, total_units:tu};
+    } else if(prev){
+      out.push({m, sold:0, cs:prev.cs, cl:prev.cl, tu, rate:null, avail:null, gap:true});
+    }
+    m=dsMonAdd(m,1);
+  }
+  return out;
+}
+function dsNice(v){ if(v<=0) return 10; const e=Math.pow(10,Math.floor(Math.log10(v))), f=v/e; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e; }
+function dsChartHTML(){
+  const S=dsSeries(); if(!S.length) return '';
+  const cum=BF_DSMODE==='c', n=S.length, tu=S[n-1].tu||0;
+  const W=760,H=300,L=52,R=704,T=34,B=246, cw=(R-L)/n, bw=Math.max(Math.min(cw*0.62,46),3);
+  const X=i=>L+cw*(i+0.5);
+  const vmax=cum?(tu||Math.max(...S.map(p=>p.cl))):dsNice(Math.max(...S.map(p=>p.sold),1));
+  const Yv=v=>B-(v/vmax)*(B-T), Yp=v=>B-(v/100)*(B-T);
+  const mono='font-family="ui-monospace,Menlo,Consolas,monospace"';
+  const lab=n<=18, step=n<=18?1:Math.ceil(n/12);
+  const ticks=[0,0.25,0.5,0.75,1];
+  const grid=ticks.map(t=>{ const y=(B-t*(B-T)).toFixed(1), v=Math.round(vmax*t);
+    return `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="#EFE8D8"/>`+
+      `<text x="${L-7}" y="${+y+4}" text-anchor="end" font-size="10.5" fill="#6B5B3E" ${mono}>${v.toLocaleString()}</text>`+
+      `<text x="${R+7}" y="${+y+4}" font-size="10.5" fill="#9A6B12" ${mono}>${Math.round(t*100)}%</text>`; }).join('');
+  const bars=S.map((p,i)=>{ const x=X(i)-bw/2, v=cum?p.cs:p.sold, y=Yv(v), mon=rrMon(p.m);
+    const ghost=cum&&p.cl>p.cs?`<rect x="${x.toFixed(1)}" y="${Yv(p.cl).toFixed(1)}" width="${bw.toFixed(1)}" height="${(B-Yv(p.cl)).toFixed(1)}" fill="#E4ECF8" rx="2"><title>${mon}: ${p.cl.toLocaleString()} launched to date</title></rect>`:'';
+    const tip=cum?`${mon}: ${p.cs.toLocaleString()} sold to date${tu?' ('+(p.cs/tu*100).toFixed(1)+'% of '+tu.toLocaleString()+')':''}`
+                 :`${mon}: ${p.sold.toLocaleString()} sold${p.rate!=null?' · '+p.rate.toFixed(1)+'% of '+p.avail.toLocaleString()+' launched units available':''}${p.gap?' (no URA row)':''}`;
+    return ghost+`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(B-y,0).toFixed(1)}" fill="#1a4f9c" rx="2"><title>${tip}</title></rect>`+
+      (lab&&!cum&&v>0?`<text x="${X(i).toFixed(1)}" y="${(y-5).toFixed(1)}" text-anchor="middle" font-size="10" fill="#15233f" ${mono}>${v.toLocaleString()}</text>`:''); }).join('');
+  const pv=S.map(p=>cum?(tu?p.cs/tu*100:null):p.rate);
+  let path='', pen=false; pv.forEach((v,i)=>{ if(v==null){ pen=false; return; } path+=(pen?'L':'M')+X(i).toFixed(1)+','+Yp(v).toFixed(1); pen=true; });
+  const line=path?`<path d="${path}" fill="none" stroke="#C8932E" stroke-width="2.4"/>`:'';
+  const dots=pv.map((v,i)=>v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Yp(v).toFixed(1)}" r="3.8" fill="#FFFCF5" stroke="#C8932E" stroke-width="2"><title>${rrMon(S[i].m)}: ${v.toFixed(1)}%</title></circle>`+
+      (lab?`<text x="${(X(i)+6).toFixed(1)}" y="${(Yp(v)-7).toFixed(1)}" font-size="10" fill="#9A6B12" ${mono}>${Math.round(v)}%</text>`:'')).join('');
+  const hundred=cum?`<line x1="${L}" y1="${T}" x2="${R}" y2="${T}" stroke="#C8932E" stroke-dasharray="4 4" stroke-width="1.2"/>`:'';
+  const xl=S.map((p,i)=>(i%step&&i!==n-1)?'':`<text x="${X(i).toFixed(1)}" y="${B+16}" text-anchor="middle" font-size="10" fill="#6B5B3E">${_MON[+p.m.slice(5,7)-1]} ${p.m.slice(2,4)}</text>`).join('');
+  const lm=S.map((p,i)=>{ const prevCl=i?S[i-1].cl:0, add=p.cl-prevCl; return add>0?`<text x="${X(i).toFixed(1)}" y="${B+31}" text-anchor="middle" font-size="9.5" fill="#1a4f9c" font-weight="700"><title>${add.toLocaleString()} units launched in ${rrMon(p.m)}</title>▲${add.toLocaleString()}</text>`:''; }).join('');
+  const so=S.findIndex(p=>tu&&p.cs>=tu);
+  const soMark=so>=0?`<text x="${X(so).toFixed(1)}" y="${T-18}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9A6B12">Sold out</text>`:'';
+  const last=S[n-1], lI=S.findIndex(p=>p.cl>0), mths=lI<0?0:n-lI;
+  const sum=tu?`${last.cs.toLocaleString()} of ${tu.toLocaleString()} sold (${(last.cs/tu*100).toFixed(1)}%)`+
+    (so>=0?` · sold out in ${rrMon(S[so].m)}, ${so-lI+1} month${so-lI+1===1?'':'s'} from launch`:` · ${mths} month${mths===1?'':'s'} since launch`):'';
+  const sw=`<span class="bf-periods"><button class="bf-chip${cum?'':' on'}" onclick="dsSetMode('m')">Monthly</button><button class="bf-chip${cum?' on':''}" onclick="dsSetMode('c')">Cumulative</button></span>`;
+  const key=cum?`<span><i style="background:#1a4f9c"></i>Sold to date (units)</span><span><i style="background:#E4ECF8;border:1px solid #C9D8F2"></i>Launched to date</span><span><i class="ln" style="background:#C8932E"></i>% of total units sold</span>`
+               :`<span><i style="background:#1a4f9c"></i>Units sold in the month</span><span><i class="ln" style="background:#C8932E"></i>Take-up: % of launched units still available that month</span><span style="color:#1a4f9c">▲ units launched</span>`;
+  return `<div class="ds-chart"><div class="ds-ch"><b>Sales and take-up</b><span class="ds-sum">${sum}</span>${sw}</div>`+
+    `<div class="ds-key">${key}</div>`+
+    `<svg class="ds-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Developer sales by month with take-up rate">${grid}${hundred}${bars}${line}${dots}${xl}${lm}${soMark}</svg></div>`;
+}
 function devSalesSectionHTML(){
   if(!dsOk()) return '';
   const rows=BF_DS.rows, L=rows[0], mon=rrMon(L.month);
@@ -3098,17 +3170,17 @@ function devSalesSectionHTML(){
   const tiles=[[dsN(L.total_units),'Total units'],[dsN(L.cum_launched),'Launched to date'],[dsN(L.cum_sold),'Sold to date (end '+mon+')'],
     [dsN(L.unsold_total),'Unsold (incl. not launched)'],[L.median_psf?'S$'+dsN(L.median_psf):'\u2014',L.median_psf?'Median psf in '+mon+(L.low_psf?' \u00b7 '+dsN(L.low_psf)+'\u2013'+dsN(L.high_psf):''):'No sales in '+mon]]
     .map(([v,l])=>`<div class="ds-tile"><b>${v}</b><span>${esc(l)}</span></div>`).join('');
-  const hist=rows.filter(r=>Number(r.sold_month)||Number(r.launched_month)||Number(r.implied_aborted)).slice(0,12);
+  const hist=rows.filter(r=>Number(r.sold_month)||Number(r.launched_month)||Number(r.implied_aborted));
   const ab=r=>{ const a=Number(r.implied_aborted); if(!a) return '\u2014';
     return a>0?`<span class="ds-ab" title="Cumulative sold is ${a} below last month's cumulative plus this month's sales: abortive sales">\u2212${a}</span>`
               :`<span class="ds-rs" title="Cumulative sold is ${-a} above last month's cumulative plus this month's sales: URA restatement or a late booking">+${-a}</span>`; };
   const body=hist.map(r=>`<tr><td class="mono nowrap">${rrMon(r.month)}</td><td class="mono num">${dsN(r.launched_month)}</td><td class="mono num">${dsN(r.sold_month)}</td>`+
     `<td class="mono num">${dsN(r.cum_sold)}</td><td class="mono num">${dsN(r.unsold_total)}</td><td class="mono num">${r.median_psf?'S$'+dsN(r.median_psf):'\u2014'}</td>`+
     `<td class="mono num">${r.low_psf?dsN(r.low_psf)+'\u2013'+dsN(r.high_psf):'\u2014'}</td><td class="mono num">${ab(r)}</td></tr>`).join('');
-  return `<div class="bf-sec"><div class="bf-h">Developer Sales <span class="bf-cnt">URA monthly developer sales${L.developer?' \u00b7 '+esc(L.developer):''}</span></div>`+
-    `<div class="ds-tiles">${tiles}</div>${pa}`+
+  return `<div class="bf-sec bf-dsec">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
+    `<div class="ds-tiles">${tiles}</div>${pa}${dsChartHTML()}`+
     (body?`<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Month</th><th class="num">Launched</th><th class="num">Sold</th><th class="num">Sold to date</th><th class="num">Unsold</th><th class="num">Median psf</th><th class="num">Range psf</th><th class="num">Aborted</th></tr></thead><tbody>${body}</tbody></table></div>`:'')+
-    `<div class="rb-note">Source: URA developer sales, monthly (units sold by developers, as reported to URA, including options granted); the series analysts use for new-sale volumes. Aborted is a PropertyAtlas calculation: last month’s cumulative sold plus this month’s sales, less this month’s cumulative sold; a positive gap is abortive sales, a negative one is shown as + (a URA restatement or a late booking). PropertyAtlas caveats count units with a new-sale caveat in URA REALIS.</div></div>`;
+    `<div class="rb-note">Source: URA developer sales, monthly (units sold by developers, as reported to URA, including options granted); the series analysts use for new-sale volumes. Aborted is a PropertyAtlas calculation: last month’s cumulative sold plus this month’s sales, less this month’s cumulative sold; a positive gap is abortive sales, a negative one is shown as + (a URA restatement or a late booking). Take-up in the monthly view is units sold in the month ÷ launched units still unsold at the start of the month (plus that month’s launches); the cumulative view shows units sold to date as a share of total units. PropertyAtlas caveats count units with a new-sale caveat in URA REALIS.</div></div>`;
 }
 function resRentSectionHTML(){
   const p=CUR_PIN; if(!p||!RR_TYPES[p.t]||!rrOk()) return '';
@@ -3156,15 +3228,17 @@ function rrPage(d){ BF_RL_PAGE+=d; renderBuildingFull(); }
 function rrBedKey(r){ return r.bed==null?'na':(r.bed>=4?'4':String(r.bed)); }
 function bfListHead(total){
   const cav=`${total.toLocaleString()} record${total===1?'':'s'}${isMember()?'':' · masked'}`;
-  const hasR=rrListOk(), hasD=dcOk();
-  if(!hasR&&!hasD) return `<div class="bf-h">All Caveats <span class="bf-cnt">${cav}</span></div>`;
+  const hasR=rrListOk(), hasD=dcOk(), hasS=dsOk();
+  if(!hasR&&!hasD&&!hasS) return `<div class="bf-h">All Caveats <span class="bf-cnt">${cav}</span></div>`;
   const on=w=>BF_LIST===w?' on':'';
   let right=cav;
   if(BF_LIST==='rent'&&hasR) right='URA REALIS rental contracts · since '+rrMon(BF_RLIST[BF_RLIST.length-1].m);
+  if(BF_LIST==='dev'&&hasS) right='URA monthly developer sales'+(BF_DS.rows[0].developer?' \u00b7 '+esc(BF_DS.rows[0].developer):'');
   if(BF_LIST==='dist'&&hasD) right=BF_UMIX_SRC==='cav'?'Tower built from URA caveat addresses'+(dcPu()?' · total units from URA REALIS project directory':''):'Unit mix from the developer’s sales brochure · sales from URA caveats';
-  return `<div class="bf-h"><span class="bf-tabs"><button class="bf-tab${BF_LIST==='cav'||(!hasR&&BF_LIST==='rent')||(!hasD&&BF_LIST==='dist')?' on':''}" onclick="bfSetList('cav')">All Caveats · ${total.toLocaleString()}</button>`+
+  return `<div class="bf-h"><span class="bf-tabs"><button class="bf-tab${BF_LIST==='cav'||(!hasR&&BF_LIST==='rent')||(!hasD&&BF_LIST==='dist')||(!hasS&&BF_LIST==='dev')?' on':''}" onclick="bfSetList('cav')">All Caveats · ${total.toLocaleString()}</button>`+
     (hasR?`<button class="bf-tab${on('rent')}" onclick="bfSetList('rent')">All Rentals · ${BF_RLIST.length.toLocaleString()}</button>`:'')+
     (hasD?`<button class="bf-tab${on('dist')}" onclick="bfSetList('dist')">Distribution Chart${dcTotal()?' ('+dcTotal().toLocaleString()+' units)':''}</button>`:'')+
+    (hasS?`<button class="bf-tab${on('dev')}" onclick="bfSetList('dev')">Developer Sales</button>`:'')+
     `</span><span class="bf-cnt">${right}</span></div>`;
 }
 // ===== v9.9.74 (S453): Distribution Chart =====
@@ -3463,14 +3537,13 @@ function renderBuildingFull(){
   }).join('')||'<tr><td colspan="11" style="padding:22px;text-align:center;color:var(--mut)">No caveats in this period.</td></tr>';
   const pchips=['all','10y','5y','3y','1y'].map(xx=>`<button class="bf-chip${BF_PERIOD===xx?' on':''}" onclick="bfSetPeriod('${xx}')">${xx==='all'?'All':xx.toUpperCase()}</button>`).join('');
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
-  el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':'')}">
+  el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':''))}">
     <div class="bf-sec">
       <div class="bf-h">Transaction Volume <span class="bf-periods">${pchips}</span></div>
       ${volumeChartSVG(all)}
     </div>
     ${rentSectionHTML()}
     ${commercialRentSectionHTML()}
-    ${devSalesSectionHTML()}
     ${resRentSectionHTML()}
     <div class="bf-sec bf-cav">
       ${bfListHead(total)}
@@ -3492,6 +3565,7 @@ function renderBuildingFull(){
     </div>
     ${rrListSectionHTML()}
     ${dcSectionHTML()}
+    ${devSalesSectionHTML()}
   </div>`;
   loadRentBenchmark();
   loadCommercialRent();
