@@ -573,6 +573,17 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .rr-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .bed-lbl{font-family:system-ui,sans-serif;font-size:10.5px;font-weight:600;color:var(--mut,#5b6575);margin-top:2px;white-space:nowrap}   /* v9.9.76 (S454) */
 .bed-lbl.inf{font-weight:500;font-style:italic}
+.fp-lnk{font:inherit;color:#1a4f9c;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px}
+.fp-lnk:hover{color:#0d3a7a;text-decoration-style:solid}
+.fp-ic{display:inline-block;margin-left:5px;padding:0 5px;border:1px solid #b9c7de;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;color:#1a4f9c;background:#eef3fb;vertical-align:1px}
+.dc-q{display:inline-block;margin-left:4px;width:13px;height:13px;line-height:13px;border-radius:50%;background:#d8dde6;color:#3a4556;font-size:9px;font-weight:700;text-align:center;cursor:help}
+.fpm-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px}
+.fpm{position:relative;background:#fff;border-radius:12px;max-width:min(1100px,96vw);max-height:94vh;overflow:auto;padding:18px 20px 14px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.fpm h3{margin:0 50px 10px 0;font-family:'Source Serif 4',Georgia,serif;font-size:20px;color:var(--navy,#15233f)}
+.fpm img{display:block;max-width:100%;max-height:76vh;margin:0 auto;border:1px solid #e5e2da;border-radius:6px}
+.fpm-x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:8px;border:1px solid #ddd;background:#f6f4ef;font-size:20px;cursor:pointer}
+.fpm-note{font-size:12px;color:#5b6575;margin-top:10px}
+.fpm-msg{padding:30px 10px;text-align:center;color:#3a4556;font-size:14px}
 .rr-thin{font-family:system-ui,sans-serif;font-size:9.5px;font-weight:700;color:#8A5A00;background:#FFF1CC;border-radius:3px;padding:1px 4px;margin-left:4px}
 .mktvol{flex:none;padding:9px 12px 6px;border-bottom:1px solid var(--bdr);background:var(--srf)}
 .mv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
@@ -3111,7 +3122,7 @@ function rrBedFor(c){
   const fa=dcNz(c.addr), u=BF_UMIX.find(x=>x.fa===fa);
   if(!u||!u.bt) return null;
   const m=String(u.bt).match(/^(\d)/), code=String(u.tt||'').replace(/\*/g,'').trim();
-  return {lbl:rrBedShort(u.bt)+(code?' \u00b7 '+code:''), bed:m?Number(m[1]):null, src:'bro'};
+  return {lbl:rrBedShort(u.bt)+(code?' \u00b7 '+code:''), bed:m?Number(m[1]):null, src:'bro', pf:u.pf||null};
 }
 /* v9.9.76: sharper yield - median rent of leases with the same bedroom count whose size band contains the
    caveat area, last 12 months. Fewer than RR_MIN_N such leases -> the size-band yield (rrYield) as before. */
@@ -3126,8 +3137,50 @@ function rrYieldBed(c){
 }
 function rrBedCell(c){
   const b=rrBedFor(c); if(!b) return '';
+  if(b.pf&&isMember()) return `<div class="bed-lbl"><button type="button" class="fp-lnk" data-pf="${esc(b.pf)}" data-t="${esc(b.lbl)}" title="View the floor plan from the developer’s sales brochure" onclick="event.stopPropagation();fpOpenEl(this)">${esc(b.lbl)}<span class="fp-ic">plan</span></button></div>`;
   return `<div class="bed-lbl" title="Bedroom type and unit type from the developer’s sales brochure">${esc(b.lbl)}</div>`;
 }
+/* v9.9.81 (S456): floor plans (private bucket floor-plans; read with the member's own sign-in) */
+const SUPA_BASE=SUPA_REST.replace(/\/rest\/v1$/,''); const FLP_CACHE={}; let FLP_OPEN=false;
+async function paAuthToken(){
+  const K='sb-xywgocvjuygudzrduvwr-auth-token'; let raw, tok;
+  try{ raw=localStorage.getItem(K); tok=raw?JSON.parse(raw):null; }catch(e){ return null; }
+  const sess=tok&&tok.currentSession?tok.currentSession:tok;
+  if(!sess||!sess.access_token) return null;
+  if(sess.expires_at&&sess.expires_at*1000>Date.now()+30000) return sess.access_token;
+  if(!sess.refresh_token) return null;
+  try{
+    const r=await fetch(SUPA_BASE+'/auth/v1/token?grant_type=refresh_token',{method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPA_ANON},body:JSON.stringify({refresh_token:sess.refresh_token})});
+    if(!r.ok) return null; const ns=await r.json(); if(!ns||!ns.access_token) return null;
+    if(!ns.expires_at&&ns.expires_in) ns.expires_at=Math.floor(Date.now()/1000)+Number(ns.expires_in);
+    const merged=Object.assign({},sess,ns);
+    const out=(tok&&tok.currentSession)?Object.assign({},tok,{currentSession:merged,expiresAt:ns.expires_at}):merged;
+    try{ localStorage.setItem(K,JSON.stringify(out)); }catch(e){}
+    return ns.access_token;
+  }catch(e){ return null; }
+}
+function fpHost(){ let h=document.getElementById('fpHost'); if(!h){ h=document.createElement('div'); h.id='fpHost'; document.body.appendChild(h); } return h; }
+function fpClose(){ FLP_OPEN=false; fpHost().innerHTML=''; if(!document.getElementById('dcmHost')||!document.getElementById('dcmHost').innerHTML) document.documentElement.style.overflow=''; }
+function fpShow(t, inner){ FLP_OPEN=true; document.documentElement.style.overflow='hidden';
+  fpHost().innerHTML=`<div class="fpm-ov" onclick="if(event.target===this)fpClose()"><div class="fpm" role="dialog" aria-modal="true" aria-label="Floor plan"><button class="fpm-x" aria-label="Close" onclick="fpClose()">×</button><h3>Floor plan · ${esc(t)}</h3>${inner}</div></div>`; }
+function fpOpenEl(el){ fpOpen(el.getAttribute('data-pf'), el.getAttribute('data-t')); }
+async function fpOpen(pf, t){
+  if(!pf) return;
+  const note=`<div class="fpm-note">From the developer’s sales brochure. For reference only: plans are not to scale and may change; areas are estimates subject to final survey. Shown to signed-in members.</div>`;
+  if(FLP_CACHE[pf]){ fpShow(t, `<img src="${FLP_CACHE[pf]}" alt="Floor plan ${esc(t)}"/>`+note); return; }
+  fpShow(t, `<div class="fpm-msg">Loading the floor plan…</div>`);
+  const tok=await paAuthToken();
+  if(!tok){ fpShow(t, `<div class="fpm-msg">Please sign in to view floor plans.<br><a href="/newsroom/?return=${encodeURIComponent(location.pathname+location.search)}">Sign in</a></div>`); return; }
+  try{
+    const r=await fetch(SUPA_BASE+'/storage/v1/object/authenticated/floor-plans/'+pf.split('/').map(encodeURIComponent).join('/'),
+      {headers:{'apikey':SUPA_ANON,'Authorization':'Bearer '+tok}});
+    if(!r.ok) throw new Error('status '+r.status);
+    const url=URL.createObjectURL(await r.blob()); FLP_CACHE[pf]=url;
+    if(FLP_OPEN) fpShow(t, `<img src="${url}" alt="Floor plan ${esc(t)}"/>`+note);
+  }catch(e){ if(FLP_OPEN) fpShow(t, `<div class="fpm-msg">Couldn’t load this floor plan. Please sign in again from the Newsroom and retry.</div>`); }
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&FLP_OPEN){ e.stopImmediatePropagation(); fpClose(); } }, true);
 function rrYieldCell(c){
   const r=rrYieldBed(c); if(!r) return '';
   const basis=r.bed!=null?`${r.bed}-bedroom leases, `:'leases, ';
@@ -3457,7 +3510,7 @@ function dcPriceChart(h){
 }
 function dcModalHTML(u, h, mem){
   const head=`<button class="dcm-x" aria-label="Close" onclick="dcClose()">×</button><h3>${esc(mem?u.fa:maskAddress(u.fa))}</h3>`+
-    (u.src==='cav'?`<div class="dcm-sub">${u.sqft?Number(u.sqft).toLocaleString()+' sqft ('+(u.ph?'typical for this stack':'latest caveat')+')':''} · floor ${u.fl}, stack ${u.st} · tower built from caveats, not a brochure</div>`:`<div class="dcm-sub">${esc(u.bt)} · type ${esc(u.tc)} · ${u.sqft?Number(u.sqft).toLocaleString()+' sqft (brochure)':''} · floor ${u.fl}, stack ${u.st}${u.fl===5?' · level 5 (PES)':''}</div>`);
+    (u.src==='cav'?`<div class="dcm-sub">${u.sqft?Number(u.sqft).toLocaleString()+' sqft ('+(u.ph?'typical for this stack':'latest caveat')+')':''} · floor ${u.fl}, stack ${u.st} · tower built from caveats, not a brochure</div>`:`<div class="dcm-sub">${esc(u.bt)} · type ${esc(u.tc)} · ${u.sqft?Number(u.sqft).toLocaleString()+' sqft (brochure)':''} · floor ${u.fl}, stack ${u.st}${u.fl===5?' · level 5 (PES)':''}${(mem&&u.pf)?` · <button type="button" class="fp-lnk" data-pf="${esc(u.pf)}" data-t="${esc(rrBedShort(u.bt)+' \u00b7 '+String(u.tt||'').replace(/\*/g,''))}" onclick="fpOpenEl(this)">View floor plan<span class="fp-ic">plan</span></button>`:''}</div>`);
   if(!mem) return head+`<div class="dcm-box">${lockNote()}</div>`;
   if(!h.length) return head+`<div class="dcm-box">No caveat has been lodged for this unit yet.</div>`;
   const c=h[h.length-1];
@@ -3536,10 +3589,10 @@ function dcSectionHTML(){
       const mx=DC_MIX[st], col=us.filter(u=>u.st===st&&u.fl>5), u0=(mx&&(col.find(u=>Number(u.sqft)===mx.mode)||us.find(u=>u.st===st&&Number(u.sqft)===mx.mode)))||col[0]||us.find(u=>u.st===st);
       const lp=recent(us.filter(u=>u.st===st));
       const avg=lp.length?Math.round(lp.reduce((a,b)=>a+b,0)/lp.length):null;
-      const L5=mem?[ '12m average', avg?'S$'+avg.toLocaleString()+' psf':'\u2014', lp.length?lp.length+' sale'+(lp.length===1?'':'s'):'no sale' ]:[];
+      const L5=mem?[ '12m average<span class="dc-q" title="Average (mean) S$ psf of this stack’s caveats lodged in the last 12 months; the number of sales is shown below">?</span>', avg?'S$'+avg.toLocaleString()+' psf':'\u2014', lp.length?lp.length+' sale'+(lp.length===1?'':'s'):'no sale' ]:[];
       return `<div class="dc-h"><b>#${String(st).padStart(2,'0')}</b><span>${u0.src==='cav'?(u0.stsq?'~'+Number(u0.stsq).toLocaleString()+' sf':'\u00a0'):esc(dcTcS(u0.tt))+' \u00b7 '+(u0.sqft?Number(u0.sqft).toLocaleString()+' sf':'')+(mx?dcSup(mx.n):'')}</span>`+L5.map((t,k)=>`<span class="${k===1?'dc-hv':''}">${t}</span>`).join('')+`</div>`; }).join('');
   const flAvg=fl=>{ if(!mem) return ''; const v=recent(us.filter(u=>u.fl===fl)); const av=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;
-    return '<span class="dc-fa">12m avg</span><span class="dc-fa dc-hv">'+(av?'S$'+av.toLocaleString():'\u2014')+'</span><span class="dc-fa">'+(v.length?v.length+' sale'+(v.length===1?'':'s'):'no sale')+'</span>'; };
+    return '<span class="dc-fa" title="Average (mean) S$ psf of this floor’s caveats lodged in the last 12 months">12m avg</span><span class="dc-fa dc-hv">'+(av?'S$'+av.toLocaleString():'\u2014')+'</span><span class="dc-fa">'+(v.length?v.length+' sale'+(v.length===1?'':'s'):'no sale')+'</span>'; };
   const rows=floors.map(fl=>'<div class="dc-fl"><b>'+String(fl).padStart(2,'0')+'</b>'+flAvg(fl)+'</div>'+stacks.map(st=>{
       const u=at[fl+'|'+st]; if(!u) return '<div></div>';
       const c=mem?last(u):null, h=mem?(sales[dcNz(u.fa)]||[]):[];
