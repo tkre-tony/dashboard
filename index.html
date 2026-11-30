@@ -418,7 +418,7 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-ov .v small{font-weight:400;color:var(--mut)}
 @media (max-width:760px){.bf-ov{grid-template-columns:1fr}.bf-ov>div:nth-last-child(2){border-bottom:1px solid var(--bdr)}}
 .bf-loc{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:stretch}
-.bf-loc-map{height:280px;border:1px solid var(--bdr);border-radius:10px;overflow:hidden;background:#eef0ea}
+.bf-loc-map{height:240px;border:1px solid var(--bdr);border-radius:10px;overflow:hidden;background:#eef0ea}
 .bf-loc-map>div{width:100%;height:100%}
 .bf-loc-info{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:8px}
 .bf-loc-info .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:700}
@@ -3608,8 +3608,9 @@ function bfMiniMount(){
       BF_MINI_MK.push(new maplibregl.Marker({element:e,anchor:'left'}).setLngLat([x.lng,x.lat]).addTo(BF_MINI)); });
     pts.forEach(x=>{ const e=document.createElement('div'); e.className='bf-mk'; e.title=maskAddress(x.addr)+(x.n?' · '+x.n+' caveats':'');
       BF_MINI_MK.push(new maplibregl.Marker({element:e}).setLngLat([x.lng,x.lat]).addTo(BF_MINI)); });
-    if(pts.length>1){ const b=new maplibregl.LngLatBounds(); pts.forEach(x=>b.extend([x.lng,x.lat]));
-      BF_MINI.fitBounds(b,{padding:50,maxZoom:16.5,duration:0}); }
+    const nr=bfMrtNear(c,1,1500)[0];   // v9.9.79c: frame the nearest MRT too, so the walk is on screen
+    if(pts.length>1||nr){ const b=new maplibregl.LngLatBounds(); pts.forEach(x=>b.extend([x.lng,x.lat])); if(nr) b.extend([nr.lng,nr.lat]);
+      BF_MINI.fitBounds(b,{padding:{top:40,bottom:30,left:40,right:110},maxZoom:16.5,duration:0}); }
     else BF_MINI.jumpTo({center:[pts[0].lng,pts[0].lat],zoom:16});
   };
   if(!BF_MINI){
@@ -3652,7 +3653,7 @@ function bfOverviewHTML(){
   if(rows.length){ const sd=rows.map(c=>c.sdRaw).filter(Boolean).sort();
     add('Caveats',rows.length.toLocaleString()+(sd.length?` <small>${fmtSD(sd[0])} – ${fmtSD(sd[sd.length-1])}</small>`:'')); }
   const cnt=k=>rows.filter(c=>String(c.tos||'').toLowerCase()===k).length, nn=cnt('new sale'), sb=cnt('sub sale'), rs=cnt('resale');
-  if(nn+sb+rs) add('Sale mix',[nn?nn.toLocaleString()+' new':'',sb?sb.toLocaleString()+' sub sale':'',rs?rs.toLocaleString()+' resale':''].filter(Boolean).join(' · '));
+  if(nn+sb+rs) add('Caveats by sale type',[nn?nn.toLocaleString()+' New Sale':'',sb?sb.toLocaleString()+' Sub Sale':'',rs?rs.toLocaleString()+' Resale':''].filter(Boolean).join(' \u00b7 '));
   const cut=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
   const ps=single.filter(c=>String(c.sdRaw||'')>=cut&&Number(c.psf)>0).map(c=>Number(c.psf)).sort((a,b)=>a-b);
   if(ps.length){ const m=ps.length%2?ps[(ps.length-1)/2]:(ps[ps.length/2-1]+ps[ps.length/2])/2;
@@ -4191,6 +4192,17 @@ function init(){
                     'text-max-width':8,'text-optional':true},
             paint:{'text-color':'#6a5f4d','text-halo-color':'#ffffff','text-halo-width':1.3,
                    'icon-opacity':['interpolate',['linear'],['zoom'],16,0,16.4,1]}});
+          /* v9.9.79c (S454): hover / tap a place icon for its name */
+          var _poiKind=function(c){ if(c==='bus') return 'Bus stop'; if(c==='parking') return 'Carpark'; if(c==='bank') return 'Bank';
+            if(_food.indexOf(c)>=0) return 'Food & drink'; if(_sch.indexOf(c)>=0) return 'School'; if(_hlt.indexOf(c)>=0) return 'Clinic / health';
+            if(c==='mall'||c==='department_store') return 'Mall'; return 'Shop'; };
+          var _poiTip=new maplibregl.Popup({closeButton:false,closeOnClick:true,offset:12,maxWidth:'240px'});
+          var _poiShow=function(e){ var f=e.features&&e.features[0]; if(!f) return; var pr=f.properties||{};
+            var nm=pr['name:en']||pr.name_en||pr.name||'', kd=_poiKind(pr.class);
+            _poiTip.setLngLat(f.geometry.coordinates).setHTML((nm?'<b>'+esc(nm)+'</b><br>':'')+'<span style="font-size:11px;color:#6a5f4d">'+esc(kd)+'</span>').addTo(map); };
+          map.on('mouseenter','pa-poi',function(e){ map.getCanvas().style.cursor='pointer'; _poiShow(e); });
+          map.on('mouseleave','pa-poi',function(){ map.getCanvas().style.cursor=''; _poiTip.remove(); });
+          map.on('click','pa-poi',_poiShow);
         }catch(e){ console.warn('places layer',e); }
       }
     }catch(e){ console.warn('building layer',e); }
