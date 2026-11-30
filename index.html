@@ -533,6 +533,8 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-tab{border:1px solid var(--bdr);background:var(--srf2);border-radius:7px;padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;cursor:pointer;color:var(--mut)}
 .bf-tab.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .rr-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.bed-lbl{font-family:system-ui,sans-serif;font-size:10.5px;font-weight:600;color:var(--mut,#5b6575);margin-top:2px;white-space:nowrap}   /* v9.9.76 (S454) */
+.bed-lbl.inf{font-weight:500;font-style:italic}
 .rr-thin{font-family:system-ui,sans-serif;font-size:9.5px;font-weight:700;color:#8A5A00;background:#FFF1CC;border-radius:3px;padding:1px 4px;margin-left:4px}
 .mktvol{flex:none;padding:9px 12px 6px;border-bottom:1px solid var(--bdr);background:var(--srf)}
 .mv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
@@ -3002,9 +3004,49 @@ function rrYield(c){
   let acc=0, med=null; for(const b of nb){ acc+=b.n; if(acc>=tot/2){ med=b.median; break; } }
   return {y:Number(med)*12/Number(c.pr)*100, rent:med, n:tot, lo:Math.min.apply(null,nb.map(b=>b.lo)), hi:Math.max.apply(null,nb.map(b=>b.hi)), thin:true};
 }
+/* v9.9.76 (S454): bedroom type for a caveat.
+   1) Developer's brochure unit mix (project_unit_mix, e.g. Park Place): exact unit type by address.
+   2) Otherwise the project's own leases: leases whose URA size band contains the caveat area; if at least
+      RR_MIN_N leases and 60% or more share one bedroom count, that count is shown as "~N-bed" (inferred). */
+const RR_BED_SHARE=0.6;
+let RR_BED_MEMO={}, RR_BED_MEMO_K='';
+function rrBedShort(t){ return String(t||'').replace(/\s*Bedrooms?\b/i,'-bed').replace(/^(\d)-bed/,'$1-bed').trim(); }
+function rrBedFor(c){
+  if(!c||!c.area) return null;
+  if(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===rrProject()){
+    const fa=dcNz(c.addr), u=BF_UMIX.find(x=>x.fa===fa);
+    if(u&&u.tt){ const m=String(u.tt).match(/^(\d)/); return {lbl:rrBedShort(u.tt), bed:m?Number(m[1]):null, src:'bro'}; }
+  }
+  if(!rrListOk()) return null;
+  const mk=BF_RRENT_KEY+'|'+BF_RLIST.length; if(RR_BED_MEMO_K!==mk){ RR_BED_MEMO={}; RR_BED_MEMO_K=mk; }
+  const a=Math.round(Number(c.area)); if(a in RR_BED_MEMO) return RR_BED_MEMO[a];
+  const ls=BF_RLIST.filter(r=>r.bed!=null&&a>=Number(r.lo)&&a<=Number(r.hi));
+  let out=null;
+  if(ls.length>=RR_MIN_N){ const n={}; ls.forEach(r=>{ const b=Math.min(Number(r.bed),5); n[b]=(n[b]||0)+1; });
+    const top=Object.keys(n).sort((x,y)=>n[y]-n[x])[0];
+    if(n[top]/ls.length>=RR_BED_SHARE) out={lbl:'~'+(Number(top)>=5?'5+':top)+'-bed', bed:Number(top), src:'rent', k:n[top], n:ls.length}; }
+  RR_BED_MEMO[a]=out; return out;
+}
+/* v9.9.76: sharper yield - median rent of leases with the same bedroom count whose size band contains the
+   caveat area, last 12 months. Fewer than RR_MIN_N such leases -> the size-band yield (rrYield) as before. */
+function rrYieldBed(c){
+  const base=rrYield(c); if(!base) return null;
+  const b=rrBedFor(c); if(!b||b.bed==null||!rrListOk()) return base;
+  const a=Number(c.area), from=String(BF_RRENT.l12_from).slice(0,10);
+  const ls=BF_RLIST.filter(r=>Number(r.bed)===b.bed&&a>=Number(r.lo)&&a<=Number(r.hi)&&String(r.m).slice(0,10)>=from).map(r=>Number(r.rent)).filter(x=>x>0).sort((x,y)=>x-y);
+  if(ls.length<RR_MIN_N) return base;
+  const med=ls.length%2?ls[(ls.length-1)/2]:(ls[ls.length/2-1]+ls[ls.length/2])/2;
+  return {y:med*12/Number(c.pr)*100, rent:med, n:ls.length, lo:base.lo, hi:base.hi, thin:false, bed:b.bed};
+}
+function rrBedCell(c){
+  const b=rrBedFor(c); if(!b) return '';
+  const tip=b.src==='bro'?'Unit type from the developer’s sales brochure':`Inferred: ${b.k} of ${b.n} leases of this size in the project are ${b.bed}-bedroom (URA REALIS rental contracts)`;
+  return `<div class="bed-lbl${b.src==='rent'?' inf':''}" title="${esc(tip)}">${esc(b.lbl)}</div>`;
+}
 function rrYieldCell(c){
-  const r=rrYield(c); if(!r) return '';
-  return `<div class="bought-lbl">Est. yield</div><div class="bought-val rr-y" title="S$${Math.round(r.rent).toLocaleString()}/mth median rent · ${r.n} leases, ${r.lo.toLocaleString()}–${r.hi.toLocaleString()} sqft, last 12 months">${r.y.toFixed(1)}%${r.thin?'<span class="rr-thin">THIN</span>':''}</div>`;
+  const r=rrYieldBed(c); if(!r) return '';
+  const basis=r.bed!=null?`${r.bed}-bedroom leases, `:'leases, ';
+  return `<div class="bought-lbl">Est. yield</div><div class="bought-val rr-y" title="S$${Math.round(r.rent).toLocaleString()}/mth median rent · ${r.n} ${basis}${r.lo.toLocaleString()}–${r.hi.toLocaleString()} sqft, last 12 months">${r.y.toFixed(1)}%${r.thin?'<span class="rr-thin">THIN</span>':''}</div>`;
 }
 function rrYieldChart(qs){
   const pts=qs.filter(q=>q.rent_psf!=null&&q.sale_psf!=null&&q.sale_psf>0).map(q=>Object.assign({y:Number(q.rent_psf)*12/Number(q.sale_psf)*100},q));
@@ -3053,7 +3095,7 @@ function resRentSectionHTML(){
         `<div class="rb-tblwrap"><table class="rb-tbl rr-tbl"><thead><tr><th>Size (sqft)</th><th>Leases</th><th>Median</th><th>Range</th></tr></thead><tbody>${bandRows}</tbody></table></div></div>`+
       `<div class="rr-col"><div class="rr-ch">Price vs rent: implied gross yield by quarter</div><div class="rr-cs">Median rent psf × 12 ÷ median sale psf (caveats).</div>${chart}${qtbl}</div>`+
     `</div>`+
-    `<div class="rb-note">Source: URA REALIS private residential rental contracts (lease commencement month) and URA caveats. Rent psf uses the midpoint of URA's size band. Est. yield on caveat rows: median rent of the same size band over the last 12 months × 12 ÷ price, shown for caveats from ${rrMon(R.l12_from)}; under ${RR_MIN_N} leases the band widens to its neighbours and is marked THIN. Gross, before costs, tax and vacancy. Indicative only, not a valuation.</div></div>`;
+    `<div class="rb-note">Source: URA REALIS private residential rental contracts (lease commencement month) and URA caveats. Rent psf uses the midpoint of URA's size band. Est. yield on caveat rows: median rent over the last 12 months × 12 ÷ price, shown for caveats from ${rrMon(R.l12_from)}. Where the unit’s bedroom type is known, only leases with the same number of bedrooms and a size band that contains the unit’s area are used; with fewer than ${RR_MIN_N} such leases it falls back to the whole size band, and under ${RR_MIN_N} leases the band widens to its neighbours and is marked THIN. The bedroom label under the area comes from the developer’s brochure where we have it; otherwise it is inferred (shown as ~N-bed, in italics) when at least 60% of the project’s leases of that size have the same number of bedrooms. Gross, before costs, tax and vacancy. Indicative only, not a valuation.</div></div>`;
 }
 // ===== v9.9.73 (S453): All Rentals list on the full building view =====
 async function loadResRentList(key){
@@ -3370,7 +3412,7 @@ function renderBuildingFull(){
       `<td><span class="tpill" style="background:${col}22;color:${col}">${dispType(c.t)}</span></td>`+
       `<td class="sub">${esc(c.toa)||'\u2014'}</td>`+
       `<td class="mono num">${price}${bPrice}</td>`+
-      `<td class="mono num">${area}</td>`+
+      `<td class="mono num">${area}${rrBedCell(c)}</td>`+
       `<td class="mono num">${psfv}${bPsf}${rrYieldCell(c)}</td>`+
       `<td class="ten">${esc(c.tn)||'\u2014'}</td>`+
     `</tr>`;
