@@ -410,6 +410,20 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-title .badges{margin-top:4px;margin-bottom:0}
 .bf-body{padding:16px 20px 44px;max-width:1100px}
 .bf-sec{margin-bottom:24px}
+/* v9.9.79 (S454): location section on the full project / building page */
+.bf-loc{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:stretch}
+.bf-loc-map{height:280px;border:1px solid var(--bdr);border-radius:10px;overflow:hidden;background:#eef0ea}
+.bf-loc-map>div{width:100%;height:100%}
+.bf-loc-info{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:8px}
+.bf-loc-info .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:700}
+.bf-loc-info .val{color:var(--txt)}
+.bf-loc-info .mrt b{font-family:'DM Mono',monospace;color:var(--navy)}
+.bf-loc-open{margin-top:auto;align-self:flex-start;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.bf-mk{width:14px;height:14px;border-radius:50%;background:#C8932E;border:2px solid #fff;box-shadow:0 0 0 1px #9A6B12}
+.bf-mrt{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#15233f;white-space:nowrap}
+.bf-mrt i{width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #15233f;display:inline-block}
+.bf-mrt span{background:rgba(255,255,255,.85);padding:0 3px;border-radius:3px}
+@media (max-width:760px){.bf-loc{grid-template-columns:1fr}.bf-loc-map{height:230px}}
 .bf-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 9px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bf-periods{display:flex;gap:4px}
 .bf-chip{border:1px solid var(--bdr);background:var(--srf2);border-radius:6px;padding:4px 9px;font-size:10px;font-weight:600;cursor:pointer;color:var(--mut)}
@@ -1389,7 +1403,7 @@ async function runLandedSearch(){
       _cnt.then(n=>{ const v=Number(n); if(_seq!==cavSeq||!(v>0)) return; cavTotal=v; renderCaveats(); }); }
     else { const cr=res.headers.get('content-range');
       cavTotal=(cr&&cr.indexOf('/')>=0)?(parseInt(cr.split('/')[1],10)||CAVEATS.length):CAVEATS.length; }
-    selIdx=null; closeDetail();
+    selIdx=null; paSearchCloseDetail();
     buildDistricts(); renderCaveats();
     loadLandedPairs(_seq);   // BOUGHT pairing — async, non-blocking
     if(_nl){ if(fQ&&!RES_PINS_OK) resPinsFromList(); return; }   // non-landed / EC pins already requested above; text search draws from the list until they land
@@ -1779,7 +1793,7 @@ async function runCaveatSearch(){
     cavCapped=!!j.capped;
     cavTotal=(typeof j.total==='number')?j.total:CAVEATS.length;
     if(cavMode==='release' && CAVEATS.length) cavWeekLabel=weekOf(CAVEATS[0].rel);
-    selIdx=null; closeDetail();
+    selIdx=null; paSearchCloseDetail();
     buildDistricts();
     renderCaveats();
     loadPairsForCaveats(_seq);
@@ -1790,7 +1804,7 @@ function seedCaveats(){
   CAVEATS=SEED_CAVEATS.map(rowToCaveat);
   cavCapped=SEED_CAV_CAPPED; cavTotal=SEED_CAV_TOTAL; cavMode='release'; cavOffset=0;
   if(CAVEATS.length) cavWeekLabel=weekOf(CAVEATS[0].rel);
-  selIdx=null; closeDetail();
+  selIdx=null; paSearchCloseDetail();
   buildDistricts(); renderCaveats();
   loadPairsForCaveats(_seq);   // BOUGHT pairing — async, non-blocking
 }
@@ -2280,7 +2294,7 @@ async function runNearSearch(){
     if(want) NEAR_SUM=(j&&j.rings)||[];
     if(res_){ cavMode='master'; LANDED_PINS=[]; }
     else if(cavMode==='release'&&CAVEATS.length) cavWeekLabel=weekOf(CAVEATS[0].rel);
-    selIdx=null; closeDetail();
+    selIdx=null; paSearchCloseDetail();
     buildDistricts(); renderCaveats();
     if(!res_){ loadPairsForCaveats(_seq); return; }
     loadLandedPairs(_seq);
@@ -2413,10 +2427,10 @@ function addrSplit(a){
 /* v9.9.26 (S403): residential project panel — Landed / Non-Landed / Exec Condo project names open the same
    map + panel view as a C&I building (Caveats tab, Project tab, Full list & charts), fed from the residential
    tables. Project + district, so same-name projects in different estates stay apart. */
-async function openResProject(name){
+async function openResProject(name,di0){
   const cfg=RES_CFG[fSeg]||RES_CFG.landed;
   const row=(CAVEATS||[]).find(c=>c.n===name)||{};
-  const di=row.di||null;
+  const di=di0||row.di||null;   // v9.9.79: district from the suggestion when the list has not loaded yet
   const seq=++_bldSeq;
   if(splitMode!=='map'){ _preDetailSplit=splitMode; setSplit('map'); }
   const det=document.getElementById('detail');
@@ -2628,7 +2642,10 @@ function select(i,fly){
   if(map&&map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[p.lng,p.lat]},properties:{}}]});
   if(fly&&map)map.flyTo({center:[p.lng,p.lat],zoom:Math.max(map.getZoom(),15.5),speed:1.4});
 }
-function closeDetail(){document.getElementById('detail').classList.remove('show');selIdx=null;
+/* v9.9.79 (S454): a search finishing behind a suggestion dive must not close the page just opened */
+let PA_DIVE_UNTIL=0;
+function paSearchCloseDetail(){ if(PA_DIVE_UNTIL>Date.now()) return; closeDetail(); }
+function closeDetail(){PA_DIVE_UNTIL=0;document.getElementById('detail').classList.remove('show');selIdx=null;
   BF_OPEN=false; var _df=document.getElementById('detailFull'); if(_df)_df.classList.remove('show');
   if(map&&map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[]});if(lens==='directory')listHTML(filtered());
   if(_preDetailSplit&&_preDetailSplit!=='map'){ const _m=_preDetailSplit; _preDetailSplit=null; setSplit(_m); }}
@@ -2715,7 +2732,7 @@ function showMoreBldTxns(){ BLD_SHOWN+=50; renderBldTxns(); }
 // ===== Full-width building detail view (S140 inc2): basic chart + full caveat table =====
 function openBuildingFull(){ if(!CUR_PIN) return; BF_OPEN=true; BF_PAGE=0; BF_LIST='cav'; BF_DU=null;
   document.getElementById('detailFull').classList.add('show'); renderBuildingFull(); }
-function closeBuildingFull(){ BF_OPEN=false; document.getElementById('detailFull').classList.remove('show'); }
+function closeBuildingFull(){ PA_DIVE_UNTIL=0; BF_OPEN=false; document.getElementById('detailFull').classList.remove('show'); }
 function bfFiltered(){
   let rows=BLD_TXNS||[];
   if(BF_PERIOD!=='all'){ const yrs={'10y':10,'5y':5,'3y':3,'1y':1}[BF_PERIOD]||0;
@@ -3536,6 +3553,77 @@ function rrListSectionHTML(){
       `<select class="bf-size" onchange="bfSetSize(this.value)">${[10,25,50,100].map(n=>`<option value="${n}"${n===BF_SIZE?' selected':''}>Show ${n}</option>`).join('')}</select></span></div>`+
     `<div class="rb-note">Source: URA REALIS private residential rental contracts, by lease commencement month. URA publishes size bands, not exact areas or unit numbers; rent psf uses the band midpoint.</div></div>`;
 }
+// ===== v9.9.79 (S454): location section (mini map + nearest MRT) on the full page =====
+let BF_MINI=null, BF_MINI_EL=null, BF_MINI_KEY=null, BF_MINI_MK=[];
+function bfPts(){
+  if(CUR_PIN&&!CUR_PIN.res&&CUR_PIN.lat!=null)   // C&I: the building pin (its caveat list is a name search and can reach other buildings)
+    return [{lat:Number(CUR_PIN.lat),lng:Number(CUR_PIN.lng),addr:CUR_PIN.st||'',n:0}];
+  const by={}; (BLD_TXNS||[]).forEach(c=>{ if(c.lat==null||c.lng==null||c.nomap) return;
+    const k=c.pc||(c.lat.toFixed(5)+','+c.lng.toFixed(5));
+    if(!by[k]) by[k]={lat:c.lat,lng:c.lng,addr:String(c.addr||'').replace(/\s*#.*$/,''),n:0};
+    by[k].n++; });
+  let pts=Object.values(by).sort((a,b)=>b.n-a.n).slice(0,40);
+  if(!pts.length&&CUR_PIN&&CUR_PIN.lat!=null) pts=[{lat:Number(CUR_PIN.lat),lng:Number(CUR_PIN.lng),addr:CUR_PIN.st||'',n:0}];
+  return pts;
+}
+function bfDistM(a,b,c,d){ const R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;
+  const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function bfCentre(pts){ const n=pts.length; return {lat:pts.reduce((s,p)=>s+p.lat,0)/n, lng:pts.reduce((s,p)=>s+p.lng,0)/n}; }
+function bfMrtNear(c,lim,maxM){
+  return (window.PA_MRT||[]).map(r=>({name:r[0],lines:r[3],lng:r[1],lat:r[2],m:bfDistM(c.lat,c.lng,r[2],r[1])}))
+    .filter(x=>x.m<=maxM).sort((a,b)=>a.m-b.m).slice(0,lim);
+}
+function bfFmtM(m){ return m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'; }
+function bfLocationHTML(){
+  const pts=bfPts(); if(!pts.length) return '';
+  const c=bfCentre(pts), mrt=bfMrtNear(c,2,5000);
+  const p=CUR_PIN||{};
+  const addrs=pts.map(x=>maskAddress(x.addr)).filter(Boolean);   // masked when signed out
+  const addrTxt=addrs.length>3?esc(addrs.slice(0,3).join(' · '))+` +${addrs.length-3} more`:esc(addrs.join(' · '));
+  const area=[p.ar,p.di?'District '+p.di:'',p.rg].filter(Boolean).map(esc).join(' · ');
+  const mrtTxt=mrt.length?mrt.map(x=>`<div class="mrt"><b>${bfFmtM(x.m)}</b> to ${esc(x.name)} MRT <span style="color:var(--mut)">(${esc(x.lines)})</span></div>`).join(''):'<div class="val" style="color:var(--mut)">No MRT station within 5 km</div>';
+  return `<div class="bf-sec"><div class="bf-h">Location <span class="bf-cnt">${pts.length>1?pts.length+' blocks · ':''}OneMap coordinates</span></div>`+
+    `<div class="bf-loc"><div class="bf-loc-map" id="bfMiniSlot"></div><div class="bf-loc-info">`+
+    (addrTxt?`<div><div class="lbl">Address</div><div class="val">${addrTxt}</div></div>`:'')+
+    (area?`<div><div class="lbl">Area</div><div class="val">${area}</div></div>`:'')+
+    `<div><div class="lbl">Nearest MRT (straight line)</div>${mrtTxt}</div>`+
+    `<button class="bf-loc-open" onclick="bfOpenOnMap()">Open on full map →</button></div></div></div>`;
+}
+function bfMiniMount(){
+  const slot=document.getElementById('bfMiniSlot'); if(!slot||typeof maplibregl==='undefined') return;
+  const pts=bfPts(); if(!pts.length) return;
+  if(!BF_MINI_EL){ BF_MINI_EL=document.createElement('div'); }
+  slot.appendChild(BF_MINI_EL);
+  const key=(CUR_PIN&&CUR_PIN.n||'')+'|'+pts.length+'|'+pts[0].lat;
+  const draw=()=>{
+    BF_MINI_MK.forEach(m=>m.remove()); BF_MINI_MK=[];
+    const c=bfCentre(pts);
+    bfMrtNear(c,6,1500).forEach(x=>{ const e=document.createElement('div'); e.className='bf-mrt'; e.innerHTML='<i></i><span>'+esc(x.name)+'</span>';
+      BF_MINI_MK.push(new maplibregl.Marker({element:e,anchor:'left'}).setLngLat([x.lng,x.lat]).addTo(BF_MINI)); });
+    pts.forEach(x=>{ const e=document.createElement('div'); e.className='bf-mk'; e.title=maskAddress(x.addr)+(x.n?' · '+x.n+' caveats':'');
+      BF_MINI_MK.push(new maplibregl.Marker({element:e}).setLngLat([x.lng,x.lat]).addTo(BF_MINI)); });
+    if(pts.length>1){ const b=new maplibregl.LngLatBounds(); pts.forEach(x=>b.extend([x.lng,x.lat]));
+      BF_MINI.fitBounds(b,{padding:50,maxZoom:16.5,duration:0}); }
+    else BF_MINI.jumpTo({center:[pts[0].lng,pts[0].lat],zoom:16});
+  };
+  if(!BF_MINI){
+    const c0=bfCentre(pts);
+    BF_MINI=new maplibregl.Map({container:BF_MINI_EL,style:'https://tiles.openfreemap.org/styles/positron',
+      center:[c0.lng,c0.lat],zoom:16,attributionControl:{compact:true}});
+    BF_MINI.scrollZoom.disable();
+    BF_MINI.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+    BF_MINI_KEY=key; BF_MINI.on('load',draw);
+    return;
+  }
+  BF_MINI.resize();
+  if(BF_MINI_KEY!==key){ BF_MINI_KEY=key; draw(); }
+}
+function bfOpenOnMap(){
+  const pts=bfPts(); closeBuildingFull();
+  if(!pts.length||!map) return;
+  if(pts.length>1){ const b=new maplibregl.LngLatBounds(); pts.forEach(x=>b.extend([x.lng,x.lat])); map.fitBounds(b,{padding:120,maxZoom:17}); }
+  else map.flyTo({center:[pts[0].lng,pts[0].lat],zoom:Math.max(map.getZoom(),16.5),speed:1.4});
+}
 function renderBuildingFull(){
   const el=document.getElementById('detailFull'); if(!el||!CUR_PIN) return;
   const p=CUR_PIN, hcol=TYPE_COLORS[p.t]||'#888';
@@ -3578,6 +3666,7 @@ function renderBuildingFull(){
   const pchips=['all','10y','5y','3y','1y'].map(xx=>`<button class="bf-chip${BF_PERIOD===xx?' on':''}" onclick="bfSetPeriod('${xx}')">${xx==='all'?'All':xx.toUpperCase()}</button>`).join('');
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
   el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':''))}">
+    ${bfLocationHTML()}
     <div class="bf-sec">
       <div class="bf-h">Transaction Volume <span class="bf-periods"><button class="bf-chip${BF_VGRAN!=='y'?' on':''}" onclick="bfSetGran('m')">Monthly</button><button class="bf-chip${BF_VGRAN==='y'?' on':''}" onclick="bfSetGran('y')">Annual</button><span style="width:10px;display:inline-block"></span>${pchips}</span></div>
       ${volumeChartSVG(all)}
@@ -3607,6 +3696,7 @@ function renderBuildingFull(){
     ${dcSectionHTML()}
     ${devSalesSectionHTML()}
   </div>`;
+  bfMiniMount();
   loadRentBenchmark();
   loadCommercialRent();
   loadResRent();
@@ -3908,6 +3998,26 @@ function pickAC(k){
   if(_seg) acGoSeg(_seg);
   apply();
   if(lens==='directory')select(s.idx,true);
+  else if(lens==='caveats') paDive(s);
+}
+/* v9.9.79 (S454): a picked project / building opens its full page straight away (one name, one place only) */
+function paDive(s){
+  if(!s||s.count!==1) return;
+  var o=(acData()||[])[s.idx]; if(!o) return;
+  if(s.seg==='ci'){
+    if(o.pi==null||!PINS[o.pi]) return;
+    var pin=PINS[o.pi]; PA_DIVE_UNTIL=Date.now()+15000;
+    if(splitMode!=='map'){ _preDetailSplit=splitMode; setSplit('map'); }
+    renderBuildingPanel(pin); document.getElementById('detail').classList.add('show');
+    if(map&&pin.lat!=null){ if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[pin.lng,pin.lat]},properties:{}}]});
+      map.flyTo({center:[pin.lng,pin.lat],zoom:Math.max(map.getZoom(),15.5),speed:1.4}); }
+    openBuildingFull();
+    return;
+  }
+  if(!isRes(s.seg)||typeof openResProject!=='function') return;
+  var di=parseInt(String(o.st||'').replace(/\D/g,''),10)||null, name=o.n;
+  PA_DIVE_UNTIL=Date.now()+15000;
+  openResProject(name,di).then(function(){ if(CUR_PIN&&CUR_PIN.res&&CUR_PIN.n===name) openBuildingFull(); });
 }
 function closeAC(){acItems=[];acActive=-1;const b=document.getElementById('ac');if(b){b.classList.remove('show');b.innerHTML='';}}
 
