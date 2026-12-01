@@ -3460,7 +3460,9 @@ const DC_BED={'1 Bedroom':'#CFE0F5','2 Bedroom':'#CDEBDD','2 Bedroom Premium':'#
   '3 Bedroom Deluxe':'#F6DDD7','4 Bedroom Classic':'#F8EBBE','4 Bedroom Deluxe':'#EFD27F','4 Bedroom Premium + Flexi':'#E9B79C',
   /* v9.9.92 (S459): Grand Dunman families */
   '3 Bedroom Flex':'#E8C6B4','4 Bedroom (Luxury)':'#E9D59A','5 Bedroom (Luxury)':'#D4C27A',
-  '3 Bedroom (Grand)':'#C9967A','4 Bedroom (Grand)':'#B8AD94','5 Bedroom (Grand)':'#D9B65E'};
+  '3 Bedroom (Grand)':'#C9967A','4 Bedroom (Grand)':'#B8AD94','5 Bedroom (Grand)':'#D9B65E',
+  /* v9.9.94 (S459): ELTA */
+  '4 Bedroom + Study':'#EED89A'};
 function dcNz(x){ return String(x||'').toUpperCase().replace(/\s+/g,' ').trim().replace(/\s*#\s*0*(\d{1,3})\s*-\s*0*(\d{1,4})([A-Z]?)\b/,(m,a,b,c)=>' #'+String(a).padStart(2,'0')+'-'+String(b).padStart(2,'0')+c).trim(); }
 // v9.9.74k: size bands stand in for bedroom type when the tower is inferred from caveats
 const DC_SZ=[[549,'Up to 549 sqft','#CFE0F5'],[799,'550–799 sqft','#CDEBDD'],[1099,'800–1,099 sqft','#E6EFC4'],[1499,'1,100–1,499 sqft','#F3E2C2'],[1999,'1,500–1,999 sqft','#F2D3CF'],[1e12,'2,000 sqft and above','#E3D5F0']];
@@ -3833,7 +3835,14 @@ const PA_PROJ_DESC={
            ['Sizes','452\u20133,068 sq ft per the brochure (incl. balcony or PES, AC ledge, private lift lobby and top-storey strata void)'],
            ['Tenure','99 years from 12 September 2022'],
            ['Completion','Vacant possession 31 Dec 2028 \u00b7 legal completion 31 Dec 2031']],
-    src:'SingHaiyi and CSC Land sales brochures (Grand series and Luxury series)'}
+    src:'SingHaiyi and CSC Land sales brochures (Grand series and Luxury series)'},
+  /* v9.9.94 (S459): ELTA */
+  'ELTA':{d:'A 501-unit, 99-year leasehold condominium at 10 and 12 Clementi Avenue 1 by MCL Land and CSC Land, on a lease from February 2024. Two 39-storey towers hold homes from the 4th storey up, from one-bedroom-plus-study units of 506 sq ft to five-bedroom units of 1,776 sq ft, including four-bedroom dual-key units. The developer puts Clementi MRT about five minutes away, with Dover MRT and the West Coast MRT station now under construction nearby. More than 50 facilities across five zones include a 50m lap pool, The ELTA Club with a gym and function rooms, and a communal sky bridge. Expected vacant possession: March 2029.',
+    specs:[['Units','501 in 2 towers of 39 storeys: No. 10 has 215, No. 12 has 286; homes from the 4th storey'],
+           ['Sizes','506\u20131,776 sq ft per the brochure (incl. balcony or PES; excl. AC ledge and RC ledge)'],
+           ['Tenure','99 years from 13 February 2024'],
+           ['Completion','Vacant possession 31 Mar 2029 \u00b7 legal completion 31 Mar 2032']],
+    src:'MCL Land and CSC Land sales brochure, December 2024'}
 };
 function bfAboutHTML(){
   const k=(typeof umixProject==='function')?umixProject():null, x=k?PA_PROJ_DESC[k]:null;
