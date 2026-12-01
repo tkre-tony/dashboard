@@ -3765,7 +3765,7 @@ const PA_PROJ_DESC={
   /* v9.9.86 (S458): first industrial entry, with a specs strip */
   'SPACE 18':{d:'A freehold B1 clean industrial building at 18 Lorong Ampas in Balestier, by JVA Whampoa, a subsidiary of JVA Venture. One six-storey block holds 46 strata units of 1,733 to 1,948 sq ft on storeys 2 to 6, each with its own accessible toilet, above an industrial canteen on the first storey. The CTE is about three minutes\u2019 drive away. Expected vacant possession: December 2026.',
     src:'JVA Whampoa sales brochure, September 2024',
-    specs:[['Zoning','B1 clean industrial'],['Tenure','Freehold'],['Units','46 strata units, storeys 2\u20136, 1,733\u20131,948 sq ft'],['Floor-to-floor','6.3m (storeys 2\u20136) \u00b7 7.0m (1st storey)'],['Floor loading','7.5 kN/m\u00b2'],['Power','60A three-phase per unit'],['Lifts','1 service lift \u00b7 2 passenger / fire lifts'],['Loading bays','3, on the 1st storey'],['Parking','25 car + 1 accessible \u00b7 2 motorcycle \u00b7 28 bicycle \u00b7 EV charging'],['Air-con','Not provided in units (natural / mechanical ventilation)']]},
+    specs:[['Zoning','B1 clean industrial'],['Tenure','Freehold'],['Units','46 strata units (storeys 2\u20136, 1,733\u20131,948 sq ft) + 1 industrial canteen (1st storey, 4,801 sq ft per its caveat)'],['Floor-to-floor','6.3m (storeys 2\u20136) \u00b7 7.0m (1st storey)'],['Floor loading','7.5 kN/m\u00b2'],['Power','60A three-phase per unit'],['Lifts','1 service lift \u00b7 2 passenger / fire lifts'],['Loading bays','3, on the 1st storey'],['Parking','25 car + 1 accessible \u00b7 2 motorcycle \u00b7 28 bicycle \u00b7 EV charging'],['Air-con','Not provided in units (natural / mechanical ventilation)']]},
   /* v9.9.85 (S458) */
   'COASTAL CABANA':{d:'A 748-unit executive condominium at Jalan Loyang Besar in Pasir Ris, by Qingjian Realty and Forsea Holdings, on a 99-year lease from November 2024. Sixteen blocks of 11 and 12 storeys hold three- to five-bedroom homes of 872 to 1,421 sq ft; first-storey units have private enclosed spaces. Downtown East is across the street and Pasir Ris Park about three minutes\u2019 walk, with Pasir Ris MRT, a future Cross Island Line interchange, about 12 minutes away. Facilities include two 50m pools, a double-storey clubhouse and a rooftop deck with a sea-view pavilion. Expected vacant possession: March 2029.',
     src:'Qingjian Realty and Forsea Holdings sales brochure, November 2025'}
@@ -3792,8 +3792,10 @@ function bfOverviewHTML(){
   add('Tenure',p.tn?esc(p.tn):null);
   add('Lease remaining',bfLeaseLeft(p.tn));
   if(pu&&pu.cd) add('Completion',/^\d{4}-\d{2}-\d{2}/.test(String(pu.cd))?fmtSD(String(pu.cd).slice(0,10)):esc(pu.cd));
-  const single=rows.filter(c=>!(c.nu>1)&&Number(c.area)>0), ar=single.map(c=>Number(c.area));
-  if(ar.length) add('Unit sizes',Math.min(...ar).toLocaleString()+' – '+Math.max(...ar).toLocaleString()+' sqft');
+  const cxFa=new Set(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)?BF_UMIX.filter(u=>u.cx).map(u=>dcNz(u.fa)):[]);   // v9.9.89: canteen out of the size range
+  const cxA=rows.filter(c=>cxFa.has(dcNz(c.addr))).map(c=>Number(c.area)).filter(v=>v>0);
+  const single=rows.filter(c=>!(c.nu>1)&&Number(c.area)>0&&!cxFa.has(dcNz(c.addr))), ar=single.map(c=>Number(c.area));
+  if(ar.length) add('Unit sizes',Math.min(...ar).toLocaleString()+' – '+Math.max(...ar).toLocaleString()+' sqft'+(cxA.length?' \u00b7 canteen '+Math.round(Math.max(...cxA)).toLocaleString():''));
   const pc=(rows.find(c=>c.pc)||{}).pc; add('Postal sector',pc?String(pc).padStart(6,'0').slice(0,2):null);
   if(rows.length){ const sd=rows.map(c=>c.sdRaw).filter(Boolean).sort();
     add('Caveats',rows.length.toLocaleString()+(sd.length?` <small>${fmtSD(sd[0])} – ${fmtSD(sd[sd.length-1])}</small>`:'')); }
