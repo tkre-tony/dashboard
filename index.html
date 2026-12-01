@@ -3776,8 +3776,14 @@ function bfOverviewHTML(){
   const pp=single.filter(c=>Number(c.psf)>0&&c.sdRaw);
   if(pp.length>1){
     const hi=pp.reduce((a,c)=>Number(c.psf)>Number(a.psf)?c:a), lo=pp.reduce((a,c)=>Number(c.psf)<Number(a.psf)?c:a);
-    add('Highest psf','S$'+Math.round(hi.psf).toLocaleString()+` <small>${fmtSD(hi.sdRaw)}</small>`);
-    add('Lowest psf','S$'+Math.round(lo.psf).toLocaleString()+` <small>${fmtSD(lo.sdRaw)}</small>`);
+    const nos=new Set(rows.map(c=>(String(c.addr||'').match(/^(\d+[A-Z]?)\s/)||[])[1]).filter(Boolean));
+    const where=c=>{ const a=maskAddress(String(c.addr||'')), u=(a.match(/#\S+/)||[])[0];
+      if(!u) return esc(a.replace(/\b([A-Z])([A-Z']*)\b/g,(m,x,y)=>x+y.toLowerCase()));
+      const b=(String(c.addr||'').match(/^(\d+[A-Z]?)\s/)||[])[1];
+      return (nos.size>1&&b?'Blk '+esc(b)+' ':'')+esc(u); };
+    const line=c=>'S$'+Math.round(c.psf).toLocaleString()+` <small>${where(c)} \u00b7 ${Number(c.area).toLocaleString()} sqft \u00b7 ${fmtSD(c.sdRaw)}</small>`;
+    add('Highest psf',line(hi));
+    add('Lowest psf',line(lo));
   }
   if(out.length<3) return '';
   return `<div class="bf-sec"><div class="bf-h">Overview <span class="bf-cnt">From URA caveats, URA developer sales and the URA REALIS project directory</span></div><div class="bf-ov">${out.join('')}</div></div>`;
