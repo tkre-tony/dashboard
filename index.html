@@ -3462,7 +3462,9 @@ const DC_BED={'1 Bedroom':'#CFE0F5','2 Bedroom':'#CDEBDD','2 Bedroom Premium':'#
   '3 Bedroom Flex':'#E8C6B4','4 Bedroom (Luxury)':'#E9D59A','5 Bedroom (Luxury)':'#D4C27A',
   '3 Bedroom (Grand)':'#C9967A','4 Bedroom (Grand)':'#B8AD94','5 Bedroom (Grand)':'#D9B65E',
   /* v9.9.94 (S459): ELTA */
-  '4 Bedroom + Study':'#EED89A'};
+  '4 Bedroom + Study':'#EED89A',
+  /* v9.9.95 (S459): Lentor Gardens Residences */
+  '2 Bedroom Premium + Household Shelter':'#D2E4A4','3 Bedroom Compact':'#F8E2DE','3 Bedroom Compact + Study':'#E0A9A1','4 Bedroom Compact':'#F4E7BC'};
 function dcNz(x){ return String(x||'').toUpperCase().replace(/\s+/g,' ').trim().replace(/\s*#\s*0*(\d{1,3})\s*-\s*0*(\d{1,4})([A-Z]?)\b/,(m,a,b,c)=>' #'+String(a).padStart(2,'0')+'-'+String(b).padStart(2,'0')+c).trim(); }
 // v9.9.74k: size bands stand in for bedroom type when the tower is inferred from caveats
 const DC_SZ=[[549,'Up to 549 sqft','#CFE0F5'],[799,'550–799 sqft','#CDEBDD'],[1099,'800–1,099 sqft','#E6EFC4'],[1499,'1,100–1,499 sqft','#F3E2C2'],[1999,'1,500–1,999 sqft','#F2D3CF'],[1e12,'2,000 sqft and above','#E3D5F0']];
@@ -3842,7 +3844,14 @@ const PA_PROJ_DESC={
            ['Sizes','506\u20131,776 sq ft per the brochure (incl. balcony or PES; excl. AC ledge and RC ledge)'],
            ['Tenure','99 years from 13 February 2024'],
            ['Completion','Vacant possession 31 Mar 2029 \u00b7 legal completion 31 Mar 2032']],
-    src:'MCL Land and CSC Land sales brochure, December 2024'}
+    src:'MCL Land and CSC Land sales brochure, December 2024'},
+  /* v9.9.95 (S459): Lentor Gardens Residences */
+  'LENTOR GARDENS RESIDENCES':{d:'A 499-unit, 99-year leasehold condominium at Lentor Gardens by Kingsford Lentor Project Pte Ltd, on a lease from July 2025. Three 16-storey blocks and one 8-storey block hold 496 apartments, from two-bedroom units of 646 sq ft to four-bedroom units of 1,356 sq ft, with Sky Terraces of facilities on the 9th storey in place of homes. Three strata terraces of 1,496 sq ft sit beside the 75m pool. The brochure puts Lentor MRT on the Thomson\u2013East Coast Line about two minutes away. Facilities include the 75m Skyline pool, a 50m lap pool, a gym, a clubhouse with function rooms, and a childcare centre within the development. Expected vacant possession: December 2030.',
+    specs:[['Units','499 residential: 496 apartments in Blks 66 (64), 74 (179), 76 (134) and 78 (119), plus 3 strata terraces at 68, 70 and 72 Lentor Gardens; no homes on the 9th storey (Sky Terraces)'],
+           ['Sizes','Apartments 646\u20131,356 sq ft; terraces 1,496 sq ft (incl. balcony; excl. AC ledge and RC ledge)'],
+           ['Tenure','99 years from 7 July 2025'],
+           ['Completion','Vacant possession 31 Dec 2030 \u00b7 legal completion 31 Dec 2033']],
+    src:'Kingsford Lentor Project Pte Ltd sales brochure, 2026'}
 };
 function bfAboutHTML(){
   const k=(typeof umixProject==='function')?umixProject():null, x=k?PA_PROJ_DESC[k]:null;
