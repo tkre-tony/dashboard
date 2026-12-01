@@ -1839,6 +1839,7 @@ function renderCaveats(){   // current page render; server paginates; fQ/fTenure
   const pages=Math.max(1,Math.ceil((cavTotal||items.length)/cavPageSize));
   const page=Math.min(pages,Math.floor(cavOffset/cavPageSize)+1);
   if(splitMode==='list') caveatTableHTML(items); else caveatListHTML(items);
+  umxLoad(items.slice(0,CAV_RENDER_CAP));   // v9.9.91
   const lbl=(cavMode==='release')?('Latest release '+cavWeekLabel):periodLabel(cavPeriod);
   document.getElementById('list').insertAdjacentHTML('afterbegin','<div class="list-banner">'+cavPagerHTML(page,pages)+acAlsoInHTML()+'</div>'+(nearOn()?'<div class="near-strip">'+nearStripHTML()+'</div>':''));
   if(map&&map.getSource('cav')) map.getSource('cav').setData((isRes(fSeg)&&LANDED_PINS.length)?caveatGeojson(LANDED_PINS.map((c,i)=>({c,i,lp:(c.bld?2:1)}))):(isRes(fSeg)&&fSeg!=='landed')?caveatGeojson([]):caveatGeojson(items));
@@ -2418,7 +2419,7 @@ function caveatListHTML(items){
         <h4 style="margin:0 0 2px;flex:1">${esc(maskAddress(cavTitle(c)))}</h4>
         <span style="font-family:'DM Mono',monospace;font-size:14px;font-weight:700;color:var(--g1);white-space:nowrap">${fmtPrice(c.pr)}</span>
       </div>
-      <div class="str">${[cavSubName(c)?esc(maskAddress(cavSubName(c))):'',c.rg||'',c.di?('D'+c.di):''].filter(Boolean).join(' · ')}</div>
+      <div class="str">${[cavSubName(c)?esc(maskAddress(cavSubName(c))):'',c.rg||'',c.di?('D'+c.di):''].filter(Boolean).join(' · ')}</div>${umxCell(c)}
       ${c.nomap?('<div class="str" style="color:#B5683E;margin-top:2px">📍 '+(isRes(fSeg)?landedNoMapNote(c):'Location not shown — building redeveloped or no postal on record')+'</div>'):''}
       ${c.note?('<div class="str" style="color:var(--mut);margin-top:2px">\u21b3 '+esc(maskNote(c.note))+'</div>'):''}
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
@@ -2557,7 +2558,7 @@ function caveatTableHTML(items){
       `<td class="mono nowrap">${c.sd}${bDate}</td>`+
       `<td class="mono">${c.di?('D'+c.di):'—'}</td>`+
       `<td class="proj">${projCell}${c.nomap?(' <span class="nopin" title="'+(isRes(fSeg)?landedNoMapNote(c):'Location not shown — building redeveloped or no postal on record')+'">📍</span>'):''}</td>`+
-      `<td class="addr">${addrCell}${c.note?('<div style="color:var(--mut);font-size:10px">\u21b3 '+esc(maskNote(c.note))+'</div>'):''}</td>`+
+      `<td class="addr">${addrCell}${umxCell(c)}${c.note?('<div style="color:var(--mut);font-size:10px">\u21b3 '+esc(maskNote(c.note))+'</div>'):''}</td>`+
       `<td class="sub">${esc(c.tos)||'—'}${(c.nu>1)?('<div style="color:#B5683E;font-size:10px;font-weight:700">Bulk · '+c.nu+' units</div>'):''}</td>`+
       `<td><span class="tpill" style="background:${col}22;color:${col}">${dispType(c.t)}</span></td>`+
       `<td class="sub">${esc(c.toa)||'—'}</td>`+
@@ -3152,6 +3153,40 @@ function rrBedCell(c){
   const b=rrBedFor(c); if(!b) return '';
   if(b.pf&&isMember()) return `<div class="bed-lbl"><button type="button" class="fp-lnk" data-pf="${esc(b.pf)}" data-t="${esc(b.lbl)}" title="View the floor plan from the developer’s sales brochure" onclick="event.stopPropagation();fpOpenEl(this)">${esc(b.lbl)}<span class="fp-ic">plan</span></button></div>`;
   return `<div class="bed-lbl" title="Bedroom type and unit type from the developer’s sales brochure">${esc(b.lbl)}</div>`;
+}
+/* v9.9.91 (S459): brochure unit type + PLAN on the Latest caveats list. Projects with a loaded e-brochure are
+   the keys of PA_PROJ_DESC; their unit mix is fetched once per session, one project at a time. */
+const UMX_ALL={}; let UMX_BUSY=false;
+function umxKey(c){ const k=String((c&&c.n)||'').toUpperCase().trim(); try{ return (k&&PA_PROJ_DESC[k])?k:null; }catch(e){ return null; } }
+function umxFor(c){
+  const k=umxKey(c); if(!k||!UMX_ALL[k]||!c.addr||c.nu>1) return null;
+  const u=UMX_ALL[k].get(dcNz(c.addr)); if(!u||!u.bt) return null;
+  if(/canteen/i.test(u.bt)) return {lbl:String(u.bt), pf:null};
+  const code=String(u.tt||u.tc||'').replace(/\*/g,'').trim();
+  const lbl=/bedroom/i.test(u.bt)?rrBedShort(u.bt)+(code?' \u00b7 '+code:''):(code?'Type '+code:String(u.bt));
+  return {lbl:lbl, pf:u.pf||null};
+}
+function umxCell(c){
+  const b=umxFor(c); if(!b) return '';
+  if(b.pf&&isMember()) return `<div class="bed-lbl"><button type="button" class="fp-lnk" data-pf="${esc(b.pf)}" data-t="${esc(b.lbl)}" title="View the floor plan from the developer’s sales brochure" onclick="event.stopPropagation();fpOpenEl(this)">${esc(b.lbl)}<span class="fp-ic">plan</span></button></div>`;
+  return `<div class="bed-lbl" title="Bedroom type and unit type from the developer’s sales brochure">${esc(b.lbl)}</div>`;
+}
+async function umxLoad(items){
+  if(UMX_BUSY) return;
+  const need=[...new Set((items||[]).map(x=>umxKey(x.c)).filter(k=>k&&!UMX_ALL[k]))]; if(!need.length) return;
+  UMX_BUSY=true; const seq=cavSeq; let got=false;
+  for(const k of need){
+    try{
+      const r=await fetch(SUPA_REST+'/rpc/pa_unit_mix',{method:'POST',
+        headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+        body:JSON.stringify({p_project:k})});
+      const j=r.ok?await r.json():[], m=new Map();
+      (Array.isArray(j)?j:[]).forEach(u=>{ if(u&&u.fa) m.set(dcNz(u.fa),u); });
+      UMX_ALL[k]=m; if(m.size) got=true;
+    }catch(e){ UMX_ALL[k]=new Map(); }
+  }
+  UMX_BUSY=false;
+  if(got&&seq===cavSeq) renderCaveats();
 }
 /* v9.9.81 (S456): floor plans (private bucket floor-plans; read with the member's own sign-in) */
 const SUPA_BASE=SUPA_REST.replace(/\/rest\/v1$/,''); const FLP_CACHE={}; let FLP_OPEN=false;
