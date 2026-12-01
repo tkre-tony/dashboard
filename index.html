@@ -3389,7 +3389,9 @@ const DC_BED={'1 Bedroom':'#CFE0F5','2 Bedroom':'#CDEBDD','2 Bedroom Premium':'#
   /* v9.9.80 (S455): Thomson Reserve families */
   '2 Bedroom Premium + Study':'#C8DC9A','5 Bedroom Suite':'#AFC0E3',
   /* v9.9.83 (S457): Newport Residences families */
-  '2 Bedroom Premium + Ensuite Study':'#B5D08A','Super Penthouse':'#B9A3CF'};
+  '2 Bedroom Premium + Ensuite Study':'#B5D08A','Super Penthouse':'#B9A3CF',
+  /* v9.9.85 (S458): Coastal Cabana families */
+  '3 Bedroom Deluxe':'#F6DDD7','4 Bedroom Classic':'#F8EBBE','4 Bedroom Deluxe':'#EFD27F','4 Bedroom Premium + Flexi':'#E9B79C'};
 function dcNz(x){ return String(x||'').toUpperCase().replace(/\s+/g,' ').trim().replace(/\s*#\s*0*(\d{1,3})\s*-\s*0*(\d{1,4})([A-Z]?)\b/,(m,a,b,c)=>' #'+String(a).padStart(2,'0')+'-'+String(b).padStart(2,'0')+c).trim(); }
 // v9.9.74k: size bands stand in for bedroom type when the tower is inferred from caveats
 const DC_SZ=[[549,'Up to 549 sqft','#CFE0F5'],[799,'550–799 sqft','#CDEBDD'],[1099,'800–1,099 sqft','#E6EFC4'],[1499,'1,100–1,499 sqft','#F3E2C2'],[1999,'1,500–1,999 sqft','#F2D3CF'],[1e12,'2,000 sqft and above','#E3D5F0']];
@@ -3738,7 +3740,10 @@ const PA_PROJ_DESC={
     src:'Tamarind Development sales brochure'},
   /* v9.9.83 (S457) */
   'NEWPORT RESIDENCES':{d:'A 246-unit freehold residence on floors 23 to 45 of Newport Plaza at 80 Anson Road, a tower of more than 200m by City Developments with offices, branded serviced apartments and restaurants below. Homes run from one-bedroom units of 431 sq ft to four-bedroom premium units of 2,067 sq ft, topped by a single super penthouse. Tanjong Pagar MRT is nearby, with Prince Edward Road and Cantonment stations on the Circle Line to come. Facilities include a rooftop sky pool, a club level on floor 34 and four sky gardens. Expected vacant possession: March 2030.',
-    src:'CDL sales brochure, November 2025'}
+    src:'CDL sales brochure, November 2025'},
+  /* v9.9.85 (S458) */
+  'COASTAL CABANA':{d:'A 748-unit executive condominium at Jalan Loyang Besar in Pasir Ris, by Qingjian Realty and Forsea Holdings, on a 99-year lease from November 2024. Sixteen blocks of 11 and 12 storeys hold three- to five-bedroom homes of 872 to 1,421 sq ft; first-storey units have private enclosed spaces. Downtown East is across the street and Pasir Ris Park about three minutes\u2019 walk, with Pasir Ris MRT, a future Cross Island Line interchange, about 12 minutes away. Facilities include two 50m pools, a double-storey clubhouse and a rooftop deck with a sea-view pavilion. Expected vacant possession: March 2029.',
+    src:'Qingjian Realty and Forsea Holdings sales brochure, November 2025'}
 };
 function bfAboutHTML(){
   const k=(typeof rrProject==='function')?rrProject():null, x=k?PA_PROJ_DESC[k]:null;
