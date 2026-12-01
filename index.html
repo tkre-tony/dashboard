@@ -3132,6 +3132,7 @@ function rrBedFor(c){
   if(!c||!(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===umixProject())) return null;
   const fa=dcNz(c.addr), u=BF_UMIX.find(x=>x.fa===fa);
   if(!u||!u.bt) return null;
+  if(u.cx) return {lbl:String(u.bt), bed:null, src:'bro', pf:null};   // v9.9.87
   const m=String(u.bt).match(/^(\d)/), code=String(u.tt||'').replace(/\*/g,'').trim();
   const lbl=/bedroom/i.test(u.bt)?rrBedShort(u.bt)+(code?' \u00b7 '+code:''):(code?'Type '+code:String(u.bt));   // v9.9.86: industrial units have no bedroom count
   return {lbl:lbl, bed:m?Number(m[1]):null, src:'bro', pf:u.pf||null};
@@ -3386,7 +3387,7 @@ function bfListHead(total){
   if(BF_LIST==='dist'&&hasD) right=BF_UMIX_SRC==='cav'?'Tower built from URA caveat addresses'+(dcPu()?' · total units from URA REALIS project directory':''):'Unit mix from the developer’s sales brochure · sales from URA caveats';
   return `<div class="bf-h"><span class="bf-tabs"><button class="bf-tab${BF_LIST==='cav'||(!hasR&&BF_LIST==='rent')||(!hasD&&BF_LIST==='dist')||(!hasS&&BF_LIST==='dev')?' on':''}" onclick="bfSetList('cav')">All Caveats · ${total.toLocaleString()}</button>`+
     (hasR?`<button class="bf-tab${on('rent')}" onclick="bfSetList('rent')">All Rentals · ${BF_RLIST.length.toLocaleString()}</button>`:'')+
-    (hasD?`<button class="bf-tab${on('dist')}" onclick="bfSetList('dist')">Distribution Chart${dcTotal()?' ('+dcTotal().toLocaleString()+' units)':''}</button>`:'')+
+    (hasD?`<button class="bf-tab${on('dist')}" onclick="bfSetList('dist')">Distribution Chart${dcTotal()?' ('+dcTotLbl()+')':''}</button>`:'')+
     (hasS?`<button class="bf-tab${on('dev')}" onclick="bfSetList('dev')">Developer Sales</button>`:'')+
     `</span><span class="bf-cnt">${right}</span></div>`;
 }
@@ -3406,6 +3407,7 @@ function dcNz(x){ return String(x||'').toUpperCase().replace(/\s+/g,' ').trim().
 // v9.9.74k: size bands stand in for bedroom type when the tower is inferred from caveats
 const DC_SZ=[[549,'Up to 549 sqft','#CFE0F5'],[799,'550–799 sqft','#CDEBDD'],[1099,'800–1,099 sqft','#E6EFC4'],[1499,'1,100–1,499 sqft','#F3E2C2'],[1999,'1,500–1,999 sqft','#F2D3CF'],[1e12,'2,000 sqft and above','#E3D5F0']];
 DC_SZ.forEach(b=>{ DC_BED[b[1]]=b[2]; });
+Object.assign(DC_BED,{'Type A':'#D6E4F0','Type B':'#DDEBD3','Type C':'#F6E3C4','Type D':'#E8D6EE','Type E':'#F3D6D6','Industrial canteen':'#E9E1CF'});   // v9.9.87 industrial type families
 function dcBand(sq){ sq=Number(sq); if(!(sq>0)) return null; for(const b of DC_SZ) if(sq<=b[0]) return b[1]; return null; }
 function dcInferMix(txns){
   const re=/^(.*?)\s*#(\d{2,3})-(\d{2,4})([A-Z]?)$/, U={}, stA={};
@@ -3452,7 +3454,9 @@ async function loadProjUnits(){
     BF_PU=Object.assign({_k:k},j); if(BF_OPEN) renderBuildingFull();
   }catch(e){ /* unit totals are an enhancement; ignore */ }
 }
-function dcTotal(){ if(BF_UMIX_SRC==='bro') return BF_UMIX.length; const p=dcPu(); return p?Number(p.ut):null; }
+function dcCx(){ return BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)?BF_UMIX.filter(u=>u.cx).length:0; }   // v9.9.87
+function dcTotLbl(){ const t=dcTotal(); if(!t) return ''; const k=dcCx(); return t.toLocaleString()+' units'+(k?' + '+k+' canteen':''); }
+function dcTotal(){ if(BF_UMIX_SRC==='bro') return BF_UMIX.filter(u=>!u.cx).length; const p=dcPu(); return p?Number(p.ut):null; }
 function dcNocavCav(firstSd){
   const real=BF_UMIX.filter(u=>!u.ph).length, p=dcPu();
   if(p&&Number(p.ut)>=real) return `<div class="dc-nocav"><span>Units without a caveat lodged since day one:</span><span><b>${(Number(p.ut)-real).toLocaleString()}</b> of ${Number(p.ut).toLocaleString()} units in the project</span><span class="m">Total units from the URA REALIS project directory; ${real.toLocaleString()} units have at least one caveat${firstSd?' (caveats from '+fmtSD(firstSd)+' to date)':''}. A buyer does not have to lodge a caveat, so these units are not necessarily unsold.</span></div>`;
@@ -3469,6 +3473,8 @@ async function loadUnitMix(){
     if(BF_UMIX_KEY!==key) return;
     if(!Array.isArray(j)||!j.length){ BF_UMIX_SRC='cav'; if(BF_OPEN) renderBuildingFull(); return; }
     (j||[]).forEach(u=>{ if(u.tc) u.tc=String(u.tc).replace(/\*/g,''); if(u.tt) u.tt=String(u.tt).replace(/\*/g,''); });
+    if(CUR_PIN&&!RR_TYPES[CUR_PIN.t]) j.forEach(u=>{ u.cx=/canteen/i.test(u.bt||'');   // v9.9.87: non-unit space; others shown by type family
+      if(!u.cx&&!/bedroom/i.test(u.bt||'')){ const f=String(u.tt||u.tc||'').replace(/\d+$/,''); if(f) u.bt='Type '+f; } });
     BF_UMIX_SRC='bro'; BF_UMIX=j; if(BF_OPEN) renderBuildingFull();
   }catch(e){ if(BF_UMIX_KEY===key&&!BF_UMIX_SRC){ BF_UMIX_SRC='cav'; if(BF_OPEN) renderBuildingFull(); } }
 }
@@ -3528,7 +3534,7 @@ function dcPriceChart(h){
 }
 function dcModalHTML(u, h, mem){
   const head=`<button class="dcm-x" aria-label="Close" onclick="dcClose()">×</button><h3>${esc(mem?u.fa:maskAddress(u.fa))}</h3>`+
-    (u.src==='cav'?`<div class="dcm-sub">${u.sqft?Number(u.sqft).toLocaleString()+' sqft ('+(u.ph?'typical for this stack':'latest caveat')+')':''} · floor ${u.fl}, stack ${u.st} · tower built from caveats, not a brochure</div>`:`<div class="dcm-sub">${esc(u.bt)} · type ${esc(u.tc)} · ${u.sqft?Number(u.sqft).toLocaleString()+' sqft (brochure)':''} · floor ${u.fl}, stack ${u.st}${(u.fl===5&&BF_UMIX_KEY==='PARK PLACE RESIDENCES AT PLQ')?' · level 5 (PES)':''}${(mem&&u.pf)?` · <button type="button" class="fp-lnk" data-pf="${esc(u.pf)}" data-t="${esc(rrBedShort(u.bt)+' \u00b7 '+String(u.tt||'').replace(/\*/g,''))}" onclick="fpOpenEl(this)">View floor plan<span class="fp-ic">plan</span></button>`:''}</div>`);
+    (u.src==='cav'?`<div class="dcm-sub">${u.sqft?Number(u.sqft).toLocaleString()+' sqft ('+(u.ph?'typical for this stack':'latest caveat')+')':''} · floor ${u.fl}, stack ${u.st} · tower built from caveats, not a brochure</div>`:`<div class="dcm-sub">${esc(u.bt)} · type ${esc(u.tc)} · ${u.sqft?Number(u.sqft).toLocaleString()+(u.cx?' sqft (caveat)':' sqft (brochure)'):''} · floor ${u.fl}, stack ${u.st}${(u.fl===5&&BF_UMIX_KEY==='PARK PLACE RESIDENCES AT PLQ')?' · level 5 (PES)':''}${(mem&&u.pf)?` · <button type="button" class="fp-lnk" data-pf="${esc(u.pf)}" data-t="${esc(rrBedShort(u.bt)+' \u00b7 '+String(u.tt||'').replace(/\*/g,''))}" onclick="fpOpenEl(this)">View floor plan<span class="fp-ic">plan</span></button>`:''}</div>`);
   if(!mem) return head+`<div class="dcm-box">${lockNote()}</div>`;
   if(!h.length) return head+`<div class="dcm-box">No caveat has been lodged for this unit yet.</div>`;
   const c=h[h.length-1];
@@ -3575,16 +3581,16 @@ function dcSectionHTML(){
   if(!dcOk()) return '';
   const mem=isMember(), sales=mem?dcSales():{};
   const dcCut=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
-  const recent=list=>list.flatMap(u=>(sales[dcNz(u.fa)]||[]).filter(c=>String(c.sdRaw)>=dcCut)).map(c=>Number(c.psf)).filter(v=>v>0);
+  const recent=list=>list.filter(u=>!u.cx).flatMap(u=>(sales[dcNz(u.fa)]||[]).filter(c=>String(c.sdRaw)>=dcCut)).map(c=>Number(c.psf)).filter(v=>v>0);
   const blks=[...new Set(BF_UMIX.map(u=>u.addr))].sort((x,y)=>parseInt(x)-parseInt(y)||x.localeCompare(y));
   if(!BF_DBLK||!blks.includes(BF_DBLK)) BF_DBLK=blks[0];
   const us=BF_UMIX.filter(u=>u.addr===BF_DBLK);
   const stacks=[...new Set(us.map(u=>u.st))].sort((x,y)=>(parseInt(x,10)-parseInt(y,10))||String(x).localeCompare(String(y))), floors=[...new Set(us.map(u=>u.fl))].sort((x,y)=>y-x);
   const at={}; us.forEach(u=>{ at[u.fl+'|'+u.st]=u; });
   const last=u=>{ const h=sales[dcNz(u.fa)]; return h&&h.length?h[h.length-1]:null; };
-  const psfs=us.map(last).filter(Boolean).map(c=>Number(c.psf)).filter(v=>v>0);
+  const psfs=us.filter(u=>!u.cx).map(last).filter(Boolean).map(c=>Number(c.psf)).filter(v=>v>0);
   const pmin=Math.min.apply(null,psfs), pmax=Math.max.apply(null,psfs);
-  const blkChips=blks.map(a=>`<button class="bf-chip${a===BF_DBLK?' on':''}" onclick="dcSetBlk('${esc(a)}')">${esc(a)} · ${BF_UMIX.filter(u=>u.addr===a&&!u.ph).length}${BF_UMIX_SRC==='cav'?' with caveats':''}</button>`).join('');
+  const blkChips=blks.map(a=>`<button class="bf-chip${a===BF_DBLK?' on':''}" onclick="dcSetBlk('${esc(a)}')">${esc(a)} · ${BF_UMIX.filter(u=>u.addr===a&&!u.ph&&!u.cx).length}${BF_UMIX_SRC==='cav'?' with caveats':''}</button>`).join('');
   const modeChips=mem?`<span class="dc-grp"><span class="dc-lbl">Colour</span><button class="bf-chip${BF_DMODE==='bed'?' on':''}" onclick="dcSetMode('bed')">${BF_UMIX_SRC==='cav'?'Unit size':(CUR_PIN&&RR_TYPES[CUR_PIN.t]?'Bedroom type':'Unit type')}</button><button class="bf-chip${BF_DMODE==='psf'?' on':''}" onclick="dcSetMode('psf')" title="Shade each unit by the psf of its latest caveat">Latest psf</button></span>`:'';
   const legend=BF_DMODE==='psf'&&mem&&psfs.length?
     `<div class="dc-legend"><span style="font-weight:600">Shaded by each unit’s latest caveat psf (this block):</span><span><span class="dc-sw" style="background:${dcMix(0)}"></span>Lowest S$${Math.round(pmin).toLocaleString()} psf</span><span><span class="dc-sw" style="background:${dcMix(.5)}"></span>Middle</span><span><span class="dc-sw" style="background:${dcMix(1)}"></span>Highest S$${Math.round(pmax).toLocaleString()} psf</span><span><span class="dc-sw" style="background:#fff"></span>No caveat yet</span>${dcMirNote()}</div>`:
@@ -3597,7 +3603,7 @@ function dcSectionHTML(){
     return (v.length>1?'floors ':'floor ')+r.join(', '); };
   const DC_MIX={}, dcFns=[], dcSup=n=>`<sup class="dc-sup">${n}</sup>`;
   if(BF_UMIX_SRC!=='cav') stacks.forEach(st=>{
-    const by={}; us.filter(u=>u.st===st&&Number(u.sqft)>0).forEach(u=>{ const k=Number(u.sqft); (by[k]=by[k]||[]).push(u); });
+    const by={}; us.filter(u=>u.st===st&&Number(u.sqft)>0&&!u.cx).forEach(u=>{ const k=Number(u.sqft); (by[k]=by[k]||[]).push(u); });
     const ks=Object.keys(by).map(Number); if(ks.length<2) return;
     const mode=ks.slice().sort((a,b)=>by[b].length-by[a].length||a-b)[0], n=dcFns.length+1;
     DC_MIX[st]={n,mode};
@@ -3631,15 +3637,16 @@ function dcSectionHTML(){
   if(BF_DU){ const u=BF_UMIX.find(x=>x.fa===BF_DU);
     if(u) det=`<div class="dcm-ov" onclick="if(event.target===this)dcClose()"><div class="dcm" role="dialog" aria-modal="true" aria-label="${esc(u.fa)}">${dcModalHTML(u, mem?(sales[dcNz(u.fa)]||[]):[], mem)}</div></div>`; }
   DC_MHTML=det; det=''; setTimeout(dcMount,0);
-  const sold=mem?us.filter(u=>last(u)).length:null;
-  const noBlk=mem?us.length-sold:null, noAll=mem?BF_UMIX.filter(u=>!(sales[dcNz(u.fa)]||[]).length).length:null;
+  const usU=us.filter(u=>!u.cx);   // v9.9.87: units only (no canteen)
+  const sold=mem?usU.filter(u=>last(u)).length:null;
+  const noBlk=mem?usU.length-sold:null, noAll=mem?BF_UMIX.filter(u=>!u.cx&&!(sales[dcNz(u.fa)]||[]).length).length:null;
   const firstSd=mem?(BLD_TXNS||[]).map(c=>String(c.sdRaw||'')).filter(Boolean).sort()[0]:null;
-  const nocav=!mem?'':BF_UMIX_SRC==='cav'?dcNocavCav(firstSd):`<div class="dc-nocav"><span>Units without a caveat lodged since day one:</span><span><b>${noBlk.toLocaleString()}</b> of ${us.length.toLocaleString()} units in ${esc(BF_DBLK)}</span><span>·</span><span><b>${noAll.toLocaleString()}</b> of ${BF_UMIX.length.toLocaleString()} units in the project</span><span class="m">${firstSd?'Caveats from '+fmtSD(firstSd)+' to date. ':''}A buyer does not have to lodge a caveat, so these units are not necessarily unsold.</span></div>`;
+  const nocav=!mem?'':BF_UMIX_SRC==='cav'?dcNocavCav(firstSd):`<div class="dc-nocav"><span>Units without a caveat lodged since day one:</span><span><b>${noBlk.toLocaleString()}</b> of ${usU.length.toLocaleString()} units in ${esc(BF_DBLK)}</span><span>·</span><span><b>${noAll.toLocaleString()}</b> of ${dcTotal().toLocaleString()} units in the project</span><span class="m">${firstSd?'Caveats from '+fmtSD(firstSd)+' to date. ':''}A buyer does not have to lodge a caveat, so these units are not necessarily unsold.</span></div>`;
   return `<div class="bf-sec bf-dist">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
     `<div class="dc-bar"><span class="dc-grp"><span class="dc-lbl">Block</span>${blkChips}</span>${modeChips}</div>${legend}${nocav}`+
     `<div class="dc-wrap"><div class="dc-grid" style="grid-template-columns:84px repeat(${stacks.length},minmax(0,1fr));min-width:${84+stacks.length*86}px">${head}${rows}</div></div>${det}`+
     (dcFns.length?`<div class="rb-note dc-fn"><b>Stacks with more than one unit size</b> (header shows the most common size; marked units differ):<br>${dcFns.join('<br>')}</div>`:'')+
-    `<div class="rb-note">${BF_UMIX_SRC==='cav'?sold+' units with at least one caveat in '+esc(BF_DBLK)+' \u00b7 stack and floor averages use caveats from the last 12 months only':us.length+' units in '+esc(BF_DBLK)+(mem?' \u00b7 '+sold+' with at least one caveat \u00b7 stack and floor averages use caveats from the last 12 months only':'')}. Each cell shows the unit’s latest caveat and the change from the caveat before it; tap a unit for its full history${mem?'':' (sign in free to see unit-level sales)'}. ${BF_UMIX_SRC==='cav'?'This tower is built from URA caveat addresses, not a developer’s brochure: it shows every block and stack with at least one caveat and, for each stack, fills in the floors between its lowest and highest caveat, so a cell marked No caveat may not exist (for example a penthouse floor or a skipped stack). Unit sizes are from the latest caveat; the size under each stack number is the most common caveat size in that stack.':'Unit types and sizes from the developer’s sales brochure; areas are estimates subject to final survey.'} Gains are price changes only, before stamp duties and costs.</div></div>`;
+    `<div class="rb-note">${BF_UMIX_SRC==='cav'?sold+' units with at least one caveat in '+esc(BF_DBLK)+' \u00b7 stack and floor averages use caveats from the last 12 months only':usU.length+' units'+(us.length>usU.length?' + '+(us.length-usU.length)+' canteen':'')+' in '+esc(BF_DBLK)+(mem?' \u00b7 '+sold+' with at least one caveat \u00b7 stack and floor averages use caveats from the last 12 months only':'')}. Each cell shows the unit’s latest caveat and the change from the caveat before it; tap a unit for its full history${mem?'':' (sign in free to see unit-level sales)'}. ${BF_UMIX_SRC==='cav'?'This tower is built from URA caveat addresses, not a developer’s brochure: it shows every block and stack with at least one caveat and, for each stack, fills in the floors between its lowest and highest caveat, so a cell marked No caveat may not exist (for example a penthouse floor or a skipped stack). Unit sizes are from the latest caveat; the size under each stack number is the most common caveat size in that stack.':'Unit types and sizes from the developer’s sales brochure; areas are estimates subject to final survey.'} Gains are price changes only, before stamp duties and costs.</div></div>`;
 }
 function rrListSectionHTML(){
   if(!rrListOk()) return '';
@@ -3779,7 +3786,7 @@ function bfOverviewHTML(){
   add('Property type',p.t?esc(dispType(p.t)):null);
   add('Market segment',ds&&ds.market_segment?esc(ds.market_segment):null);
   const tu=pu&&Number(pu.ut)>0?Number(pu.ut):(ds&&Number(ds.total_units)>0?Number(ds.total_units):(typeof dcTotal==='function'&&BF_UMIX_SRC==='bro'?dcTotal():null));
-  add('Total units',tu?tu.toLocaleString():null);
+  add('Total units',tu?tu.toLocaleString()+(BF_UMIX_SRC==='bro'&&dcCx()&&tu===dcTotal()?' + '+dcCx()+' canteen':''):null);
   add('Tenure',p.tn?esc(p.tn):null);
   add('Lease remaining',bfLeaseLeft(p.tn));
   if(pu&&pu.cd) add('Completion',/^\d{4}-\d{2}-\d{2}/.test(String(pu.cd))?fmtSD(String(pu.cd).slice(0,10)):esc(pu.cd));
