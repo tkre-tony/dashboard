@@ -3772,6 +3772,13 @@ function bfOverviewHTML(){
   const ps=single.filter(c=>String(c.sdRaw||'')>=cut&&Number(c.psf)>0).map(c=>Number(c.psf)).sort((a,b)=>a-b);
   if(ps.length){ const m=ps.length%2?ps[(ps.length-1)/2]:(ps[ps.length/2-1]+ps[ps.length/2])/2;
     add('Median psf, last 12 months','S$'+Math.round(m).toLocaleString()+` <small>${ps.length.toLocaleString()} caveat${ps.length===1?'':'s'}</small>`); }
+  /* v9.9.84 (S457): highest / lowest psf on record, single-unit caveats, with the caveat date */
+  const pp=single.filter(c=>Number(c.psf)>0&&c.sdRaw);
+  if(pp.length>1){
+    const hi=pp.reduce((a,c)=>Number(c.psf)>Number(a.psf)?c:a), lo=pp.reduce((a,c)=>Number(c.psf)<Number(a.psf)?c:a);
+    add('Highest psf','S$'+Math.round(hi.psf).toLocaleString()+` <small>${fmtSD(hi.sdRaw)}</small>`);
+    add('Lowest psf','S$'+Math.round(lo.psf).toLocaleString()+` <small>${fmtSD(lo.sdRaw)}</small>`);
+  }
   if(out.length<3) return '';
   return `<div class="bf-sec"><div class="bf-h">Overview <span class="bf-cnt">From URA caveats, URA developer sales and the URA REALIS project directory</span></div><div class="bf-ov">${out.join('')}</div></div>`;
 }
