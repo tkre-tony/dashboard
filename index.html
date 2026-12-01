@@ -3724,9 +3724,10 @@ function bfLeaseLeft(tn){
   const left=Math.floor(n-(Date.now()-st.getTime())/(365.25*864e5));
   return left>=0?left+' yrs':null;
 }
+/* v9.9.82b (S457): Park Place smallest unit 474 sq ft (A2Pa) */
 /* v9.9.82 (S457): "About this project" for brochure projects (PropertyAtlas wording; facts from the developer's e-brochure) */
 const PA_PROJ_DESC={
-  'PARK PLACE RESIDENCES AT PLQ':{d:'A 429-unit, 99-year leasehold condominium in three towers above Paya Lebar Quarter, Lendlease\u2019s mixed-use development of offices, a 200-shop mall and public green space beside Paya Lebar MRT interchange. Homes range from one-bedroom units of about 484 sq ft to three-bedroom units, with private enclosed spaces on level 5. Residents share a landscaped deck with a 50m lap pool, clubhouse and concierge, with covered links into the mall and office towers.',
+  'PARK PLACE RESIDENCES AT PLQ':{d:'A 429-unit, 99-year leasehold condominium in three towers above Paya Lebar Quarter, Lendlease\u2019s mixed-use development of offices, a 200-shop mall and public green space beside Paya Lebar MRT interchange. Homes range from one-bedroom units of about 474 sq ft to three-bedroom units of up to 1,367 sq ft, with private enclosed spaces on level 5. Residents share a landscaped deck with a 50m lap pool, clubhouse and concierge, with covered links into the mall and office towers.',
     src:'Lendlease sales brochure'},
   'LUCERNE GRAND':{d:'A 570-unit, 99-year leasehold development by City Developments at Lakeside Drive, next to Lakeside MRT and a short walk from Jurong Lake Gardens and the Jurong Lake District. Five blocks of up to 17 storeys hold two- to four-bedroom homes of about 624 to 1,432 sq ft, above ground-floor shops, a supermarket and restaurants. Facilities are grouped into four zones \u2014 Club Lucerne, Aqua Valley, Wellness Valley and Social Valley \u2014 and homes come with a smart-home package. Expected vacant possession: December 2031.',
     src:'CDL sales brochure, August 2026'},
