@@ -416,6 +416,7 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-ov>div:nth-last-child(-n+2){border-bottom:none}
 .bf-ov .k{color:var(--mut)}.bf-ov .v{color:var(--txt);font-weight:600;text-align:right}
 .bf-ov .v small{font-weight:400;color:var(--mut)}
+.bf-specs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;margin:10px 0 0;padding:12px 18px;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;font-size:13px;line-height:1.45;color:var(--txt)}.bf-specs b{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a7a5c;font-weight:600}   /* v9.9.86 */
 .bf-about-p{margin:0;background:var(--srf);border:1px solid var(--bdr);border-left:3px solid #b08d57;border-radius:10px;padding:14px 18px;font-size:14.5px;line-height:1.62;color:var(--txt);max-width:none}   /* v9.9.82 */
 @media (max-width:760px){.bf-ov{grid-template-columns:1fr}.bf-ov>div:nth-last-child(2){border-bottom:1px solid var(--bdr)}}
 .bf-loc{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:stretch}
@@ -3098,6 +3099,14 @@ async function loadResRent(){
   }catch(e){ /* rent & yield is an enhancement; ignore */ }
 }
 function rrOk(){ return BF_RRENT&&BF_RRENT._key===rrProject(); }
+/* v9.9.86 (S458): project key for brochure unit mix / floor plans, any property type (Space 18 is industrial) */
+function umixProject(){
+  const p=CUR_PIN; if(!p||!BLD_TXNS||!BLD_TXNS.length) return null;
+  if(RR_TYPES[p.t]) return rrProject();
+  const n={}; BLD_TXNS.forEach(c=>{ const k=(c.n||'').toUpperCase().trim(); if(k) n[k]=(n[k]||0)+1; });
+  const ks=Object.keys(n); if(!ks.length) return null;
+  return ks.sort((a,b)=>n[b]-n[a])[0];
+}
 function rrMoney(v){ return v==null?'—':'S$'+Math.round(Number(v)).toLocaleString(); }
 function rrMon(iso){ const d=new Date(String(iso).slice(0,10)+'T00:00:00'); return isNaN(d)?'':_MON[d.getMonth()]+' '+d.getFullYear(); }
 function rrMonOnly(iso){ const d=new Date(String(iso).slice(0,10)+'T00:00:00'); return isNaN(d)?'':_MON[d.getMonth()]; }
@@ -3120,11 +3129,12 @@ function rrYield(c){
    project_unit_mix (verified unit by unit, e.g. Park Place Residences at PLQ). No inferred labels (Tony, 30 Nov 2026). */
 function rrBedShort(t){ return String(t||'').replace(/\s*Bedrooms?\b/i,'-bed').trim(); }
 function rrBedFor(c){
-  if(!c||!(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===rrProject())) return null;
+  if(!c||!(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===umixProject())) return null;
   const fa=dcNz(c.addr), u=BF_UMIX.find(x=>x.fa===fa);
   if(!u||!u.bt) return null;
   const m=String(u.bt).match(/^(\d)/), code=String(u.tt||'').replace(/\*/g,'').trim();
-  return {lbl:rrBedShort(u.bt)+(code?' \u00b7 '+code:''), bed:m?Number(m[1]):null, src:'bro', pf:u.pf||null};
+  const lbl=/bedroom/i.test(u.bt)?rrBedShort(u.bt)+(code?' \u00b7 '+code:''):(code?'Type '+code:String(u.bt));   // v9.9.86: industrial units have no bedroom count
+  return {lbl:lbl, bed:m?Number(m[1]):null, src:'bro', pf:u.pf||null};
 }
 /* v9.9.76: sharper yield - median rent of leases with the same bedroom count whose size band contains the
    caveat area, last 12 months. Fewer than RR_MIN_N such leases -> the size-band yield (rrYield) as before. */
@@ -3449,7 +3459,7 @@ function dcNocavCav(firstSd){
   return `<div class="dc-nocav"><span><b>${real.toLocaleString()}</b> units in this project have at least one caveat lodged${firstSd?' since '+fmtSD(firstSd):''}.</span><span class="m">The URA REALIS project directory has no unit total for this project, so units without a caveat can’t be counted.</span></div>`;
 }
 async function loadUnitMix(){
-  const key=rrProject(); if(!key||BF_UMIX_KEY===key) return;
+  const key=umixProject(); if(!key||BF_UMIX_KEY===key) return;
   BF_UMIX_KEY=key; BF_UMIX=null; BF_DBLK=null; BF_DU=null; BF_UMIX_SRC=null; BF_UMIX_CAV=null;
   try{
     const res=await fetch(SUPA_REST+'/rpc/pa_unit_mix',{method:'POST',
@@ -3462,7 +3472,9 @@ async function loadUnitMix(){
     BF_UMIX_SRC='bro'; BF_UMIX=j; if(BF_OPEN) renderBuildingFull();
   }catch(e){ if(BF_UMIX_KEY===key&&!BF_UMIX_SRC){ BF_UMIX_SRC='cav'; if(BF_OPEN) renderBuildingFull(); } }
 }
-function dcOk(){ const p=CUR_PIN; if(!(p&&RR_TYPES[p.t]&&BF_UMIX_KEY===rrProject())) return false;
+function dcOk(){ const p=CUR_PIN; if(!p) return false;
+  if(!RR_TYPES[p.t]) return !!(isMember()&&BF_UMIX_SRC==='bro'&&BF_UMIX_KEY===umixProject()&&Array.isArray(BF_UMIX)&&BF_UMIX.length);   // v9.9.86: industrial = brochure only, members only
+  if(BF_UMIX_KEY!==rrProject()) return false;
   if(BF_UMIX_SRC==='cav'){ if(!isMember()) return false; if(BLD_TXNS&&BF_UMIX_CAV!==BLD_TXNS){ BF_UMIX=dcInferMix(BLD_TXNS); BF_UMIX_CAV=BLD_TXNS; } }
   return Array.isArray(BF_UMIX)&&BF_UMIX.length>0; }
 function dcSetBlk(a){ BF_DBLK=a; BF_DU=null; renderBuildingFull(); }
@@ -3516,7 +3528,7 @@ function dcPriceChart(h){
 }
 function dcModalHTML(u, h, mem){
   const head=`<button class="dcm-x" aria-label="Close" onclick="dcClose()">×</button><h3>${esc(mem?u.fa:maskAddress(u.fa))}</h3>`+
-    (u.src==='cav'?`<div class="dcm-sub">${u.sqft?Number(u.sqft).toLocaleString()+' sqft ('+(u.ph?'typical for this stack':'latest caveat')+')':''} · floor ${u.fl}, stack ${u.st} · tower built from caveats, not a brochure</div>`:`<div class="dcm-sub">${esc(u.bt)} · type ${esc(u.tc)} · ${u.sqft?Number(u.sqft).toLocaleString()+' sqft (brochure)':''} · floor ${u.fl}, stack ${u.st}${u.fl===5?' · level 5 (PES)':''}${(mem&&u.pf)?` · <button type="button" class="fp-lnk" data-pf="${esc(u.pf)}" data-t="${esc(rrBedShort(u.bt)+' \u00b7 '+String(u.tt||'').replace(/\*/g,''))}" onclick="fpOpenEl(this)">View floor plan<span class="fp-ic">plan</span></button>`:''}</div>`);
+    (u.src==='cav'?`<div class="dcm-sub">${u.sqft?Number(u.sqft).toLocaleString()+' sqft ('+(u.ph?'typical for this stack':'latest caveat')+')':''} · floor ${u.fl}, stack ${u.st} · tower built from caveats, not a brochure</div>`:`<div class="dcm-sub">${esc(u.bt)} · type ${esc(u.tc)} · ${u.sqft?Number(u.sqft).toLocaleString()+' sqft (brochure)':''} · floor ${u.fl}, stack ${u.st}${(u.fl===5&&BF_UMIX_KEY==='PARK PLACE RESIDENCES AT PLQ')?' · level 5 (PES)':''}${(mem&&u.pf)?` · <button type="button" class="fp-lnk" data-pf="${esc(u.pf)}" data-t="${esc(rrBedShort(u.bt)+' \u00b7 '+String(u.tt||'').replace(/\*/g,''))}" onclick="fpOpenEl(this)">View floor plan<span class="fp-ic">plan</span></button>`:''}</div>`);
   if(!mem) return head+`<div class="dcm-box">${lockNote()}</div>`;
   if(!h.length) return head+`<div class="dcm-box">No caveat has been lodged for this unit yet.</div>`;
   const c=h[h.length-1];
@@ -3573,7 +3585,7 @@ function dcSectionHTML(){
   const psfs=us.map(last).filter(Boolean).map(c=>Number(c.psf)).filter(v=>v>0);
   const pmin=Math.min.apply(null,psfs), pmax=Math.max.apply(null,psfs);
   const blkChips=blks.map(a=>`<button class="bf-chip${a===BF_DBLK?' on':''}" onclick="dcSetBlk('${esc(a)}')">${esc(a)} · ${BF_UMIX.filter(u=>u.addr===a&&!u.ph).length}${BF_UMIX_SRC==='cav'?' with caveats':''}</button>`).join('');
-  const modeChips=mem?`<span class="dc-grp"><span class="dc-lbl">Colour</span><button class="bf-chip${BF_DMODE==='bed'?' on':''}" onclick="dcSetMode('bed')">${BF_UMIX_SRC==='cav'?'Unit size':'Bedroom type'}</button><button class="bf-chip${BF_DMODE==='psf'?' on':''}" onclick="dcSetMode('psf')" title="Shade each unit by the psf of its latest caveat">Latest psf</button></span>`:'';
+  const modeChips=mem?`<span class="dc-grp"><span class="dc-lbl">Colour</span><button class="bf-chip${BF_DMODE==='bed'?' on':''}" onclick="dcSetMode('bed')">${BF_UMIX_SRC==='cav'?'Unit size':(CUR_PIN&&RR_TYPES[CUR_PIN.t]?'Bedroom type':'Unit type')}</button><button class="bf-chip${BF_DMODE==='psf'?' on':''}" onclick="dcSetMode('psf')" title="Shade each unit by the psf of its latest caveat">Latest psf</button></span>`:'';
   const legend=BF_DMODE==='psf'&&mem&&psfs.length?
     `<div class="dc-legend"><span style="font-weight:600">Shaded by each unit’s latest caveat psf (this block):</span><span><span class="dc-sw" style="background:${dcMix(0)}"></span>Lowest S$${Math.round(pmin).toLocaleString()} psf</span><span><span class="dc-sw" style="background:${dcMix(.5)}"></span>Middle</span><span><span class="dc-sw" style="background:${dcMix(1)}"></span>Highest S$${Math.round(pmax).toLocaleString()} psf</span><span><span class="dc-sw" style="background:#fff"></span>No caveat yet</span>${dcMirNote()}</div>`:
     `<div class="dc-legend">${Object.keys(DC_BED).filter(k=>BF_UMIX.some(u=>u.bt===k)).concat([...new Set(BF_UMIX.map(u=>u.bt).filter(k=>k&&!(k in DC_BED)))]).map(k=>`<span><span class="dc-sw" style="background:${DC_BED[k]||'#E8E4DA'}"></span>${k} · ${BF_UMIX.filter(u=>u.bt===k).length}</span>`).join('')}${dcMirNote()}</div>`;
@@ -3741,15 +3753,20 @@ const PA_PROJ_DESC={
   /* v9.9.83 (S457) */
   'NEWPORT RESIDENCES':{d:'A 246-unit freehold residence on floors 23 to 45 of Newport Plaza at 80 Anson Road, a tower of more than 200m by City Developments with offices, branded serviced apartments and restaurants below. Homes run from one-bedroom units of 431 sq ft to four-bedroom premium units of 2,067 sq ft, topped by a single super penthouse. Tanjong Pagar MRT is nearby, with Prince Edward Road and Cantonment stations on the Circle Line to come. Facilities include a rooftop sky pool, a club level on floor 34 and four sky gardens. Expected vacant possession: March 2030.',
     src:'CDL sales brochure, November 2025'},
+  /* v9.9.86 (S458): first industrial entry, with a specs strip */
+  'SPACE 18':{d:'A freehold B1 clean industrial building at 18 Lorong Ampas in Balestier, by JVA Whampoa, a subsidiary of JVA Venture. One six-storey block holds 46 strata units of 1,733 to 1,948 sq ft on storeys 2 to 6, each with its own accessible toilet, above an industrial canteen on the first storey. The CTE is about three minutes\u2019 drive away. Expected vacant possession: December 2026.',
+    src:'JVA Whampoa sales brochure, September 2024',
+    specs:[['Zoning','B1 clean industrial'],['Tenure','Freehold'],['Units','46 strata units, storeys 2\u20136, 1,733\u20131,948 sq ft'],['Floor-to-floor','6.3m (storeys 2\u20136) \u00b7 7.0m (1st storey)'],['Floor loading','7.5 kN/m\u00b2'],['Power','60A three-phase per unit'],['Lifts','1 service lift \u00b7 2 passenger / fire lifts'],['Loading bays','3, on the 1st storey'],['Parking','25 car + 1 accessible \u00b7 2 motorcycle \u00b7 28 bicycle \u00b7 EV charging'],['Air-con','Not provided in units (natural / mechanical ventilation)']]},
   /* v9.9.85 (S458) */
   'COASTAL CABANA':{d:'A 748-unit executive condominium at Jalan Loyang Besar in Pasir Ris, by Qingjian Realty and Forsea Holdings, on a 99-year lease from November 2024. Sixteen blocks of 11 and 12 storeys hold three- to five-bedroom homes of 872 to 1,421 sq ft; first-storey units have private enclosed spaces. Downtown East is across the street and Pasir Ris Park about three minutes\u2019 walk, with Pasir Ris MRT, a future Cross Island Line interchange, about 12 minutes away. Facilities include two 50m pools, a double-storey clubhouse and a rooftop deck with a sea-view pavilion. Expected vacant possession: March 2029.',
     src:'Qingjian Realty and Forsea Holdings sales brochure, November 2025'}
 };
 function bfAboutHTML(){
-  const k=(typeof rrProject==='function')?rrProject():null, x=k?PA_PROJ_DESC[k]:null;
+  const k=(typeof umixProject==='function')?umixProject():null, x=k?PA_PROJ_DESC[k]:null;
   if(!x) return '';
+  const sp=Array.isArray(x.specs)&&x.specs.length?`<div class="bf-specs">${x.specs.map(a=>`<span><b>${esc(a[0])}</b>${esc(a[1])}</span>`).join('')}</div>`:'';   // v9.9.86
   return `<div class="bf-sec bf-about"><div class="bf-h">About this project <span class="bf-cnt">PropertyAtlas summary \u00b7 facts from the ${esc(x.src)}</span></div>`+
-    `<p class="bf-about-p">${esc(x.d)}</p></div>`;
+    `<p class="bf-about-p">${esc(x.d)}</p>${sp}</div>`;
 }
 function bfOverviewHTML(){
   const p=CUR_PIN||{}, rows=BLD_TXNS||[], out=[];
