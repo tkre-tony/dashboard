@@ -448,6 +448,10 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .ds-ch{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
 .ds-ch b{font-size:13px;color:var(--navy)}.ds-ch span.ds-sum{font-size:12px;color:var(--mut)}
 .ds-svg{width:100%;height:auto;display:block}
+.ds-chart{position:relative}   /* v9.9.93: hover tip */
+.ds-hit{fill:transparent;cursor:crosshair}.ds-hit.on{fill:rgba(26,79,156,.08)}
+.ds-tip{position:absolute;z-index:6;pointer-events:none;display:none;background:#15233f;color:#fff;font:12px/1.5 system-ui,sans-serif;padding:7px 10px;border-radius:7px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.ds-tip b{font-size:12.5px}.ds-tip .g{color:#F2C46B;font-weight:700}
 .ds-key{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin:2px 0 4px}
 .ds-key i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .ds-key i.ln{height:3px;border-radius:2px;vertical-align:2px}
@@ -3324,6 +3328,12 @@ function dsChartHTML(){
   const dots=pv.map((v,i)=>v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Yp(v).toFixed(1)}" r="3.8" fill="#FFFCF5" stroke="#C8932E" stroke-width="2"><title>${rrMon(S[i].m)}: ${v.toFixed(1)}%</title></circle>`+
       (lab?`<text x="${(X(i)+6).toFixed(1)}" y="${(Yp(v)-7).toFixed(1)}" font-size="10" fill="#9A6B12" ${mono}>${Math.round(v)}%</text>`:'')).join('');
   const hundred=cum?`<line x1="${L}" y1="${T}" x2="${R}" y2="${T}" stroke="#C8932E" stroke-dasharray="4 4" stroke-width="1.2"/>`:'';
+  const hits=S.map((p,i)=>{   // v9.9.93: full-height hover zone per month
+    const ln=[`<b>${rrMon(p.m)}</b>`];
+    ln.push(`Sold to date ${p.cs.toLocaleString()}`+(tu?` \u00b7 <span class="g">${(p.cs/tu*100).toFixed(1)}%</span> of ${tu.toLocaleString()}`:''));
+    ln.push(`Sold in the month ${p.sold.toLocaleString()}`+(p.rate!=null?` \u00b7 take-up ${p.rate.toFixed(1)}%`:'')+(p.gap?' (no URA row)':''));
+    if(p.cl) ln.push(`Launched to date ${p.cl.toLocaleString()}`);
+    return `<rect class="ds-hit" x="${(L+cw*i).toFixed(1)}" y="${T-22}" width="${cw.toFixed(1)}" height="${(B-T+22).toFixed(1)}" data-tip="${esc(ln.join('<br>'))}" onmousemove="dsTipShow(event,this)" onmouseleave="dsTipHide(this)" onclick="dsTipShow(event,this)"/>`; }).join('');
   const xl=S.map((p,i)=>(i%step&&i!==n-1)?'':`<text x="${X(i).toFixed(1)}" y="${B+16}" text-anchor="middle" font-size="10" fill="#6B5B3E">${_MON[+p.m.slice(5,7)-1]} ${p.m.slice(2,4)}</text>`).join('');
   const lm=S.map((p,i)=>{ const prevCl=i?S[i-1].cl:0, add=p.cl-prevCl; return add>0?`<text x="${X(i).toFixed(1)}" y="${B+31}" text-anchor="middle" font-size="9.5" fill="#1a4f9c" font-weight="700"><title>${add.toLocaleString()} units launched in ${rrMon(p.m)}</title>▲${add.toLocaleString()}</text>`:''; }).join('');
   const so=S.findIndex(p=>tu&&p.cs>=tu);
@@ -3336,8 +3346,18 @@ function dsChartHTML(){
                :`<span><i style="background:#1a4f9c"></i>Units sold in the month</span><span><i class="ln" style="background:#C8932E"></i>Take-up: % of launched units still available that month</span><span style="color:#1a4f9c">▲ units launched</span>`;
   return `<div class="ds-chart"><div class="ds-ch"><b>Sales and take-up</b><span class="ds-sum">${sum}</span>${sw}</div>`+
     `<div class="ds-key">${key}</div>`+
-    `<svg class="ds-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Developer sales by month with take-up rate">${grid}${hundred}${bars}${line}${dots}${xl}${lm}${soMark}</svg></div>`;
+    `<svg class="ds-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Developer sales by month with take-up rate">${grid}${hundred}${bars}${line}${dots}${xl}${lm}${soMark}${hits}</svg><div class="ds-tip"></div></div>`;
 }
+function dsTipShow(e,el){   // v9.9.93
+  const box=el.closest('.ds-chart'), tip=box&&box.querySelector('.ds-tip'); if(!tip) return;
+  box.querySelectorAll('.ds-hit.on').forEach(x=>{ if(x!==el) x.classList.remove('on'); }); el.classList.add('on');
+  tip.innerHTML=el.getAttribute('data-tip'); tip.style.display='block';
+  const r=box.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight;
+  let x=e.clientX-r.left+14, y=e.clientY-r.top-h-10;
+  if(x+w>r.width-4) x=e.clientX-r.left-w-14; if(x<4) x=4; if(y<4) y=e.clientY-r.top+16;
+  tip.style.left=x+'px'; tip.style.top=y+'px';
+}
+function dsTipHide(el){ el.classList.remove('on'); const t=el.closest('.ds-chart'); const tip=t&&t.querySelector('.ds-tip'); if(tip) tip.style.display='none'; }
 function devSalesSectionHTML(){
   if(!dsOk()) return '';
   const rows=BF_DS.rows, L=rows[0], mon=rrMon(L.month);
