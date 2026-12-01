@@ -416,6 +416,7 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-ov>div:nth-last-child(-n+2){border-bottom:none}
 .bf-ov .k{color:var(--mut)}.bf-ov .v{color:var(--txt);font-weight:600;text-align:right}
 .bf-ov .v small{font-weight:400;color:var(--mut)}
+.bf-about-p{margin:0;background:var(--srf);border:1px solid var(--bdr);border-left:3px solid #b08d57;border-radius:10px;padding:14px 18px;font-size:14.5px;line-height:1.62;color:var(--txt);max-width:none}   /* v9.9.82 */
 @media (max-width:760px){.bf-ov{grid-template-columns:1fr}.bf-ov>div:nth-last-child(2){border-bottom:1px solid var(--bdr)}}
 .bf-loc{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:stretch}
 .bf-loc-map{height:240px;border:1px solid var(--bdr);border-radius:10px;overflow:hidden;background:#eef0ea}
@@ -3723,6 +3724,21 @@ function bfLeaseLeft(tn){
   const left=Math.floor(n-(Date.now()-st.getTime())/(365.25*864e5));
   return left>=0?left+' yrs':null;
 }
+/* v9.9.82 (S457): "About this project" for brochure projects (PropertyAtlas wording; facts from the developer's e-brochure) */
+const PA_PROJ_DESC={
+  'PARK PLACE RESIDENCES AT PLQ':{d:'A 429-unit, 99-year leasehold condominium in three towers above Paya Lebar Quarter, Lendlease\u2019s mixed-use development of offices, a 200-shop mall and public green space beside Paya Lebar MRT interchange. Homes range from one-bedroom units of about 484 sq ft to three-bedroom units, with private enclosed spaces on level 5. Residents share a landscaped deck with a 50m lap pool, clubhouse and concierge, with covered links into the mall and office towers.',
+    src:'Lendlease sales brochure'},
+  'LUCERNE GRAND':{d:'A 570-unit, 99-year leasehold development by City Developments at Lakeside Drive, next to Lakeside MRT and a short walk from Jurong Lake Gardens and the Jurong Lake District. Five blocks of up to 17 storeys hold two- to four-bedroom homes of about 624 to 1,432 sq ft, above ground-floor shops, a supermarket and restaurants. Facilities are grouped into four zones \u2014 Club Lucerne, Aqua Valley, Wellness Valley and Social Valley \u2014 and homes come with a smart-home package. Expected vacant possession: December 2031.',
+    src:'CDL sales brochure, August 2026'},
+  'THOMSON RESERVE':{d:'A 1,268-unit, 99-year leasehold development at Bright Hill Drive by CapitaLand Development, UOL Group and Singapore Land Group, beside Upper Thomson MRT on the Thomson-East Coast Line and near MacRitchie Reservoir and Windsor Nature Park. Homes run from two-bedroom units of 592 sq ft to 1,808 sq ft five-bedroom suites, in a Classic Collection (four blocks) and a Luxury Collection (two 30-storey blocks, with private lifts in the largest units). Facilities span three clubs, including two 50m lap pools, a golf simulator and a tennis court. Expected vacant possession: February 2031.',
+    src:'Tamarind Development sales brochure'}
+};
+function bfAboutHTML(){
+  const k=(typeof rrProject==='function')?rrProject():null, x=k?PA_PROJ_DESC[k]:null;
+  if(!x) return '';
+  return `<div class="bf-sec bf-about"><div class="bf-h">About this project <span class="bf-cnt">PropertyAtlas summary \u00b7 facts from the ${esc(x.src)}</span></div>`+
+    `<p class="bf-about-p">${esc(x.d)}</p></div>`;
+}
 function bfOverviewHTML(){
   const p=CUR_PIN||{}, rows=BLD_TXNS||[], out=[];
   const add=(k,v)=>{ if(v!=null&&v!=='') out.push(`<div><span class="k">${k}</span><span class="v">${v}</span></div>`); };
@@ -3801,6 +3817,7 @@ function renderBuildingFull(){
   const pchips=['all','10y','5y','3y','1y'].map(xx=>`<button class="bf-chip${BF_PERIOD===xx?' on':''}" onclick="bfSetPeriod('${xx}')">${xx==='all'?'All':xx.toUpperCase()}</button>`).join('');
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
   el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':''))}">
+    ${bfAboutHTML()}
     ${bfOverviewHTML()}
     ${bfLocationHTML()}
     <div class="bf-sec">
