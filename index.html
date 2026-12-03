@@ -2888,15 +2888,19 @@ function showMoreBldTxns(){ BLD_SHOWN+=50; renderBldTxns(); }
 
 // ===== Full-width building detail view (S140 inc2): basic chart + full caveat table =====
 function openBuildingFull(){ if(!CUR_PIN) return; BF_OPEN=true; BF_PAGE=0; BF_LIST='cav'; BF_DU=null;
-  try{ if(!(history.state&&history.state.paBF)) history.pushState({paBF:1},''); }catch(e){}   // v9.9.79d: Back closes this page
+  try{ if(!(history.state&&history.state.paBF)){ history.pushState({paBF:1},''); BF_PUSHED=true; } }catch(e){}   // v9.9.79d: Back closes this page; v9.9.98o: remember our own push
   document.getElementById('detailFull').classList.add('show'); renderBuildingFull(); }
+let BF_PUSHED=false, BF_SKIPPOP=false;   // v9.9.98o: BF_PUSHED = this page load pushed the {paBF} entry
+try{ if(history.state&&history.state.paBF) history.replaceState(null,''); }catch(e){}   // v9.9.98o: clear a stale state left by a reload
 function closeBuildingFull(fromPop){
-  if(!fromPop){ try{ if(history.state&&history.state.paBF){ history.back(); return; } }catch(e){} }   // v9.9.79d: let popstate close it
+  if(!fromPop){ try{ if(BF_PUSHED&&history.state&&history.state.paBF){ BF_PUSHED=false; BF_SKIPPOP=true; history.back(); }   // v9.9.98o: drop our entry, but close now
+      else if(history.state&&history.state.paBF) history.replaceState(null,''); }catch(e){} }   // v9.9.98o: stale state, just clear it
   PA_DIVE_UNTIL=0; BF_OPEN=false; document.getElementById('detailFull').classList.remove('show'); }
 window.addEventListener('popstate',function(e){   // v9.9.79d
   const st=e.state||{};
-  if(st.paBF){ if(!BF_OPEN&&CUR_PIN){ BF_OPEN=true; document.getElementById('detailFull').classList.add('show'); renderBuildingFull(); } return; }
-  if(BF_OPEN) closeBuildingFull(true);
+  if(BF_SKIPPOP){ BF_SKIPPOP=false; return; }   // v9.9.98o: our own history.back() from the Back button; page already closed
+  if(st.paBF){ BF_PUSHED=true; if(!BF_OPEN&&CUR_PIN){ BF_OPEN=true; document.getElementById('detailFull').classList.add('show'); renderBuildingFull(); } return; }   // v9.9.98o: Forward lands on our entry
+  BF_PUSHED=false; if(BF_OPEN) closeBuildingFull(true);
 });
 function bfFiltered(){
   let rows=BLD_TXNS||[];
