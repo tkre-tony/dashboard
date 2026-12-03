@@ -3216,16 +3216,21 @@ async function loadResRent(){
   const key=rrProject(); if(!key||BF_RRENT_KEY===key) return;
   BF_RRENT_KEY=key; BF_RRENT=null; BF_RLIST=null; BF_RL_PAGE=0; BF_RL_BED='all';
   loadResRentList(key);
+  rrFetchSummary(key,0);
+}
+/* v9.9.98u (S464): one retry after 2 s if the summary request fails */
+async function rrFetchSummary(key,n){
   try{
     const res=await fetch(SUPA_REST+'/rpc/pa_res_rent',{method:'POST',
       headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
       body:JSON.stringify({p_project:key})});
-    if(!res.ok) return;
+    if(!res.ok) throw new Error('status '+res.status);
     const j=await res.json();
-    if(BF_RRENT_KEY!==key||!j) return;
+    if(BF_RRENT_KEY!==key) return;
+    if(!j) throw new Error('empty');
     BF_RRENT=Object.assign({_key:key},j);
-    if(BF_OPEN) renderBuildingFull();
-  }catch(e){ /* rent & yield is an enhancement; ignore */ }
+  }catch(e){ if(n<1&&BF_RRENT_KEY===key&&!BF_RRENT) setTimeout(()=>{ if(BF_RRENT_KEY===key&&!BF_RRENT) rrFetchSummary(key,n+1); },2000); return; }
+  try{ if(BF_OPEN) renderBuildingFull(); }catch(e){ console.error(e); }
 }
 function rrOk(){ return BF_RRENT&&BF_RRENT._key===rrProject(); }
 /* v9.9.86 (S458): project key for brochure unit mix / floor plans, any property type (Space 18 is industrial) */
@@ -3548,16 +3553,19 @@ function resRentSectionHTML(){
     `<div class="rb-note">Source: URA REALIS private residential rental contracts (lease commencement month) and URA caveats. Rent psf uses the midpoint of URA's size band. Est. yield on caveat rows: median rent over the last 12 months × 12 ÷ price, shown for caveats from ${rrMon(R.l12_from)}. Where the brochure gives the unit’s bedroom type, only leases with the same number of bedrooms and a size band that contains the unit’s area are used; with fewer than ${RR_MIN_N} such leases it falls back to the whole size band, and under ${RR_MIN_N} leases the band widens to its neighbours and is marked THIN. The bedroom label under the area is shown only where the developer’s sales brochure has been checked unit by unit. Gross, before costs, tax and vacancy. Indicative only, not a valuation.</div></div>`;
 }
 // ===== v9.9.73 (S453): All Rentals list on the full building view =====
-async function loadResRentList(key){
+async function loadResRentList(key,n){
+  n=n||0;
   try{
     const res=await fetch(SUPA_REST+'/rpc/pa_res_rent_list',{method:'POST',
       headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
       body:JSON.stringify({p_project:key})});
-    if(!res.ok) return;
+    if(!res.ok) throw new Error('status '+res.status);
     const j=await res.json();
-    if(BF_RRENT_KEY!==key||!Array.isArray(j)) return;
-    BF_RLIST=j; if(BF_OPEN) renderBuildingFull();
-  }catch(e){ /* rentals list is an enhancement; ignore */ }
+    if(BF_RRENT_KEY!==key) return;
+    if(!Array.isArray(j)) throw new Error('not a list');
+    BF_RLIST=j;
+  }catch(e){ if(n<1&&BF_RRENT_KEY===key&&!BF_RLIST) setTimeout(()=>{ if(BF_RRENT_KEY===key&&!BF_RLIST) loadResRentList(key,n+1); },2000); return; }   // v9.9.98u
+  try{ if(BF_OPEN) renderBuildingFull(); }catch(e){ console.error(e); }
 }
 function rrListOk(){ const p=CUR_PIN; return !!(p&&RR_TYPES[p.t]&&BF_RRENT_KEY===rrProject()&&Array.isArray(BF_RLIST)&&BF_RLIST.length); }
 function bfSetList(w){ BF_LIST=w; renderBuildingFull(); }
@@ -3972,6 +3980,10 @@ const PA_PROJ_DESC={
     src:'Tamarind Development sales brochure, 2026'},
   /* v9.9.83 (S457) */
   'NEWPORT RESIDENCES':{d:'A 246-unit freehold residence on floors 23 to 45 of Newport Plaza at 80 Anson Road, a tower of more than 200m by City Developments with offices, branded serviced apartments and restaurants below. Homes run from one-bedroom units of 431 sq ft to four-bedroom premium units of 2,067 sq ft, topped by a single super penthouse. Tanjong Pagar MRT is nearby, with Prince Edward Road and Cantonment stations on the Circle Line to come. Facilities include a rooftop sky pool, a club level on floor 34 and four sky gardens. Expected vacant possession: March 2030.',
+    specs:[['Units','246 on floors 23\u201345 of a single tower at 80 Anson Road: 13 stacks on floors 23\u201333, 11 on floors 35\u201344, and one super penthouse on floor 45'],
+           ['Sizes','431 sq ft (1-bedroom) to 2,067 sq ft (4-bedroom Premium); super penthouse area not in the brochure'],
+           ['Tenure','Freehold (estate in perpetuity)'],
+           ['Completion','Expected vacant possession 1 Mar 2030 \u00b7 legal completion 1 Mar 2033']],
     src:'CDL sales brochure, November 2025'},
   /* v9.9.86 (S458): first industrial entry, with a specs strip */
   'SPACE 18':{d:'A freehold B1 clean industrial building at 18 Lorong Ampas in Balestier, by JVA Whampoa, a subsidiary of JVA Venture. One six-storey block holds 46 strata units of 1,733 to 1,948 sq ft on storeys 2 to 6, each with its own accessible toilet, above an industrial canteen on the first storey. The CTE is about three minutes\u2019 drive away. Expected vacant possession: December 2026.',
@@ -4079,6 +4091,53 @@ const PA_PROJ_GAL={
               ['38',35,1596,1616],['38',36,1602,1721],['38',34,1422,1724],['38',31,1608,1832],['38',33,1419,1856],['38',32,1608,1982],
               ['32',10,702,2087],['32',11,816,2087],['32',12,930,2087],['32',13,1068,2087],['32',9,708,2288],['32',8,828,2288],['32',15,930,2288],['32',14,1044,2279],
               ['30',6,1275,2087],['30',7,1380,2087],['30',1,1593,2087],['30',5,1236,2273],['30',4,1359,2279],['30',3,1461,2279],['30',2,1581,2270]]}}},
+  /* v9.9.98u (S464): Newport Residences. One tower; schematic and both typical site plans from p17 of the CDL brochure.
+     The schematic has uneven columns, merged cells and garden voids, so its tap zones are the PDF's own cell rectangles (cells). */
+  'NEWPORT RESIDENCES':{dir:'newport-residences',cr:'Hong Leong Properties Pte Limited (City Developments), Newport Residences sales brochure, November 2025',
+    im:[['01_tower','The tower above Anson Road, with the sea beyond','ai'],
+        ['02_tower_dusk','The tower at dusk','ai'],
+        ['03_sky_pool','Sky Pool at Newport Sky, the roof garden','ai'],
+        ['04_vista_gourmet','Vista Gourmet at Club Vista, level 34','ai'],
+        ['05_facade','The top of the tower, facing the sea','ai'],
+        ['06_living','Living room, for illustration only','pl'],
+        ['07_bedroom','Bedroom, for illustration only','pl']],
+    tabs:{site:['08_site_plan','Site plans: typical floors 35\u201344 (top) and 23\u201333 (bottom), 80 Anson Road'],
+          dchart:['09_unit_chart','Schematic diagram: unit types by stack and floor, levels 23 to 45']},
+    tap:{dchart:{W:2400,H:3285,b:'80',
+          cells:[[133,216,2110,64,1,45],[133,280,240,63,3,44],[133,343,240,64,3,43],[133,407,240,63,3,42],[133,470,240,64,3,41],[133,534,240,63,3,40],[133,597,240,64,3,39],[133,661,240,64,3,38],
+            [133,725,240,63,3,37],[133,788,240,64,3,36],[133,852,240,63,3,35],[1328,280,240,63,8,44],[1328,343,240,64,8,43],[1328,407,240,63,8,42],[1328,470,240,64,8,41],[1328,534,240,63,8,40],
+            [1328,788,240,64,8,36],[1328,852,240,63,8,35],[1687,280,240,63,10,44],[1687,534,240,63,10,40],[1687,597,240,64,10,39],[1687,661,240,64,10,38],[1687,725,240,63,10,37],[1687,788,240,64,10,36],
+            [1687,852,240,63,10,35],[568,280,249,63,1,44],[568,343,249,64,1,43],[568,407,249,63,1,42],[568,470,249,64,1,41],[568,534,249,63,1,40],[568,597,249,64,1,39],[568,661,249,64,1,38],
+            [568,725,249,63,1,37],[568,788,249,64,1,36],[568,852,249,63,1,35],[568,1106,249,63,1,33],[568,1170,249,63,1,32],[568,1487,249,64,1,27],[568,1551,249,63,1,26],[568,1615,249,63,1,25],
+            [568,1678,249,64,1,24],[568,1742,249,63,1,23],[373,280,196,63,2,44],[373,343,196,64,2,43],[373,407,196,63,2,42],[373,470,196,64,2,41],[373,534,196,63,2,40],[373,597,196,64,2,39],
+            [373,661,196,64,2,38],[373,725,196,63,2,37],[373,788,196,64,2,36],[373,852,196,63,2,35],[373,1106,196,63,2,33],[373,1170,196,63,2,32],[373,1233,196,64,2,31],[373,1297,196,63,2,30],
+            [373,1360,196,64,2,29],[373,1424,196,63,2,28],[373,1487,196,64,2,27],[373,1551,196,63,2,26],[373,1614,196,64,2,25],[373,1678,196,63,2,24],[373,1742,196,63,2,23],[817,280,196,63,4,44],
+            [817,343,196,64,4,43],[817,407,196,63,4,42],[817,470,196,64,4,41],[817,534,196,63,4,40],[817,597,196,64,4,39],[817,661,196,64,4,38],[817,725,196,63,4,37],[817,788,196,64,4,36],
+            [817,852,196,63,4,35],[817,1106,196,63,4,33],[817,1170,196,63,4,32],[817,1424,196,63,4,28],[817,1487,196,64,4,27],[817,1551,196,63,4,26],[817,1615,196,63,4,25],[817,1678,196,64,4,24],
+            [817,1742,196,63,4,23],[1927,280,196,63,11,44],[1927,534,196,63,11,40],[1927,597,196,64,11,39],[1927,661,196,63,11,38],[1927,725,196,63,11,37],[1927,788,196,64,11,36],[1927,852,196,63,11,35],
+            [1132,280,196,63,6,44],[1013,280,119,63,5,44],[1013,343,119,64,5,43],[1013,407,119,63,5,42],[1013,470,119,64,5,41],[1013,534,119,63,5,40],[1013,597,119,64,5,39],[1013,661,119,64,5,38],
+            [1013,725,119,63,5,37],[1132,597,120,64,6,39],[1132,661,120,64,6,38],[1132,725,120,63,6,37],[1013,788,119,64,5,36],[1013,852,119,63,5,35],[1568,280,119,63,9,44],[1568,343,119,64,9,43],
+            [1568,407,119,63,9,42],[1568,470,119,64,9,41],[1568,534,119,63,9,40],[1568,597,119,64,9,39],[1568,661,119,64,9,38],[1568,725,119,63,9,37],[1448,661,120,64,8,38],[1448,725,120,63,8,37],
+            [1568,788,119,64,9,36],[1568,852,119,63,9,35],[2123,280,120,63,12,44],[2123,534,120,63,12,40],[2123,597,120,64,12,39],[2123,661,120,63,12,38],[2123,724,120,64,12,37],[2123,788,120,64,12,36],
+            [2123,852,120,63,12,35],[1132,534,196,63,6,40],[1132,852,196,63,6,35],[1687,1106,240,63,10,33],[1687,1169,240,64,10,32],[1687,1233,240,64,10,31],[1687,1297,240,63,10,30],[1687,1360,240,64,10,29],
+            [1687,1424,240,63,10,28],[1687,1678,240,63,10,24],[1687,1741,240,64,10,23],[1927,1106,196,63,11,33],[1927,1169,196,64,11,32],[1927,1233,196,64,11,31],[1927,1297,196,63,11,30],[1927,1360,196,64,11,29],
+            [1927,1424,196,63,11,28],[133,1106,120,64,13,33],[253,1106,120,64,3,33],[133,1169,120,64,13,32],[253,1169,120,64,3,32],[133,1233,120,64,13,31],[253,1233,120,64,3,31],[133,1297,120,63,13,30],
+            [253,1297,120,63,3,30],[133,1360,120,64,13,29],[253,1360,120,64,3,29],[133,1424,120,63,13,28],[253,1424,120,63,3,28],[133,1487,120,64,13,27],[253,1487,120,64,3,27],[133,1551,120,63,13,26],
+            [253,1551,120,63,3,26],[133,1614,120,64,13,25],[253,1614,120,64,3,25],[133,1678,120,64,13,24],[253,1678,120,64,3,24],[133,1742,120,63,13,23],[253,1742,120,63,3,23],[1013,1106,119,64,5,33],
+            [1132,1106,120,64,6,33],[1252,1106,196,63,7,33],[1568,1106,119,64,9,33],[1448,1106,120,64,8,33],[1013,1169,119,64,5,32],[1132,1169,120,64,6,32],[1252,1170,196,63,7,32],[1568,1169,119,64,9,32],
+            [1448,1169,120,64,8,32],[1013,1233,119,64,5,31],[1132,1233,120,64,6,31],[1252,1233,196,64,7,31],[1568,1233,119,64,9,31],[1448,1233,120,64,8,31],[1013,1297,119,63,5,30],[1132,1297,120,63,6,30],
+            [1252,1297,196,63,7,30],[1568,1297,119,63,9,30],[1448,1297,120,63,8,30],[1013,1360,119,64,5,29],[1132,1360,120,64,6,29],[1252,1360,196,64,7,29],[1568,1360,119,64,9,29],[1448,1360,120,64,8,29],
+            [1013,1424,119,63,5,28],[1132,1424,120,63,6,28],[1252,1424,196,63,7,28],[1568,1424,119,63,9,28],[1448,1424,120,63,8,28],[1013,1487,119,64,5,27],[1132,1487,120,64,6,27],[1252,1487,196,64,7,27],
+            [1568,1487,119,64,9,27],[1448,1487,120,64,8,27],[1013,1551,119,63,5,26],[1132,1551,120,63,6,26],[1252,1551,196,63,7,26],[1568,1551,119,63,9,26],[1448,1551,120,63,8,26],[1013,1614,119,64,5,25],
+            [1132,1614,120,64,6,25],[1252,1614,196,64,7,25],[1568,1614,119,64,9,25],[1448,1614,120,64,8,25],[1013,1678,119,64,5,24],[1132,1678,120,64,6,24],[1252,1678,196,64,7,24],[1568,1678,119,64,9,24],
+            [1448,1678,120,64,8,24],[1013,1742,119,63,5,23],[1132,1742,120,63,6,23],[1252,1742,196,63,7,23],[1568,1742,119,63,9,23],[1448,1742,120,63,8,23],[2123,1106,120,64,12,33],[2123,1169,120,64,12,32],
+            [2123,1233,120,64,12,31],[2123,1297,120,63,12,30],[2123,1360,120,64,12,29],[2123,1424,120,63,12,28],[2123,1678,120,63,12,24],[2123,1741,120,64,12,23],[1927,1678,196,63,11,24],[1927,1741,196,64,11,23],
+            [1687,1487,196,64,10,27],[1687,1551,196,63,10,26],[1687,1614,196,64,10,25],[2047,1487,196,64,12,27],[2047,1551,196,63,12,26],[2047,1614,196,64,12,25],[568,1233,120,64,1,31],[568,1297,120,63,1,30],
+            [837,1233,176,64,4,31],[837,1297,176,63,4,30],[837,1360,176,64,4,29],[1132,788,196,64,6,36],[1687,343,196,64,10,43],[2047,343,196,64,12,43],[2047,407,196,63,12,42],[2047,470,196,64,12,41],
+            [1132,343,196,64,6,43],[1687,407,196,63,10,42],[1132,407,196,63,6,42],[1687,470,196,64,10,41],[1132,470,196,64,6,41],[568,1424,249,63,1,28],[568,1360,120,64,1,28]]},
+         site:{W:2400,H:3096,r:34,
+          hs:[['80',8,454,452,35,45],['80',9,717,434,35,45],['80',10,907,425,35,45],['80',6,315,591,35,45],['80',11,1013,582,35,45],['80',12,910,685,35,45],['80',5,279,836,35,45],['80',3,735,854,35,45],['80',4,243,968,35,45],['80',2,566,1062,35,45],['80',1,345,1189,35,45],
+              ['80',7,382,2131,23,33],['80',8,514,2098,23,33],['80',9,717,2092,23,33],['80',10,910,2089,23,33],['80',6,324,2267,23,33],['80',11,1013,2225,23,33],['80',12,910,2337,23,33],['80',13,774,2463,23,33],['80',5,273,2491,23,33],['80',3,696,2545,23,33],['80',4,240,2627,23,33],['80',2,560,2711,23,33],['80',1,345,2838,23,33]]}}},
   /* v9.9.98t (S464): Park Place Residences at PLQ. Site plan p17, unit chart p20 of the Lendlease brochure. */
   'PARK PLACE RESIDENCES AT PLQ':{dir:'park-place-residences',cr:'Verona Central Pte. Ltd. (Lendlease), Park Place Residences at PLQ sales brochure',
     im:[['01_towers','The three residential towers at dusk','ai','60% 50%'],
@@ -4146,6 +4205,8 @@ function tzBlk(u){ return String(u.addr||u.fa||'').trim().split(/\s+/)[0]; }
 function tzUnit(b,st,fl){ return BF_UMIX.find(u=>!u.cx&&parseInt(u.st,10)===st&&Number(u.fl)===fl&&(!b||tzBlk(u)===b))||null; }
 function tzCell(e,z){ const im=e.target, r=im.getBoundingClientRect();
   const X=(e.clientX-r.left)/r.width*z.W, Y=(e.clientY-r.top)/r.height*z.H;
+  if(z.cells){ const c=z.cells.find(c=>X>=c[0]&&X<c[0]+c[2]&&Y>=c[1]&&Y<c[1]+c[3]); if(!c) return null;   // v9.9.98u
+    const u=tzUnit(z.b||null,c[4],c[5]); return u?{u, box:[c[0]/z.W, c[1]/z.H, c[2]/z.W, c[3]/z.H]}:null; }
   const tw=z.tw.find(t=>X>=t.x[0]&&X<t.x[t.x.length-1]&&Y>=(t.y||z.y)[0]&&Y<(t.y||z.y)[1]); if(!tw) return null;   // v9.9.98n
   const y=tw.y||z.y, F=tw.fl||z.fl, fl0=F[0], nf=F[0]-F[1]+1, ph=(y[1]-y[0])/nf; if(Y<y[0]||Y>=y[1]) return null;
   const ri=Math.floor((Y-y[0])/ph), fl=fl0-ri; let ci=0; while(ci<tw.x.length-2&&X>=tw.x[ci+1]) ci++;
@@ -4168,19 +4229,19 @@ function tzOpenUnit(u){
 function tzTap(e,k){ const z=tzCfg(k); if(!z){ galOpenTab(k); return; }
   if(k==='dchart'){ const c=tzCell(e,z); if(c) tzOpenUnit(c.u); } }
 function tzSpots(z){ const d=z.r*2;
-  return z.hs.map(h=>`<button type="button" class="tz-hs" aria-label="Stack ${String(h[1]).padStart(2,'0')}" title="Stack #${String(h[1]).padStart(2,'0')}" onclick="tzStack('${esc(h[0])}',${h[1]})" style="left:${h[2]/z.W*100}%;top:${h[3]/z.H*100}%;width:${d/z.W*100}%;aspect-ratio:1"></button>`).join(''); }
+  return z.hs.map(h=>`<button type="button" class="tz-hs" aria-label="Stack ${String(h[1]).padStart(2,'0')}" title="Stack #${String(h[1]).padStart(2,'0')}" onclick="tzStack('${esc(h[0])}',${h[1]}${h[4]!=null?','+h[4]+','+h[5]:''})" style="left:${h[2]/z.W*100}%;top:${h[3]/z.H*100}%;width:${d/z.W*100}%;aspect-ratio:1"></button>`).join(''); }
 function tzFlr(a){ const v=[...new Set(a)].sort((x,y)=>x-y), r=[]; let i=0;
   while(i<v.length){ let j=i; while(j+1<v.length&&v[j+1]===v[j]+1) j++;
     r.push(i===j?String(v[i]).padStart(2,'0'):String(v[i]).padStart(2,'0')+'\u2013'+String(v[j]).padStart(2,'0')); i=j+1; }
   return (v.length>1?'floors ':'floor ')+r.join(', '); }
 let TZ_G=[];
 function tzPick(i){ const x=TZ_G[i]; if(x&&x[0]) fpOpen(x[0],x[1]); }
-function tzStack(b,st){ if(!tzCfg('site')){ galOpenTab('site'); return; }
-  const us=BF_UMIX.filter(u=>!u.cx&&parseInt(u.st,10)===st&&(!b||tzBlk(u)===b)); if(!us.length) return;
+function tzStack(b,st,f0,f1){ if(!tzCfg('site')){ galOpenTab('site'); return; }
+  const us=BF_UMIX.filter(u=>!u.cx&&parseInt(u.st,10)===st&&(!b||tzBlk(u)===b)&&(f0==null||(Number(u.fl)>=f0&&Number(u.fl)<=f1))); if(!us.length) return;   // v9.9.98u: f0-f1 = floor plate
   const g={}; us.forEach(u=>{ const key=u.pf||('np|'+u.tc); (g[key]=g[key]||[]).push(u); });
   const gs=Object.values(g).sort((x,y)=>Math.min(...x.map(u=>u.fl))-Math.min(...y.map(u=>u.fl)));
   const ttl=u=>[...new Set(u.map(x=>x.tc))].join(' / ')+' \u00b7 '+(u[0].bt||''), sz=u=>[...new Set(u.map(x=>Number(x.sqft)).filter(v=>v>0))].sort((a,c)=>a-c).map(v=>v.toLocaleString()).join(' / ');
-  const hd='Stack #'+String(st).padStart(2,'0')+(b?' \u00b7 Block '+b:'');
+  const hd='Stack #'+String(st).padStart(2,'0')+(f0!=null?' \u00b7 floors '+f0+'\u2013'+f1:(b?' \u00b7 Block '+b:''));
   if(gs.length===1&&gs[0][0].pf){ fpOpen(gs[0][0].pf, hd+' \u00b7 type '+ttl(gs[0])); return; }
   TZ_G=gs.map(u=>[u[0].pf, hd+' \u00b7 type '+ttl(u)]);
   fpShow(hd, `<div class="tz-ch">`+gs.map((u,i)=>u[0].pf
