@@ -505,6 +505,8 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .rr-ctx{margin-top:10px;background:var(--srf2);border-radius:8px;padding:8px 12px;font-size:12px;color:#4a4a4a;display:flex;flex-wrap:wrap;gap:4px 18px}
 .rr-ctx b{color:var(--txt)}
 .rr-cols{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px}
+.rr-more{margin-top:10px;font-size:12.5px;color:var(--mut)}.rr-more a{color:#1f3a8a;font-weight:600;cursor:pointer;text-decoration:underline}   /* v9.9.98e (S461) */
+.bf-rlist .rr-cols{margin:4px 0 14px}
 .rr-col{flex:1 1 380px;min-width:0;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px}
 .rr-ch{font-size:12px;font-weight:700;color:var(--txt);margin-bottom:2px}
 .rr-cs{font-size:11.5px;color:var(--mut);margin-bottom:6px}
@@ -513,7 +515,11 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .rr-y{color:var(--g1);font-weight:700}
 .bf-body.list-rent .bf-cav{display:none}.bf-body:not(.list-rent) .bf-rlist{display:none}
 .bf-body.list-dist .bf-cav{display:none}.bf-body:not(.list-dist) .bf-dist{display:none}
-.bf-body.list-dev .bf-cav{display:none}.bf-body:not(.list-dev) .bf-dsec{display:none}   /* v9.9.78 (S454) */
+.bf-body.list-dev .bf-cav{display:none}.bf-body:not(.list-dev) .bf-dsec{display:none}
+.bf-body.list-site .bf-cav,.bf-body.list-dchart .bf-cav{display:none}.bf-body:not(.list-site) .bf-site{display:none}.bf-body:not(.list-dchart) .bf-dch{display:none}   /* v9.9.98d (S461) */
+.bf-plan{margin:0;border:1px solid var(--bdr);border-radius:12px;background:#fff;padding:14px}
+.bf-plan img{display:block;width:100%;height:auto;cursor:zoom-in;border-radius:6px}
+.bf-plan figcaption{margin-top:8px;font-size:11.5px;color:var(--mut)}   /* v9.9.78 (S454) */
 /* v9.9.74 (S453): Distribution Chart (stack / tower view) */
 .dc-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 10px}
 .dc-grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -3405,6 +3411,18 @@ function devSalesSectionHTML(){
     (body?`<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Month</th><th class="num">Launched</th><th class="num">Sold</th><th class="num">Sold to date</th><th class="num">Unsold</th><th class="num">Median psf</th><th class="num">Range psf</th><th class="num">Aborted</th></tr></thead><tbody>${body}</tbody></table></div>`:'')+
     `<div class="rb-note">Source: URA developer sales, monthly (units sold by developers, as reported to URA, including options granted); the series analysts use for new-sale volumes. Aborted is a PropertyAtlas calculation: last month’s cumulative sold plus this month’s sales, less this month’s cumulative sold; a positive gap is abortive sales, a negative one is shown as + (a URA restatement or a late booking). Take-up in the monthly view is units sold in the month ÷ launched units still unsold at the start of the month (plus that month’s launches); the cumulative view shows units sold to date as a share of total units. PropertyAtlas caveats count units with a new-sale caveat in URA REALIS.</div></div>`;
 }
+/* v9.9.98e (S461): rent-by-size table + yield-by-quarter chart; shown in the All Rentals tab when it exists */
+function rrDetailHTML(){
+  if(!rrOk()) return '';
+  const R=BF_RRENT;
+  const bandRows=(R.bands||[]).map(b=>`<tr class="${b.n<RR_MIN_N?'thin':''}"><td>${Number(b.lo).toLocaleString()} – ${Number(b.hi).toLocaleString()}</td><td>${b.n}</td><td>${rrMoney(b.median)}</td><td>${b.n>1?Number(b.min).toLocaleString()+' – '+Number(b.max).toLocaleString():'—'}</td></tr>`).join('');
+  const chart=rrYieldChart(R.quarters||[]);
+  return `<div class="rr-cols">`+
+      `<div class="rr-col"><div class="rr-ch">Rent by unit size</div><div class="rr-cs">Median monthly rent, last 12 months, by URA size band (sqft). Grey = under ${RR_MIN_N} leases.</div>`+
+        `<div class="rb-tblwrap"><table class="rb-tbl rr-tbl"><thead><tr><th>Size (sqft)</th><th>Leases</th><th>Median</th><th>Range</th></tr></thead><tbody>${bandRows}</tbody></table></div></div>`+
+      `<div class="rr-col"><div class="rr-ch">Price vs rent: implied gross yield by quarter</div><div class="rr-cs">Median rent psf × 12 ÷ median sale psf (caveats).</div>${chart}</div>`+
+    `</div>`;
+}
 function resRentSectionHTML(){
   const p=CUR_PIN; if(!p||!RR_TYPES[p.t]||!rrOk()) return '';
   const R=BF_RRENT, beds=(R.beds||[]).filter(b=>b.bed>=1&&b.bed<=5&&b.n>=1);
@@ -3419,17 +3437,14 @@ function resRentSectionHTML(){
       `<div class="rr-sub">${rrMoney(b.min)} – ${rrMoney(b.max).replace('S$','')} · ${b.n} lease${b.n===1?'':'s'}</div>${chg}</div>`; }).join('');
   const dctx=(R.district_beds||[]).filter(b=>beds.some(x=>x.bed===b.bed));
   const ctx=dctx.length?`<div class="rr-ctx"><b>${esc(R.district||'')} non-landed, same bedrooms</b>${dctx.map(b=>`<span>${b.bed}-bed ${rrMoney(b.median)}</span>`).join('')}</div>`:'';
+  const det=rrListOk()?`<div class="rr-more">Rent by unit size and yield by quarter: <a onclick="bfSetList('rent');setTimeout(()=>{const e=document.querySelector('.bf-rlist');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},60)">see the All Rentals tab \u203a</a></div>`:rrDetailHTML();
   const bandRows=(R.bands||[]).map(b=>`<tr class="${b.n<RR_MIN_N?'thin':''}"><td>${Number(b.lo).toLocaleString()} – ${Number(b.hi).toLocaleString()}</td><td>${b.n}</td><td>${rrMoney(b.median)}</td><td>${b.n>1?Number(b.min).toLocaleString()+' – '+Number(b.max).toLocaleString():'—'}</td></tr>`).join('');
   const qs=(R.quarters||[]);
   const chart=rrYieldChart(qs);
   const qtbl='';
   return `<div class="bf-sec"><div class="bf-h">Rent &amp; Yield <span class="bf-cnt">URA REALIS rental contracts · last 12 months (${win}) · ${Number(R.l12_n||0).toLocaleString()} leases</span></div>`+
     (cards?`<div class="rr-grid">${cards}</div>`:'')+ctx+
-    `<div class="rr-cols">`+
-      `<div class="rr-col"><div class="rr-ch">Rent by unit size</div><div class="rr-cs">Median monthly rent, last 12 months, by URA size band (sqft). Grey = under ${RR_MIN_N} leases.</div>`+
-        `<div class="rb-tblwrap"><table class="rb-tbl rr-tbl"><thead><tr><th>Size (sqft)</th><th>Leases</th><th>Median</th><th>Range</th></tr></thead><tbody>${bandRows}</tbody></table></div></div>`+
-      `<div class="rr-col"><div class="rr-ch">Price vs rent: implied gross yield by quarter</div><div class="rr-cs">Median rent psf × 12 ÷ median sale psf (caveats).</div>${chart}${qtbl}</div>`+
-    `</div>`+
+    det+
     `<div class="rb-note">Source: URA REALIS private residential rental contracts (lease commencement month) and URA caveats. Rent psf uses the midpoint of URA's size band. Est. yield on caveat rows: median rent over the last 12 months × 12 ÷ price, shown for caveats from ${rrMon(R.l12_from)}. Where the brochure gives the unit’s bedroom type, only leases with the same number of bedrooms and a size band that contains the unit’s area are used; with fewer than ${RR_MIN_N} such leases it falls back to the whole size band, and under ${RR_MIN_N} leases the band widens to its neighbours and is marked THIN. The bedroom label under the area is shown only where the developer’s sales brochure has been checked unit by unit. Gross, before costs, tax and vacancy. Indicative only, not a valuation.</div></div>`;
 }
 // ===== v9.9.73 (S453): All Rentals list on the full building view =====
@@ -3451,16 +3466,19 @@ function rrPage(d){ BF_RL_PAGE+=d; renderBuildingFull(); }
 function rrBedKey(r){ return r.bed==null?'na':(r.bed>=4?'4':String(r.bed)); }
 function bfListHead(total){
   const cav=`${total.toLocaleString()} record${total===1?'':'s'}${isMember()?'':' · masked'}`;
-  const hasR=rrListOk(), hasD=dcOk(), hasS=dsOk();
-  if(!hasR&&!hasD&&!hasS) return `<div class="bf-h">All Caveats <span class="bf-cnt">${cav}</span></div>`;
+  const hasR=rrListOk(), hasD=dcOk(), hasS=dsOk(), hasP=!!galTab('site'), hasC=!!galTab('dchart');
+  if(!hasR&&!hasD&&!hasS&&!hasP&&!hasC) return `<div class="bf-h">All Caveats <span class="bf-cnt">${cav}</span></div>`;
   const on=w=>BF_LIST===w?' on':'';
   let right=cav;
   if(BF_LIST==='rent'&&hasR) right='URA REALIS rental contracts · since '+rrMon(BF_RLIST[BF_RLIST.length-1].m);
   if(BF_LIST==='dev'&&hasS) right='URA monthly developer sales'+(BF_DS.rows[0].developer?' \u00b7 '+esc(BF_DS.rows[0].developer):'');
+  if((BF_LIST==='site'&&hasP)||(BF_LIST==='dchart'&&hasC)) right='From the developer\u2019s sales brochure';
   if(BF_LIST==='dist'&&hasD) right=BF_UMIX_SRC==='cav'?'Tower built from URA caveat addresses'+(dcPu()?' · total units from URA REALIS project directory':''):'Unit mix from the developer’s sales brochure · sales from URA caveats';
-  return `<div class="bf-h"><span class="bf-tabs"><button class="bf-tab${BF_LIST==='cav'||(!hasR&&BF_LIST==='rent')||(!hasD&&BF_LIST==='dist')||(!hasS&&BF_LIST==='dev')?' on':''}" onclick="bfSetList('cav')">All Caveats · ${total.toLocaleString()}</button>`+
+  return `<div class="bf-h"><span class="bf-tabs"><button class="bf-tab${BF_LIST==='cav'||(!hasR&&BF_LIST==='rent')||(!hasD&&BF_LIST==='dist')||(!hasS&&BF_LIST==='dev')||(!hasP&&BF_LIST==='site')||(!hasC&&BF_LIST==='dchart')?' on':''}" onclick="bfSetList('cav')">All Caveats · ${total.toLocaleString()}</button>`+
     (hasR?`<button class="bf-tab${on('rent')}" onclick="bfSetList('rent')">All Rentals · ${BF_RLIST.length.toLocaleString()}</button>`:'')+
     (hasD?`<button class="bf-tab${on('dist')}" onclick="bfSetList('dist')">Distribution Chart${dcTotal()?' ('+dcTotLbl()+')':''}</button>`:'')+
+    (hasP?`<button class="bf-tab${on('site')}" onclick="bfSetList('site')">Site Plan</button>`:'')+
+    (hasC?`<button class="bf-tab${on('dchart')}" onclick="bfSetList('dchart')">Diagrammatic Chart</button>`:'')+
     (hasS?`<button class="bf-tab${on('dev')}" onclick="bfSetList('dev')">Developer Sales</button>`:'')+
     `</span><span class="bf-cnt">${right}</span></div>`;
 }
@@ -3748,6 +3766,7 @@ function rrListSectionHTML(){
       `<td class="sub">${esc(r.type==='Non-landed Properties'?'Non-landed':r.type||'')}</td></tr>`; }).join('')||
     '<tr><td colspan="6" style="padding:22px;text-align:center;color:var(--mut)">No leases for this filter.</td></tr>';
   return `<div class="bf-sec bf-rlist">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
+    rrDetailHTML()+
     `<div class="rr-chips">${chips}</div>`+
     `<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Lease start</th><th class="num">Bedrooms</th><th class="num">Size (sqft)</th><th class="num">Monthly rent</th><th class="num">Rent psf (est.)</th><th>Type</th></tr></thead><tbody>${body}</tbody></table></div>`+
     `<div class="bf-foot"><span>Showing ${total?start+1:0}–${end} of ${total.toLocaleString()}</span>`+
@@ -3886,9 +3905,9 @@ const PA_PROJ_GAL={
         ['02_pools','Pools and Kids Splash between the towers','ai'],
         ['03_clubhouse','Pool deck','ai'],
         ['04_sea_view','View out to sea from Level 26','ph'],
-        ['05_land_view','View inland over Siglap from Level 26','ph'],
-        ['06_site_plan','Site plan, with the Level 14 sky terraces','pl'],
-        ['07_unit_chart','Diagrammatic chart: unit types by stack and floor, Towers 10, 12, 16 and 18','pl']]}
+        ['05_land_view','View inland over Siglap from Level 26','ph']],
+    tabs:{site:['06_site_plan','Site plan, with the Level 14 sky terraces'],
+          dchart:['07_unit_chart','Diagrammatic chart: unit types by stack and floor, Towers 10, 12, 16 and 18']}}
 };
 const GAL_K={ai:'Artist\u2019s impression',ph:'Photograph in the brochure',pl:'From the brochure'};
 let GAL_CUR=null, GAL_I=0;
@@ -3905,10 +3924,19 @@ function galShow(){
   FLP_OPEN=true; document.documentElement.style.overflow='hidden';
   fpHost().innerHTML=`<div class="fpm-ov" onclick="if(event.target===this)fpClose()"><div class="fpm glm" role="dialog" aria-modal="true" aria-label="Gallery"><button class="fpm-x" aria-label="Close" onclick="fpClose()">\u00d7</button>`+
     `<img src="${b}${x[0]}.jpg" alt="${esc(x[1])}"/>`+
-    `<div class="glm-nav"><button onclick="galStep(-1)" aria-label="Previous">\u2039 Prev</button><span class="c">${esc(x[1])} \u00b7 ${GAL_I+1} / ${n}<small>${GAL_K[x[2]]||''} \u00b7 ${esc(g.cr)}</small></span><button onclick="galStep(1)" aria-label="Next">Next \u203a</button></div></div></div>`;
+    (n>1?`<div class="glm-nav"><button onclick="galStep(-1)" aria-label="Previous">\u2039 Prev</button><span class="c">${esc(x[1])} \u00b7 ${GAL_I+1} / ${n}<small>${GAL_K[x[2]]||''} \u00b7 ${esc(g.cr)}</small></span><button onclick="galStep(1)" aria-label="Next">Next \u203a</button></div>`
+       :`<div class="glm-nav"><span class="c">${esc(x[1])}<small>${GAL_K[x[2]]||''} \u00b7 ${esc(g.cr)}</small></span></div>`)+`</div></div>`;
 }
 function galOpen(i){ GAL_CUR=galProj(); if(!GAL_CUR) return; GAL_I=i; galShow(); }
-function galStep(d){ if(!GAL_CUR) return; const n=GAL_CUR.im.length; GAL_I=(GAL_I+d+n)%n; galShow(); }
+function galTab(k){ const g=galProj(); return (g&&g.tabs&&g.tabs[k])?g.tabs[k]:null; }
+function galOpenTab(k){ const g=galProj(), t=galTab(k); if(!t) return; GAL_CUR={dir:g.dir,cr:g.cr,im:[[t[0],t[1],'pl']]}; GAL_I=0; galShow(); }
+function galTabSectionHTML(k){
+  const t=galTab(k); if(!t) return ''; const g=galProj(), b='assets/proj/'+g.dir+'/';
+  return `<div class="bf-sec ${k==='site'?'bf-site':'bf-dch'}">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
+    `<figure class="bf-plan"><img src="${b}${t[0]}.jpg" alt="${esc(t[1])}" loading="lazy" decoding="async" onclick="galOpenTab('${k}')"/>`+
+    `<figcaption>${esc(t[1])} \u00b7 click to enlarge \u00b7 ${esc(g.cr)}</figcaption></figure></div>`;
+}
+function galStep(d){ if(!GAL_CUR||GAL_CUR.im.length<2) return; const n=GAL_CUR.im.length; GAL_I=(GAL_I+d+n)%n; galShow(); }
 document.addEventListener('keydown',function(e){ if(!FLP_OPEN||!GAL_CUR||!document.querySelector('.glm')) return;
   if(e.key==='ArrowRight'){ e.preventDefault(); galStep(1); } else if(e.key==='ArrowLeft'){ e.preventDefault(); galStep(-1); } }, true);
 function bfAboutHTML(){
@@ -4010,7 +4038,7 @@ function renderBuildingFull(){
   }).join('')||'<tr><td colspan="11" style="padding:22px;text-align:center;color:var(--mut)">No caveats in this period.</td></tr>';
   const pchips=['all','10y','5y','3y','1y'].map(xx=>`<button class="bf-chip${BF_PERIOD===xx?' on':''}" onclick="bfSetPeriod('${xx}')">${xx==='all'?'All':xx.toUpperCase()}</button>`).join('');
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
-  el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':''))}">
+  el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':(BF_LIST==='site'&&galTab('site')?' list-site':(BF_LIST==='dchart'&&galTab('dchart')?' list-dchart':''))))}">
     ${bfAboutHTML()}
     ${bfGalleryHTML()}
     ${bfOverviewHTML()}
@@ -4042,6 +4070,8 @@ function renderBuildingFull(){
     </div>
     ${rrListSectionHTML()}
     ${dcSectionHTML()}
+    ${galTabSectionHTML('site')}
+    ${galTabSectionHTML('dchart')}
     ${devSalesSectionHTML()}
   </div>`;
   bfMiniMount();
