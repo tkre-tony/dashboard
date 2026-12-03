@@ -2890,7 +2890,7 @@ function showMoreBldTxns(){ BLD_SHOWN+=50; renderBldTxns(); }
 // ===== Full-width building detail view (S140 inc2): basic chart + full caveat table =====
 function openBuildingFull(){ if(!CUR_PIN) return; BF_OPEN=true; BF_PAGE=0; BF_LIST='cav'; BF_DU=null;
   try{ if(!(history.state&&history.state.paBF)){ history.pushState({paBF:1},''); BF_PUSHED=true; } }catch(e){}   // v9.9.79d: Back closes this page; v9.9.98o: remember our own push
-  document.getElementById('detailFull').classList.add('show'); renderBuildingFull(); }
+  const df=document.getElementById('detailFull'); df.classList.add('show'); df.scrollTop=0; renderBuildingFull(); }   // v9.9.98v: open at the top
 let BF_PUSHED=false, BF_SKIPPOP=false;   // v9.9.98o: BF_PUSHED = this page load pushed the {paBF} entry
 try{ if(history.state&&history.state.paBF) history.replaceState(null,''); }catch(e){}   // v9.9.98o: clear a stale state left by a reload
 function closeBuildingFull(fromPop){
