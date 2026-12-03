@@ -4183,13 +4183,19 @@ function bfStatsHTML(){
     if(an.length) k(Math.round(an.filter(x=>x.ann>=6).length/an.length*100)+'%','Made 6%+ a year'); }
   else k('\u2014','No resales yet');
   /* holding period of current owners: time since each unit's latest caveat */
-  const last={}; (BLD_TXNS||[]).forEach(c=>{ if(c.nu>1||!c.sdRaw) return; const u=dcNz(c.addr); if(!u||!/#/.test(u)) return; if(!last[u]||String(c.sdRaw)>last[u]) last[u]=String(c.sdRaw); });
-  const now=Date.now(), yrs=Object.values(last).map(d=>(now-new Date(d))/3.15576e10);
+  /* v9.9.98l: bands follow the project's age; brochure projects count brochure units only */
+  const bro=(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===umixProject())?new Set(BF_UMIX.filter(u=>!u.cx).map(u=>dcNz(u.fa))):null;
+  const last={}; (BLD_TXNS||[]).forEach(c=>{ if(c.nu>1||!c.sdRaw) return; const u=dcNz(c.addr); if(!u||!/#/.test(u)||(bro&&!bro.has(u))) return; if(!last[u]||String(c.sdRaw)>String(last[u].sdRaw)) last[u]=c; });
+  const now=Date.now(), L=Object.values(last), yrs=L.map(c=>(now-new Date(c.sdRaw))/3.15576e10);
   let hold='';
-  if(yrs.length>=3){ const B=[['Under 1 yr',0,1],['1\u20134 yrs',1,4],['4\u20138 yrs',4,8],['8\u201315 yrs',8,15],['15+ yrs',15,1e9]].map(b=>({l:b[0],n:yrs.filter(y=>y>=b[1]&&y<b[2]).length,ssd:b[2]<=4}));
-    const mx=Math.max(...B.map(b=>b.n))||1;
-    hold=`<div class="bf-box"><h4>Holding period of current owners <span style="font-weight:400;color:var(--mut)">\u00b7 ${yrs.length.toLocaleString()} units</span></h4>`+
+  if(yrs.length>=3){ const first=sd[0], age=first?(now-new Date(first))/3.15576e10:Math.max(...yrs), top=Math.max(1,Math.ceil(age));
+    const E=[0,1,4,8,15,25].filter(e=>e<top).concat([top]);
+    const yl=(a,b,i)=>i===0?'Under '+b+' yr'+(b===1?'':'s'):a+'\u2013'+b+' yrs';
+    const B=E.slice(0,-1).map((a,i)=>{ const b=E[i+1], hi=i===E.length-2?1e9:b; return {l:yl(a,b,i),n:yrs.filter(y=>y>=a&&y<hi).length,ssd:b<=4}; });
+    const mx=Math.max(...B.map(b=>b.n))||1, fb=L.filter(c=>/new sale/i.test(c.tos||'')).length;
+    hold=`<div class="bf-box"><h4>Holding period of current owners <span style="font-weight:400;color:var(--mut)">\u00b7 ${yrs.length.toLocaleString()} units${first?' \u00b7 since first sale '+dcMonYY(first):''}</span></h4>`+
       B.map(b=>`<div class="bf-hb"><span>${b.l}</span><i class="${b.ssd?'ssd':''}" style="width:${Math.max(b.n?2:0,b.n/mx*100)}%"></i><span>${b.n.toLocaleString()} \u00b7 ${Math.round(b.n/yrs.length*100)}%</span></div>`).join('')+
+      (fb?`<div class="bf-nb" style="margin-top:6px;border-top:1px solid var(--bdr)"><b>Still with the first buyer (bought from the developer)</b><span>${fb.toLocaleString()} \u00b7 ${Math.round(fb/yrs.length*100)}%</span></div>`:'')+
       `<p class="rb-note" style="margin:8px 0 0">Time since each unit\u2019s latest caveat, a proxy for how long the current owner has held it. Amber = bought within 4 years, so seller\u2019s stamp duty may apply on a sale (owners who bought before 4 Jul 2025 have a 3-year window). Units with no caveat are not counted.</p></div>`; }
   return `<div class="bf-sec"><div class="bf-h">Transaction stats <span class="bf-cnt">URA caveats \u00b7 resales paired with the same unit\u2019s previous caveat \u00b7 price only, before costs and stamp duties</span></div>`+
     `<div class="bf-kpi">${K.join('')}</div>${hold?`<div style="margin-top:14px">${hold}</div>`:''}</div>`;
