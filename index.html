@@ -428,6 +428,12 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-gal .cap{display:block;flex:1;padding:7px 10px 8px;font-size:12px;line-height:1.35;color:var(--txt);background:var(--srf);border-top:1px solid var(--bdr)}
 .bf-gal .cap small{display:block;color:var(--mut);font-size:10.5px;margin-top:2px;letter-spacing:.02em}
 .bf-gal-cr{margin:8px 0 0;font-size:11.5px;color:var(--mut)}
+.bf-galw{position:relative}   /* v9.9.98f (S461): slider when more than 5 images */
+.bf-gal.sl{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:calc((100% - 40px)/5);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:thin;padding-bottom:6px}
+.bf-gal.sl>button{scroll-snap-align:start}
+.bf-gal-ar{position:absolute;top:calc(50% - 40px);width:34px;height:34px;border-radius:50%;border:1px solid var(--bdr);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;font-size:20px;line-height:30px;text-align:center;z-index:2;color:var(--txt)}
+.bf-gal-ar.l{left:-12px}.bf-gal-ar.r{right:-12px}
+@media (max-width:560px){.bf-gal.sl{grid-template-columns:none;grid-auto-columns:46%}.bf-gal-ar{display:none}}
 @media (max-width:560px){.bf-gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bf-gal .cap{font-size:11.5px;padding:6px 8px}}
 .glm{max-width:min(1400px,96vw)}
 .glm img{display:block;max-width:100%;max-height:76vh;margin:0 auto;border-radius:6px}
@@ -3915,10 +3921,14 @@ function galProj(){ const k=(typeof umixProject==='function')?umixProject():null
 function bfGalleryHTML(){
   const g=galProj(); if(!g||!g.im||!g.im.length) return '';
   const b='assets/proj/'+g.dir+'/';
-  return `<div class="bf-sec"><div class="bf-h">Gallery <span class="bf-cnt">${g.im.length} images \u00b7 courtesy of the developer</span></div><div class="bf-gal">`+
+  const sl=g.im.length>5;
+  return `<div class="bf-sec"><div class="bf-h">Gallery <span class="bf-cnt">${g.im.length} images \u00b7 courtesy of the developer</span></div><div class="bf-galw">`+
+    (sl?`<button type="button" class="bf-gal-ar l" aria-label="Previous images" onclick="galScroll(this,-1)">\u2039</button><button type="button" class="bf-gal-ar r" aria-label="More images" onclick="galScroll(this,1)">\u203a</button>`:'')+
+    `<div class="bf-gal${sl?' sl':''}">`+
     g.im.map((x,i)=>`<button type="button" class="${x[2]==='pl'?'pl':''}" onclick="galOpen(${i})" aria-label="${esc(x[1])}"><img src="${b}${x[0]}_t.jpg" alt="${esc(x[1])}" loading="lazy" decoding="async"${x[3]?` style="object-position:${x[3]}"`:''}/><span class="cap">${esc(x[1])}<small>${GAL_K[x[2]]||''}</small></span></button>`).join('')+
-    `</div><p class="bf-gal-cr">Images: ${esc(g.cr)}. Artist\u2019s impressions are not representations of fact.</p></div>`;
+    `</div></div><p class="bf-gal-cr">Images: ${esc(g.cr)}. Artist\u2019s impressions are not representations of fact.</p></div>`;
 }
+function galScroll(btn,d){ const el=btn.parentNode.querySelector('.bf-gal'); if(el) el.scrollBy({left:d*el.clientWidth*0.8,behavior:'smooth'}); }
 function galShow(){
   const g=GAL_CUR; if(!g) return; const n=g.im.length, x=g.im[GAL_I], b='assets/proj/'+g.dir+'/';
   FLP_OPEN=true; document.documentElement.style.overflow='hidden';
