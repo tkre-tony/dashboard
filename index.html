@@ -434,6 +434,8 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-nb span{color:var(--mut);white-space:nowrap}.bf-nb em{font-style:normal;font-size:11px;font-weight:700;color:#15803D;background:#DCFCE7;border-radius:999px;padding:1px 7px;margin-left:6px}
 .bf-hb{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;gap:10px;font-size:13px;padding:4px 0}
 .bf-hb i{display:block;height:14px;border-radius:4px;background:#1A4F9C}.bf-hb i.ssd{background:#D97706}
+.bf-hb i.up{background:#16A34A}.bf-hb i.dn{background:#DC2626}.bf-hb.now{background:#FFF4D6;border-radius:6px;outline:1px solid #E8C766}   /* v9.9.98m */
+.bf-ep .bf-hb{grid-template-columns:150px 1fr 140px;white-space:nowrap}
 .bf-hb span:last-child{text-align:right;color:var(--mut)}
 .bf-tb{width:100%;border-collapse:collapse;font-size:13.5px}.bf-tb th{text-align:left;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--bdr)}
 .bf-tb td{padding:8px 10px;border-bottom:1px solid var(--bdr)}.bf-tb td.n,.bf-tb th.n{text-align:right;font-variant-numeric:tabular-nums}.bf-tb tr:last-child td{border-bottom:0}
@@ -4195,10 +4197,30 @@ function bfStatsHTML(){
     const mx=Math.max(...B.map(b=>b.n))||1, fb=L.filter(c=>/new sale/i.test(c.tos||'')).length;
     hold=`<div class="bf-box"><h4>Holding period of current owners <span style="font-weight:400;color:var(--mut)">\u00b7 ${yrs.length.toLocaleString()} units${first?' \u00b7 since first sale '+dcMonYY(first):''}</span></h4>`+
       B.map(b=>`<div class="bf-hb"><span>${b.l}</span><i class="${b.ssd?'ssd':''}" style="width:${Math.max(b.n?2:0,b.n/mx*100)}%"></i><span>${b.n.toLocaleString()} \u00b7 ${Math.round(b.n/yrs.length*100)}%</span></div>`).join('')+
-      (fb?`<div class="bf-nb" style="margin-top:6px;border-top:1px solid var(--bdr)"><b>Still with the first buyer (bought from the developer)</b><span>${fb.toLocaleString()} \u00b7 ${Math.round(fb/yrs.length*100)}%</span></div>`:'')+
+      (fb?`<div class="bf-nb" style="margin-top:6px;border-top:1px solid var(--bdr)"><b>Still with the first buyer <small style="font-weight:400;color:var(--mut)">(bought from the developer, at launch or later)</small></b><span>${fb.toLocaleString()} \u00b7 ${Math.round(fb/yrs.length*100)}%</span></div>`:'')+
       `<p class="rb-note" style="margin:8px 0 0">Time since each unit\u2019s latest caveat, a proxy for how long the current owner has held it. Amber = bought within 4 years, so seller\u2019s stamp duty may apply on a sale (owners who bought before 4 Jul 2025 have a 3-year window). Units with no caveat are not counted.</p></div>`; }
+  /* v9.9.98m (S462): entry price of current owners, S$200 psf bands, against today's median */
+  let entry='';
+  if(yrs.length>=10){
+    const ep=L.map(c=>Number(c.psf)).filter(v=>v>0);
+    const cut12=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
+    const sg=(BLD_TXNS||[]).filter(c=>!(c.nu>1)&&Number(c.psf)>0&&c.sdRaw).sort((a,b)=>String(b.sdRaw).localeCompare(String(a.sdRaw)));
+    let ref=sg.filter(c=>String(c.sdRaw)>=cut12), refLbl='median of the last 12 months ('+ref.length+' caveat'+(ref.length===1?'':'s')+')';
+    if(ref.length<5){ ref=sg.slice(0,10); refLbl='median of the latest '+ref.length+' caveats'; }
+    const rv=ref.map(c=>Number(c.psf)).sort((a,b)=>a-b), med=rv.length?(rv.length%2?rv[(rv.length-1)/2]:(rv[rv.length/2-1]+rv[rv.length/2])/2):null;
+    if(ep.length>=10){
+      let w=200; const lo0=Math.min(...ep), hi0=Math.max(...ep); if((hi0-lo0)/w>14) w=400;
+      const lo=Math.floor(lo0/w)*w, hi=Math.floor(hi0/w)*w, B=[];
+      for(let a=lo;a<=hi;a+=w) B.push({a,b:a+w,n:ep.filter(v=>v>=a&&v<a+w).length});
+      const mx=Math.max(...B.map(b=>b.n))||1, f=v=>'S$'+v.toLocaleString();
+      const below=med!=null?ep.filter(v=>v<med).length:0, above=med!=null?ep.filter(v=>v>med).length:0;
+      entry=`<div class="bf-box bf-ep" style="margin-top:14px"><h4>Entry price of current owners <span style="font-weight:400;color:var(--mut)">\u00b7 ${ep.length.toLocaleString()} units \u00b7 psf of each unit\u2019s latest caveat, S$${w} bands</span></h4>`+
+        B.slice().reverse().map(b=>{ const cls=med==null?'':(b.b<=med?'up':b.a>med?'dn':''), now=med!=null&&med>=b.a&&med<b.b;
+          return `<div class="bf-hb${now?' now':''}"><span>${f(b.a)}\u2013${b.b.toLocaleString()}</span><i class="${cls}" style="width:${Math.max(b.n?2:0,b.n/mx*100)}%"></i><span>${b.n.toLocaleString()} \u00b7 ${Math.round(b.n/ep.length*100)}%${now?' \u00b7 today':''}</span></div>`; }).join('')+
+        (med!=null?`<div class="bf-nb" style="margin-top:6px;border-top:1px solid var(--bdr)"><b>Today \u2248 ${f(Math.round(med))} psf <small style="font-weight:400;color:var(--mut)">(${refLbl})</small></b><span><b style="color:#15803D">${Math.round(below/ep.length*100)}% bought below</b> \u00b7 <b style="color:#B91C1C">${Math.round(above/ep.length*100)}% above</b></span></div>`:'')+
+        `<p class="rb-note" style="margin:8px 0 0">What each current owner paid, per sq ft, from the unit\u2019s latest caveat. Owners who bought well below today\u2019s level can sell lower and still gain; owners above it may hold out or sell at a loss. Psf varies with size, floor and facing, so read the bands as a guide, not a valuation. Units with no caveat are not counted.</p></div>`; } }
   return `<div class="bf-sec"><div class="bf-h">Transaction stats <span class="bf-cnt">URA caveats \u00b7 resales paired with the same unit\u2019s previous caveat \u00b7 price only, before costs and stamp duties</span></div>`+
-    `<div class="bf-kpi">${K.join('')}</div>${hold?`<div style="margin-top:14px">${hold}</div>`:''}</div>`;
+    `<div class="bf-kpi">${K.join('')}</div>${hold?`<div style="margin-top:14px">${hold}</div>`:''}${entry}</div>`;
 }
 function bfMixBlockHTML(){
   const out=[];
