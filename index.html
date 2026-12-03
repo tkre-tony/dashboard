@@ -3953,6 +3953,10 @@ function bfLeaseLeft(tn){
 /* v9.9.82 (S457): "About this project" for brochure projects (PropertyAtlas wording; facts from the developer's e-brochure) */
 const PA_PROJ_DESC={
   'PARK PLACE RESIDENCES AT PLQ':{d:'A 429-unit, 99-year leasehold condominium in three towers above Paya Lebar Quarter, Lendlease\u2019s mixed-use development of offices, a 200-shop mall and public green space beside Paya Lebar MRT interchange. Homes range from one-bedroom units of about 474 sq ft to three-bedroom units of up to 1,367 sq ft, with private enclosed spaces on level 5. Residents share a landscaped deck with a 50m lap pool, clubhouse and concierge, with covered links into the mall and office towers.',
+    specs:[['Units','429: Blks 2, 6 and 8 (143 each), storeys 5\u201317 above a four-storey car park'],
+           ['Sizes','474 sq ft (1-bedroom) to 1,367 sq ft (3-bedroom with private enclosed space, level 5)'],
+           ['Tenure','99 years from 29 June 2015'],
+           ['Completion','Expected vacant possession 31 Dec 2020 \u00b7 legal completion 31 Dec 2023']],
     src:'Lendlease sales brochure'},
   'LUCERNE GRAND':{d:'A 570-unit, 99-year leasehold development by City Developments at Lakeside Drive, next to Lakeside MRT and a short walk from Jurong Lake Gardens and the Jurong Lake District. Five blocks of up to 17 storeys hold two- to four-bedroom homes of about 624 to 1,432 sq ft, above ground-floor shops, a supermarket and restaurants. Facilities are grouped into four zones \u2014 Club Lucerne, Aqua Valley, Wellness Valley and Social Valley \u2014 and homes come with a smart-home package. Expected vacant possession: December 2031.',
     specs:[['Units','570: Blks 30 (112), 32 (125), 34 (127), 36 (112) and 38 (94), storeys 2\u201317'],
@@ -4074,7 +4078,27 @@ const PA_PROJ_GAL={
               ['36',26,1236,1313],['36',27,1368,1313],['36',28,1464,1313],['36',29,1596,1295],['36',25,1257,1496],['36',24,1425,1496],['36',30,1608,1472],
               ['38',35,1596,1616],['38',36,1602,1721],['38',34,1422,1724],['38',31,1608,1832],['38',33,1419,1856],['38',32,1608,1982],
               ['32',10,702,2087],['32',11,816,2087],['32',12,930,2087],['32',13,1068,2087],['32',9,708,2288],['32',8,828,2288],['32',15,930,2288],['32',14,1044,2279],
-              ['30',6,1275,2087],['30',7,1380,2087],['30',1,1593,2087],['30',5,1236,2273],['30',4,1359,2279],['30',3,1461,2279],['30',2,1581,2270]]}}}
+              ['30',6,1275,2087],['30',7,1380,2087],['30',1,1593,2087],['30',5,1236,2273],['30',4,1359,2279],['30',3,1461,2279],['30',2,1581,2270]]}}},
+  /* v9.9.98t (S464): Park Place Residences at PLQ. Site plan p17, unit chart p20 of the Lendlease brochure. */
+  'PARK PLACE RESIDENCES AT PLQ':{dir:'park-place-residences',cr:'Verona Central Pte. Ltd. (Lendlease), Park Place Residences at PLQ sales brochure',
+    im:[['01_towers','The three residential towers at dusk','ai','60% 50%'],
+        ['02_landscape_deck','Landscape deck on level 5, with pools and the clubhouse','ai'],
+        ['03_pool','Pool and clubhouse on the landscape deck','ai'],
+        ['04_plq_mall','Paya Lebar Quarter mall','ai'],
+        ['05_plaza','Public space at Paya Lebar Quarter, with the link bridge','ai'],
+        ['06_living','Living room and balcony','ai'],
+        ['07_bedroom','Bedroom','ai']],
+    tabs:{site:['08_site_plan','Site plan: Blocks 2, 6 and 8 around the level-5 landscape deck, between Sims Avenue and Paya Lebar Road'],
+          dchart:['09_unit_chart','Unit chart: unit types by stack and floor, Blocks 2, 6 and 8 (homes on storeys 5\u201317 above the car park)']},
+    tap:{dchart:{W:2400,H:1193,y:[64,456],fl:[17,5],
+          tw:[{b:'2',x:[341,408,475,542,610,677,744,811,878,945,1013,1080],st:[1,2,3,4,5,6,7,8,9,10,11],y:[64,456],fl:[17,5]},
+              {b:'6',x:[341,408,475,542,610,677,744,811,878,945,1013,1080],st:[12,13,14,15,16,17,18,19,20,21,22],y:[665,1057],fl:[17,5]},
+              {b:'8',x:[1628,1695,1762,1830,1897,1964,2031,2098,2165,2233,2300,2367],st:[23,24,25,26,27,28,29,30,31,32,33],y:[64,456],fl:[17,5]}],
+          mg:[]},
+         site:{W:2400,H:1455,r:26,
+          hs:[['2',1,1716,394],['2',2,1852,394],['2',3,1947,464],['2',4,1863,521],['2',5,1754,521],['2',6,1688,521],['2',7,1582,521],['2',8,1512,521],['2',9,1422,460],['2',10,1512,394],['2',11,1651,394],
+              ['6',12,1051,756],['6',13,1148,689],['6',14,1322,709],['6',15,1269,794],['6',16,1133,837],['6',17,1082,886],['6',18,1023,934],['6',19,973,977],['6',20,858,981],['6',21,892,886],['6',22,1006,793],
+              ['8',23,413,634],['8',24,337,517],['8',25,345,399],['8',26,439,442],['8',27,499,527],['8',28,543,581],['8',29,601,663],['8',30,637,718],['8',31,647,831],['8',32,534,798],['8',33,447,684]]}}}
 };
 const GAL_K={ai:'Artist\u2019s impression',ph:'Photograph in the brochure',pl:'From the brochure'};
 let GAL_CUR=null, GAL_I=0;
