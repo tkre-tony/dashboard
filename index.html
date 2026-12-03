@@ -423,6 +423,20 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-body{padding:16px 20px 44px;max-width:1100px}
 .bf-sec{margin-bottom:24px}
 /* v9.9.79 (S454): location section on the full project / building page */
+.bf-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;overflow:hidden}   /* v9.9.98k */
+.bf-kpi>div{padding:12px 10px;text-align:center;border-right:1px solid var(--bdr);border-bottom:1px solid var(--bdr);margin:0 -1px -1px 0}
+.bf-kpi b{display:block;font-size:19px;color:var(--txt);line-height:1.2}.bf-kpi b.up{color:#15803D}.bf-kpi b.dn{color:#B91C1C}
+.bf-kpi small{display:block;margin-top:3px;font-size:12px;color:var(--mut)}
+.bf-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media (max-width:860px){.bf-two{grid-template-columns:1fr}}
+.bf-box{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px}
+.bf-box h4{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--txt)}
+.bf-nb{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bdr);font-size:13.5px}.bf-nb:last-child{border-bottom:0}
+.bf-nb span{color:var(--mut);white-space:nowrap}.bf-nb em{font-style:normal;font-size:11px;font-weight:700;color:#15803D;background:#DCFCE7;border-radius:999px;padding:1px 7px;margin-left:6px}
+.bf-hb{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;gap:10px;font-size:13px;padding:4px 0}
+.bf-hb i{display:block;height:14px;border-radius:4px;background:#1A4F9C}.bf-hb i.ssd{background:#D97706}
+.bf-hb span:last-child{text-align:right;color:var(--mut)}
+.bf-tb{width:100%;border-collapse:collapse;font-size:13.5px}.bf-tb th{text-align:left;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--bdr)}
+.bf-tb td{padding:8px 10px;border-bottom:1px solid var(--bdr)}.bf-tb td.n,.bf-tb th.n{text-align:right;font-variant-numeric:tabular-nums}.bf-tb tr:last-child td{border-bottom:0}
 .bf-gk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}   /* v9.9.98j (S462) Good to know */
 .gk{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 10px 11px;text-align:center;cursor:default}
 .gk b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:19px;line-height:1.2;color:var(--txt)}
@@ -4117,6 +4131,7 @@ function bfGoodHTML(){
     if(ym){ const yr=+ym[0], dt=/^\d{4}-\d{2}-\d{2}/.test(cd)?new Date(cd.slice(0,10)):new Date(yr,11,31);
       if(dt>now) add(true,'New','Completes '+yr,'Expected completion '+(/^\d{4}-\d{2}-\d{2}/.test(cd)?fmtSD(cd.slice(0,10)):cd)+' (URA REALIS project directory).');
       else { const age=Math.floor((now-dt)/(365.25*864e5)); add(age<10, age<1?'&lt; 1 yr':age<5?'&lt; 5 yrs':age<10?'&lt; 10 yrs':age+' yrs', 'Since completion ('+yr+')', 'Completed '+(/^\d{4}-\d{2}-\d{2}/.test(cd)?fmtSD(cd.slice(0,10)):cd)+' (URA REALIS project directory).'); } }
+    else if(rows.length&&rows.every(c=>/new sale/i.test(c.tos||''))) add(true,'New launch','All '+rows.length.toLocaleString()+' caveats are New Sale','Every caveat so far is a developer sale; the URA directory has no completion date yet.');   // v9.9.98k
     else { const tm=String(p.tn||'').match(/from\s+\d{1,2}\/\d{1,2}\/(\d{4})/i); if(tm) add(null,tm[1],'Lease start','The lease began in '+tm[1]+'; completion date not in the URA directory.'); } }
   const cut=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
   const n12=rows.filter(c=>String(c.sdRaw||'')>=cut).length;
@@ -4126,6 +4141,80 @@ function bfGoodHTML(){
     add(pc>=50, pc+'%', 'Resales at a gain \u00b7 '+pr.length.toLocaleString(), g.toLocaleString()+' of '+pr.length.toLocaleString()+' resales sold above the same unit\u2019s previous caveat price (price only, before costs and stamp duties).'); }
   if(T.length<2) return '';
   return `<div class="bf-sec"><div class="bf-h">Good to know <span class="bf-cnt">PropertyAtlas, from URA caveats, LTA stations and MOE schools \u00b7 hover for details</span></div><div class="bf-gk">${T.join('')}</div></div>`;
+}
+/* v9.9.98k (S462): Realsmart-gap sections, from data already on the page */
+function bfMoney(v){ v=Number(v)||0; const a=Math.abs(v), s=v<0?'\u2212':''; return s+(a>=1e9?'S$'+(a/1e9).toFixed(2)+'B':a>=1e6?'S$'+(a/1e6).toFixed(1)+'M':'S$'+Math.round(a/1e3).toLocaleString()+'K'); }
+function bfPairStats(){
+  const rows=BLD_TXNS||[], out=[];
+  rows.forEach(c=>{ const q=BLD_PAIRS&&BLD_PAIRS[c.id]; if(!q||!(Number(q.buy_price)>0)||!(Number(c.pr)>0)||!q.buy_date||!c.sdRaw) return;
+    const yrs=(new Date(c.sdRaw)-new Date(q.buy_date))/3.15576e10; if(!(yrs>0)) return;
+    const g=Number(c.pr)-Number(q.buy_price); out.push({c,g,yrs,ann:yrs>=0.5?(Math.pow(Number(c.pr)/Number(q.buy_price),1/yrs)-1)*100:null}); });
+  return out; }
+function bfNearbyHTML(){
+  const p=CUR_PIN; if(!p||!p.res) return ''; const pts=bfPts(); if(!pts.length) return '';
+  const c=bfCentre(pts), mrt=bfMrtNear(c,3,2000);
+  const sch=(typeof PA_SCHOOLS!=='undefined'?PA_SCHOOLS:[]).filter(x=>/P/.test(x[1])).map(x=>({n:x[0],m:bfDistM(c.lat,c.lng,x[3],x[2])})).filter(x=>x.m<=2000).sort((a,b)=>a.m-b.m).slice(0,6);
+  if(!mrt.length&&!sch.length) return '';
+  const L=(a,f,e)=>a.length?a.map(f).join(''):`<div class="bf-nb"><span>${e}</span></div>`;
+  return `<div class="bf-sec"><div class="bf-h">Nearby <span class="bf-cnt">straight-line distance from the project centre \u00b7 LTA stations \u00b7 MOE schools</span></div><div class="bf-two">`+
+    `<div class="bf-box"><h4>MRT / LRT stations within 2 km</h4>${L(mrt,x=>`<div class="bf-nb"><b>${esc(x.name)} <small style="font-weight:400;color:var(--mut)">${esc(x.lines)}</small></b><span>${bfFmtM(x.m)}</span></div>`,'None within 2 km')}</div>`+
+    `<div class="bf-box"><h4>Primary schools within 2 km</h4>${L(sch,x=>`<div class="bf-nb"><b>${esc(x.n)}${x.m<=1000?'<em>within 1 km</em>':''}</b><span>${bfFmtM(x.m)}</span></div>`,'None within 2 km')}</div>`+
+    `</div><p class="rb-note" style="margin-top:8px">P1 registration measures 1 km and 2 km from each home address, not the project centre, so check the school\u2019s own list for your block.</p></div>`;
+}
+function bfStatsHTML(){
+  const rows=(BLD_TXNS||[]).filter(c=>Number(c.pr)>0); if(rows.length<3) return '';
+  const p=CUR_PIN||{}, K=[], k=(v,l,cl)=>K.push(`<div><b${cl?` class="${cl}"`:''}>${v}</b><small>${l}</small></div>`);
+  const sd=rows.map(c=>String(c.sdRaw||'')).filter(Boolean).sort();
+  k(bfMoney(rows.reduce((a,c)=>a+Number(c.pr),0)),'Total transacted');
+  k(rows.length.toLocaleString(),'Caveats');
+  if(sd.length){ k(fmtSD(sd[0]),'First caveat'); k(fmtSD(sd[sd.length-1]),'Latest caveat'); }
+  if(p.res){ const ns=rows.filter(c=>/new sale/i.test(c.tos||'')).map(c=>String(c.sdRaw||'')).filter(Boolean).sort();
+    const pu=(typeof dcPu==='function')?dcPu():null, ds=(typeof dsOk==='function'&&dsOk())?BF_DS.rows[0]:null;
+    const tu=pu&&Number(pu.ut)>0?Number(pu.ut):(ds&&Number(ds.total_units)>0?Number(ds.total_units):(typeof dcTotal==='function'&&BF_UMIX_SRC==='bro'?dcTotal():null));
+    if(tu&&ns.length&&ns[0]===sd[0]){ const lim=new Date(ns[0]); lim.setDate(lim.getDate()+30); const e=lim.toISOString().slice(0,10);
+      const n1=ns.filter(d=>d<=e).length; k(Math.min(100,Math.round(n1/tu*100))+'%','Sold in the first month'); } }
+  const ps=bfPairStats();
+  if(ps.length){ const g=ps.filter(x=>x.g>0).length, l=ps.filter(x=>x.g<0).length, net=ps.reduce((a,x)=>a+x.g,0), an=ps.filter(x=>x.ann!=null);
+    k(ps.length.toLocaleString(),'Resales tracked');
+    k(Math.round(g/ps.length*100)+'%','At a gain',g/ps.length>=0.5?'up':'dn');
+    k(g.toLocaleString()+' / '+l.toLocaleString(),'Gains / losses');
+    k((ps.reduce((a,x)=>a+x.yrs,0)/ps.length).toFixed(1)+' yrs','Average holding');
+    k(bfMoney(net),'Net gain, all resales',net>=0?'up':'dn');
+    if(an.length) k(Math.round(an.filter(x=>x.ann>=6).length/an.length*100)+'%','Made 6%+ a year'); }
+  else k('\u2014','No resales yet');
+  /* holding period of current owners: time since each unit's latest caveat */
+  const last={}; (BLD_TXNS||[]).forEach(c=>{ if(c.nu>1||!c.sdRaw) return; const u=dcNz(c.addr); if(!u||!/#/.test(u)) return; if(!last[u]||String(c.sdRaw)>last[u]) last[u]=String(c.sdRaw); });
+  const now=Date.now(), yrs=Object.values(last).map(d=>(now-new Date(d))/3.15576e10);
+  let hold='';
+  if(yrs.length>=3){ const B=[['Under 1 yr',0,1],['1\u20134 yrs',1,4],['4\u20138 yrs',4,8],['8\u201315 yrs',8,15],['15+ yrs',15,1e9]].map(b=>({l:b[0],n:yrs.filter(y=>y>=b[1]&&y<b[2]).length,ssd:b[2]<=4}));
+    const mx=Math.max(...B.map(b=>b.n))||1;
+    hold=`<div class="bf-box"><h4>Holding period of current owners <span style="font-weight:400;color:var(--mut)">\u00b7 ${yrs.length.toLocaleString()} units</span></h4>`+
+      B.map(b=>`<div class="bf-hb"><span>${b.l}</span><i class="${b.ssd?'ssd':''}" style="width:${Math.max(b.n?2:0,b.n/mx*100)}%"></i><span>${b.n.toLocaleString()} \u00b7 ${Math.round(b.n/yrs.length*100)}%</span></div>`).join('')+
+      `<p class="rb-note" style="margin:8px 0 0">Time since each unit\u2019s latest caveat, a proxy for how long the current owner has held it. Amber = bought within 4 years, so seller\u2019s stamp duty may apply on a sale (owners who bought before 4 Jul 2025 have a 3-year window). Units with no caveat are not counted.</p></div>`; }
+  return `<div class="bf-sec"><div class="bf-h">Transaction stats <span class="bf-cnt">URA caveats \u00b7 resales paired with the same unit\u2019s previous caveat \u00b7 price only, before costs and stamp duties</span></div>`+
+    `<div class="bf-kpi">${K.join('')}</div>${hold?`<div style="margin-top:14px">${hold}</div>`:''}</div>`;
+}
+function bfMixBlockHTML(){
+  const out=[];
+  if(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===umixProject()){
+    const us=BF_UMIX.filter(u=>!u.cx), by={}; us.forEach(u=>{ const k=u.bt||'Other'; (by[k]=by[k]||[]).push(u); });
+    const rk=t=>{ const m=String(t).match(/(\d+)/); return /pent/i.test(t)?90:m?+m[1]:80; }, ks=Object.keys(by).sort((a,b)=>rk(a)-rk(b)||a.length-b.length||a.localeCompare(b));
+    if(us.length) out.push(`<div class="bf-box"><h4>Unit distribution <span style="font-weight:400;color:var(--mut)">\u00b7 developer\u2019s brochure</span></h4><table class="bf-tb"><thead><tr><th>Type</th><th class="n">Units</th><th class="n">Share</th><th class="n">Size (sq ft)</th></tr></thead><tbody>`+
+      ks.map(k=>{ const a=by[k].map(u=>Number(u.sqft)).filter(v=>v>0), lo=Math.min(...a), hi=Math.max(...a);
+        return `<tr><td>${esc(k)}</td><td class="n">${by[k].length.toLocaleString()}</td><td class="n">${(by[k].length/us.length*100).toFixed(1)}%</td><td class="n">${a.length?(lo===hi?lo.toLocaleString():lo.toLocaleString()+' \u2013 '+hi.toLocaleString()):'\u2014'}</td></tr>`; }).join('')+
+      `</tbody></table></div>`); }
+  const p=CUR_PIN||{};
+  if(p.res&&fSeg!=='landed'){
+    const ps=bfPairStats(), pm={}; ps.forEach(x=>{ pm[x.c.id]=x; });
+    const blk={}; (BLD_TXNS||[]).forEach(c=>{ const b=(String(c.addr||'').match(/^(\d+[A-Z]?)\s/)||[])[1]; if(!b) return;
+      const o=blk[b]=blk[b]||{b,pc:{},n:0,ps:[]}; o.n++; if(c.pc) o.pc[c.pc]=(o.pc[c.pc]||0)+1; if(pm[c.id]) o.ps.push(pm[c.id]); });
+    const bs=Object.values(blk).sort((x,y)=>parseInt(x.b,10)-parseInt(y.b,10)||x.b.localeCompare(y.b));
+    if(bs.length>=2&&bs.length<=40) out.push(`<div class="bf-box"><h4>Gain by block</h4><table class="bf-tb"><thead><tr><th>Block</th><th>Postal code</th><th class="n">Caveats</th><th class="n">Resales</th><th class="n">At a gain</th><th class="n">Avg a year</th></tr></thead><tbody>`+
+      bs.map(o=>{ const pc=Object.keys(o.pc).sort((a,b)=>o.pc[b]-o.pc[a])[0]||'', g=o.ps.filter(x=>x.g>0).length, an=o.ps.filter(x=>x.ann!=null), av=an.length?an.reduce((a,x)=>a+x.ann,0)/an.length:null;
+        return `<tr><td>${esc(o.b)}</td><td>${esc(pc?String(pc).padStart(6,'0'):'\u2014')}</td><td class="n">${o.n.toLocaleString()}</td><td class="n">${o.ps.length||'\u2014'}</td><td class="n">${o.ps.length?Math.round(g/o.ps.length*100)+'%':'\u2014'}</td><td class="n">${av!=null?(av>=0?'+':'')+av.toFixed(1)+'%':'\u2014'}</td></tr>`; }).join('')+
+      `</tbody></table><p class="rb-note" style="margin:8px 0 0">Resales paired with the same unit\u2019s previous caveat; average a year counts resales held at least 6 months. \u2014 = no resale yet.</p></div>`); }
+  if(!out.length) return '';
+  return `<div class="bf-sec"><div class="bf-h">Units and blocks <span class="bf-cnt">brochure unit mix \u00b7 URA caveats</span></div><div class="${out.length>1?'bf-two':''}">${out.join('')}</div></div>`;
 }
 function bfOverviewHTML(){
   const p=CUR_PIN||{}, rows=BLD_TXNS||[], out=[];
@@ -4225,10 +4314,13 @@ function renderBuildingFull(){
     ${bfGoodHTML()}
     ${bfOverviewHTML()}
     ${bfLocationHTML()}
+    ${bfNearbyHTML()}
+    ${bfStatsHTML()}
     <div class="bf-sec">
       <div class="bf-h">Transaction Volume <span class="bf-periods"><button class="bf-chip${BF_VGRAN!=='y'?' on':''}" onclick="bfSetGran('m')">Monthly</button><button class="bf-chip${BF_VGRAN==='y'?' on':''}" onclick="bfSetGran('y')">Annual</button><span style="width:10px;display:inline-block"></span>${pchips}</span></div>
       ${volumeChartSVG(all)}
     </div>
+    ${bfMixBlockHTML()}
     ${rentSectionHTML()}
     ${commercialRentSectionHTML()}
     ${resRentSectionHTML()}
