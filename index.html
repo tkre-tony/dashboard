@@ -345,6 +345,18 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .stat span{font-size:8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 /* MAP */
 .mapcol{flex:1;position:relative}
+.pa-rv{position:absolute;left:12px;right:12px;bottom:26px;z-index:540;display:flex;align-items:center;gap:6px;pointer-events:none}   /* v9.9.98i (S462) recently viewed */
+.pa-rv>*{pointer-events:auto}
+.pa-rv-row{display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:2px;min-width:0}
+.pa-rv-row::-webkit-scrollbar{display:none}
+.pa-rv-c{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:#1A4F9C;color:#fff;font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase;padding:9px 14px 9px 10px;cursor:pointer;box-shadow:0 3px 10px rgba(16,32,64,.28);white-space:nowrap}
+.pa-rv-c:hover{background:#163f7d}
+.pa-rv-c svg{flex:none;opacity:.9}
+.pa-rv-c small{font-weight:600;opacity:.75;text-transform:none;letter-spacing:0}
+.pa-rv-ar,.pa-rv-x{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--bdr);background:#fff;color:#1A4F9C;font:700 16px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.pa-rv-x{color:#5b6575;font-size:15px}
+.mapcol.has-rv .mp-panel{bottom:80px}
+@media (max-width:760px){.pa-rv{bottom:30px;left:8px;right:8px}.pa-rv-ar{display:none}.pa-rv-c{padding:8px 12px 8px 9px;font-size:11px}}
 #map{width:100%;height:100%;background:#eef0ea}
 .divider{width:18px;background:var(--srf);border-left:1px solid var(--bdr);border-right:1px solid var(--bdr);cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;user-select:none;z-index:2;gap:6px}
 .divider:hover{background:rgba(0,0,0,.04)}
@@ -2765,7 +2777,44 @@ function renderBuildingPanel(p){
     </div>
     ${enqBlock('pin')}`;
   if(p.res){ renderBldTxns(); loadResProjectPairs(_bldSeq); } else loadBuildingTxns(p.n);
+  try{ rvAdd(p); }catch(e){}   // v9.9.98i
 }
+/* v9.9.98i (S462): recently viewed projects (this browser only) */
+const PA_RV_KEY='pa_recent_v1';
+const PA_RV_IC='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>';
+function rvGet(){ try{ const a=JSON.parse(localStorage.getItem(PA_RV_KEY)||'[]'); return Array.isArray(a)?a.filter(x=>x&&x.n&&x.s):[]; }catch(e){ return []; } }
+function rvSet(a){ try{ localStorage.setItem(PA_RV_KEY,JSON.stringify(a.slice(0,12))); }catch(e){} }
+function rvAdd(p){ if(!p||!p.n||(p.res&&!isRes(fSeg))) return;
+  const sg=(p.res&&isRes(fSeg))?fSeg:'ci', di=p.di!=null?(parseInt(String(p.di).replace(/\D/g,''),10)||null):null;
+  const a=rvGet().filter(x=>!(x.s===sg&&x.n===p.n)); a.unshift({n:p.n,s:sg,d:di}); rvSet(a); rvRender(); }
+function rvClear(){ rvSet([]); rvRender(); }
+function rvScroll(d){ const r=document.querySelector('#paRv .pa-rv-row'); if(r) r.scrollBy({left:d*r.clientWidth*0.7,behavior:'smooth'}); }
+function rvRender(){
+  let el=document.getElementById('paRv'); const a=rvGet();
+  if(!el){ const mc=document.querySelector('.mapcol'); if(!mc) return; el=document.createElement('div'); el.id='paRv'; el.className='pa-rv'; el.setAttribute('aria-label','Recently viewed'); mc.appendChild(el); }
+  el.parentNode.classList.toggle('has-rv',!!a.length);
+  if(!a.length){ el.innerHTML=''; el.style.display='none'; return; }
+  el.style.display='';
+  el.innerHTML=`<button type="button" class="pa-rv-ar" aria-label="Scroll left" onclick="rvScroll(-1)">\u2039</button><div class="pa-rv-row">`+
+    a.map((x,i)=>`<button type="button" class="pa-rv-c" title="Recently viewed \u00b7 open ${esc(x.n)} (${esc(AC_SEG_LABEL[x.s]||'')})" onclick="rvOpen(${i})">${PA_RV_IC}${esc(maskAddress(x.n))}</button>`).join('')+
+    `</div><button type="button" class="pa-rv-ar" aria-label="Scroll right" onclick="rvScroll(1)">\u203a</button><button type="button" class="pa-rv-x" title="Clear recently viewed" aria-label="Clear recently viewed" onclick="rvClear()">\u00d7</button>`;
+}
+function rvOpen(i){ const x=rvGet()[i]; if(!x) return;
+  if(lens!=='caveats') setLens('caveats');
+  PA_DIVE_UNTIL=Date.now()+15000;
+  if(x.s==='ci'){ acGoSeg('ci'); let n=0;
+    (function go(){ const pin=PINS.find(q=>q.n===x.n&&!q.res); if(!pin){ if(++n<30) setTimeout(go,200); return; }
+      if(splitMode!=='map'){ _preDetailSplit=splitMode; setSplit('map'); }
+      renderBuildingPanel(pin); document.getElementById('detail').classList.add('show');
+      if(map&&pin.lat!=null){ if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[pin.lng,pin.lat]},properties:{}}]});
+        map.flyTo({center:[pin.lng,pin.lat],zoom:Math.max(map.getZoom(),15.5),speed:1.4}); }
+      openBuildingFull(); })();
+    return; }
+  if(!isRes(x.s)||typeof openResProject!=='function') return;
+  acGoSeg(x.s);
+  openResProject(x.n,x.d).then(function(){ if(CUR_PIN&&CUR_PIN.res&&CUR_PIN.n===x.n) openBuildingFull(); });
+}
+setTimeout(rvRender,0);
 function setDetailTab(t){
   if(t!=='caveats'&&t!=='proj')return;
   detailTab=t;
