@@ -423,6 +423,13 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-body{padding:16px 20px 44px;max-width:1100px}
 .bf-sec{margin-bottom:24px}
 /* v9.9.79 (S454): location section on the full project / building page */
+.bf-gk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}   /* v9.9.98j (S462) Good to know */
+.gk{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 10px 11px;text-align:center;cursor:default}
+.gk b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:19px;line-height:1.2;color:var(--txt)}
+.gk small{display:block;margin-top:4px;font-size:12px;color:var(--mut);line-height:1.3}
+.gk-i{flex:none;width:20px;height:20px;border-radius:50%;background:#C9CED6;color:#fff;font-size:12px;line-height:20px;text-align:center;font-weight:800}
+.gk.ok .gk-i{background:#1E8E3E}.gk.ok b{color:#14532D}
+.gk.no b{color:#5b6575}
 .bf-ov{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:4px 16px}   /* v9.9.79b */
 .bf-ov>div{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--bdr);font-size:13px}
 .bf-ov>div:nth-last-child(-n+2){border-bottom:none}
@@ -4089,6 +4096,37 @@ function bfAboutHTML(){
   return `<div class="bf-sec bf-about"><div class="bf-h">About this project <span class="bf-cnt">PropertyAtlas summary \u00b7 facts from the ${esc(x.src)}</span></div>`+
     `<p class="bf-about-p">${esc(x.d)}</p>${sp}</div>`;
 }
+/* v9.9.98j (S462): "Good to know" tiles, computed from PropertyAtlas data on the page */
+function bfGoodHTML(){
+  const p=CUR_PIN; if(!p) return '';
+  const rows=BLD_TXNS||[], pts=bfPts(), T=[], res=!!p.res;
+  const add=(ok,big,lbl,tip)=>T.push(`<div class="gk${ok===true?' ok':ok===false?' no':''}" title="${esc(tip||'')}"><b><span class="gk-i" aria-hidden="true">${ok===true?'\u2713':ok===false?'\u2715':'\u2022'}</span>${big}</b><small>${lbl}</small></div>`);
+  if(pts.length){ const c=bfCentre(pts), m=bfMrtNear(c,1,5000)[0];
+    if(m) add(m.m<=1000, m.m<=500?'&lt; 500 m':m.m<=1000?'&lt; 1 km':bfFmtM(m.m), esc(m.name)+' MRT',
+      'Straight-line distance from the project centre to '+m.name+' MRT ('+m.lines+'): '+bfFmtM(m.m)+'. Walking distance is longer.');
+    else add(false,'&gt; 5 km','No MRT nearby','No MRT or LRT station within 5 km (straight line).');
+    if(res&&typeof PA_SCHOOLS!=='undefined'){
+      const ps=PA_SCHOOLS.filter(x=>/P/.test(x[1])&&bfDistM(c.lat,c.lng,x[3],x[2])<=1000);
+      add(ps.length>0, ps.length?String(ps.length):'None', 'Primary school'+(ps.length===1?'':'s')+' within 1 km',
+        ps.length?'Within 1 km of the project centre (straight line): '+ps.map(x=>x[0]).join(', ')+'. P1 registration measures from each home address, so check the school\u2019s own list.':'No MOE primary school within 1 km of the project centre (straight line).'); } }
+  if(res){ const ds=(typeof dsOk==='function'&&dsOk())?BF_DS.rows[0]:null, pu=(typeof dcPu==='function')?dcPu():null;
+    const tu=pu&&Number(pu.ut)>0?Number(pu.ut):(ds&&Number(ds.total_units)>0?Number(ds.total_units):(typeof dcTotal==='function'&&BF_UMIX_SRC==='bro'?dcTotal():null));
+    if(tu) add(null, tu>=1000?'Mega':tu>=500?'Large':tu>=100?'Mid-sized':'Boutique', tu.toLocaleString()+' units',
+      'Total units: 1,000+ mega, 500\u2013999 large, 100\u2013499 mid-sized, under 100 boutique.');
+    const cd=pu&&pu.cd?String(pu.cd):'', ym=cd.match(/(19|20)\d{2}/), now=new Date();
+    if(ym){ const yr=+ym[0], dt=/^\d{4}-\d{2}-\d{2}/.test(cd)?new Date(cd.slice(0,10)):new Date(yr,11,31);
+      if(dt>now) add(true,'New','Completes '+yr,'Expected completion '+(/^\d{4}-\d{2}-\d{2}/.test(cd)?fmtSD(cd.slice(0,10)):cd)+' (URA REALIS project directory).');
+      else { const age=Math.floor((now-dt)/(365.25*864e5)); add(age<10, age<1?'&lt; 1 yr':age<5?'&lt; 5 yrs':age<10?'&lt; 10 yrs':age+' yrs', 'Since completion ('+yr+')', 'Completed '+(/^\d{4}-\d{2}-\d{2}/.test(cd)?fmtSD(cd.slice(0,10)):cd)+' (URA REALIS project directory).'); } }
+    else { const tm=String(p.tn||'').match(/from\s+\d{1,2}\/\d{1,2}\/(\d{4})/i); if(tm) add(null,tm[1],'Lease start','The lease began in '+tm[1]+'; completion date not in the URA directory.'); } }
+  const cut=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
+  const n12=rows.filter(c=>String(c.sdRaw||'')>=cut).length;
+  if(rows.length) add(null, n12.toLocaleString(), 'Caveat'+(n12===1?'':'s')+' in the past year', 'URA caveats lodged in the last 12 months ('+fmtSD(cut)+' to date).');
+  const pr=rows.filter(c=>BLD_PAIRS&&BLD_PAIRS[c.id]&&Number(BLD_PAIRS[c.id].buy_price)>0&&Number(c.pr)>0);
+  if(pr.length>=5){ const g=pr.filter(c=>Number(c.pr)>Number(BLD_PAIRS[c.id].buy_price)).length, pc=Math.round(g/pr.length*100);
+    add(pc>=50, pc+'%', 'Resales at a gain \u00b7 '+pr.length.toLocaleString(), g.toLocaleString()+' of '+pr.length.toLocaleString()+' resales sold above the same unit\u2019s previous caveat price (price only, before costs and stamp duties).'); }
+  if(T.length<2) return '';
+  return `<div class="bf-sec"><div class="bf-h">Good to know <span class="bf-cnt">PropertyAtlas, from URA caveats, LTA stations and MOE schools \u00b7 hover for details</span></div><div class="bf-gk">${T.join('')}</div></div>`;
+}
 function bfOverviewHTML(){
   const p=CUR_PIN||{}, rows=BLD_TXNS||[], out=[];
   const add=(k,v)=>{ if(v!=null&&v!=='') out.push(`<div><span class="k">${k}</span><span class="v">${v}</span></div>`); };
@@ -4184,6 +4222,7 @@ function renderBuildingFull(){
   el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':(BF_LIST==='site'&&galTab('site')?' list-site':(BF_LIST==='dchart'&&galTab('dchart')?' list-dchart':''))))}">
     ${bfAboutHTML()}
     ${bfGalleryHTML()}
+    ${bfGoodHTML()}
     ${bfOverviewHTML()}
     ${bfLocationHTML()}
     <div class="bf-sec">
