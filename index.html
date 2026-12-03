@@ -561,6 +561,9 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .dc-u{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;font-weight:700;display:flex;justify-content:space-between;gap:6px}
 .dc-u span{font-weight:400;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .dc-u .dc-un{font-weight:700;white-space:nowrap;flex:none}
+/* v9.9.98b (S461): long type codes (AS2(h), C4(p)...) shrink instead of being cut off */
+.dc-u{gap:4px}
+.dc-u span.dc-tcl{font-size:9.5px;letter-spacing:-.04em;flex:none;overflow:visible;text-overflow:clip}
 .dc-sup{font-size:9px;font-weight:700;color:#9a6a12;margin-left:2px;vertical-align:super;line-height:0}
 .dc-fn{color:var(--txt)}
 .dc-p{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:700}
@@ -3695,7 +3698,7 @@ function dcSectionHTML(){
         body=L('dc-p',dcShort(c.pr))+L('dc-s','S$'+Math.round(Number(c.psf)).toLocaleString()+' psf')+L('dc-d',fmtSD(c.sdRaw))+L(gc,gl)+L('dc-sn',sl);
       } else body=L('dc-p dc-none','\u2014')+L('dc-none','No caveat')+L('dc-d','')+L('dc-g','')+L('dc-sn','');
       const lbl=`${u.unit}, ${u.bt}, type ${u.tc}${c?', last sold '+fmtSD(c.sdRaw)+' at S$'+Number(c.pr).toLocaleString():''}`;
-      return `<div class="dc-c"><button class="dc-cell${dark?' dark':''}${BF_DU===u.fa?' on':''}" style="background:${bg}" aria-label="${esc(lbl)}" onclick="dcPick('${esc(u.fa)}')"><div class="dc-u"><b class="dc-un">${esc(u.unit)}${(DC_MIX[st]&&Number(u.sqft)>0&&Number(u.sqft)!==DC_MIX[st].mode)?dcSup(DC_MIX[st].n):''}</b><span>${u.cx?'CTN':esc(dcTcS(u.tc))}</span></div>${body}</button></div>`; }).join('')).join('');
+      return `<div class="dc-c"><button class="dc-cell${dark?' dark':''}${BF_DU===u.fa?' on':''}" style="background:${bg}" aria-label="${esc(lbl)}" onclick="dcPick('${esc(u.fa)}')"><div class="dc-u"><b class="dc-un">${esc(u.unit)}${(DC_MIX[st]&&Number(u.sqft)>0&&Number(u.sqft)!==DC_MIX[st].mode)?dcSup(DC_MIX[st].n):''}</b><span${(!u.cx&&dcTcS(u.tc).length>4)?' class="dc-tcl"':''}>${u.cx?'CTN':esc(dcTcS(u.tc))}</span></div>${body}</button></div>`; }).join('')).join('');
   // detail -> pop-up (v9.9.74g)
   let det=''; DC_MHTML='';
   if(BF_DU){ const u=BF_UMIX.find(x=>x.fa===BF_DU);
