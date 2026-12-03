@@ -419,6 +419,21 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-specs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;margin:10px 0 0;padding:12px 18px;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;font-size:13px;line-height:1.45;color:var(--txt)}.bf-specs b{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a7a5c;font-weight:600}   /* v9.9.86 */
 .bf-about-p{margin:0;background:var(--srf);border:1px solid var(--bdr);border-left:3px solid #b08d57;border-radius:10px;padding:14px 18px;font-size:14.5px;line-height:1.62;color:var(--txt);max-width:none}   /* v9.9.82 */
 @media (max-width:760px){.bf-ov{grid-template-columns:1fr}.bf-ov>div:nth-last-child(2){border-bottom:1px solid var(--bdr)}}
+.bf-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}   /* v9.9.98c (S461) gallery */
+.bf-gal button{all:unset;cursor:zoom-in;display:flex;flex-direction:column;justify-content:flex-start;border:1px solid var(--bdr);border-radius:10px;overflow:hidden;background:#fff;position:relative}
+.bf-gal button:focus-visible{outline:2px solid #b08d57;outline-offset:2px}
+.bf-gal img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;transition:transform .25s}
+.bf-gal button.pl img{object-fit:contain;padding:6px;box-sizing:border-box}
+.bf-gal button:hover img{transform:scale(1.03)}
+.bf-gal .cap{display:block;flex:1;padding:7px 10px 8px;font-size:12px;line-height:1.35;color:var(--txt);background:var(--srf);border-top:1px solid var(--bdr)}
+.bf-gal .cap small{display:block;color:var(--mut);font-size:10.5px;margin-top:2px;letter-spacing:.02em}
+.bf-gal-cr{margin:8px 0 0;font-size:11.5px;color:var(--mut)}
+@media (max-width:560px){.bf-gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bf-gal .cap{font-size:11.5px;padding:6px 8px}}
+.glm{max-width:min(1400px,96vw)}
+.glm img{display:block;max-width:100%;max-height:76vh;margin:0 auto;border-radius:6px}
+.glm-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;color:var(--txt)}
+.glm-nav button{border:1px solid var(--bdr);background:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:13px}
+.glm-nav .c{flex:1;text-align:center}.glm-nav .c small{display:block;color:var(--mut);font-size:11.5px;margin-top:2px}
 .bf-loc{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:stretch}
 .bf-loc-map{height:240px;border:1px solid var(--bdr);border-radius:10px;overflow:hidden;background:#eef0ea}
 .bf-loc-map>div{width:100%;height:100%}
@@ -3863,6 +3878,39 @@ const PA_PROJ_DESC={
            ['Completion','Expected vacant possession 1 Apr 2021 · legal completion 1 Apr 2024']],
     src:'East Vue Pte Ltd sales brochure, 2017'}
 };
+/* v9.9.98c (S461): project gallery from the developer's sales brochure. Public; credited to the developer.
+   Files: assets/proj/<dir>/<f>.jpg (full) and <f>_t.jpg (480px thumbnail). */
+const PA_PROJ_GAL={
+  'SEASIDE RESIDENCES':{dir:'seaside-residences',cr:'East Vue Pte Ltd (Frasers Centrepoint Singapore, Sekisui House and Keong Hong), Seaside Residences sales brochure, 2017',
+    im:[['01_facade','The four towers seen from East Coast Park','ai','72% 50%'],
+        ['02_pools','Pools and Kids Splash between the towers','ai'],
+        ['03_clubhouse','Pool deck','ai'],
+        ['04_sea_view','View out to sea from Level 26','ph'],
+        ['05_land_view','View inland over Siglap from Level 26','ph'],
+        ['06_site_plan','Site plan, with the Level 14 sky terraces','pl'],
+        ['07_unit_chart','Diagrammatic chart: unit types by stack and floor, Towers 10, 12, 16 and 18','pl']]}
+};
+const GAL_K={ai:'Artist\u2019s impression',ph:'Photograph in the brochure',pl:'From the brochure'};
+let GAL_CUR=null, GAL_I=0;
+function galProj(){ const k=(typeof umixProject==='function')?umixProject():null; return (k&&PA_PROJ_GAL[k])?PA_PROJ_GAL[k]:null; }
+function bfGalleryHTML(){
+  const g=galProj(); if(!g||!g.im||!g.im.length) return '';
+  const b='assets/proj/'+g.dir+'/';
+  return `<div class="bf-sec"><div class="bf-h">Gallery <span class="bf-cnt">${g.im.length} images \u00b7 courtesy of the developer</span></div><div class="bf-gal">`+
+    g.im.map((x,i)=>`<button type="button" class="${x[2]==='pl'?'pl':''}" onclick="galOpen(${i})" aria-label="${esc(x[1])}"><img src="${b}${x[0]}_t.jpg" alt="${esc(x[1])}" loading="lazy" decoding="async"${x[3]?` style="object-position:${x[3]}"`:''}/><span class="cap">${esc(x[1])}<small>${GAL_K[x[2]]||''}</small></span></button>`).join('')+
+    `</div><p class="bf-gal-cr">Images: ${esc(g.cr)}. Artist\u2019s impressions are not representations of fact.</p></div>`;
+}
+function galShow(){
+  const g=GAL_CUR; if(!g) return; const n=g.im.length, x=g.im[GAL_I], b='assets/proj/'+g.dir+'/';
+  FLP_OPEN=true; document.documentElement.style.overflow='hidden';
+  fpHost().innerHTML=`<div class="fpm-ov" onclick="if(event.target===this)fpClose()"><div class="fpm glm" role="dialog" aria-modal="true" aria-label="Gallery"><button class="fpm-x" aria-label="Close" onclick="fpClose()">\u00d7</button>`+
+    `<img src="${b}${x[0]}.jpg" alt="${esc(x[1])}"/>`+
+    `<div class="glm-nav"><button onclick="galStep(-1)" aria-label="Previous">\u2039 Prev</button><span class="c">${esc(x[1])} \u00b7 ${GAL_I+1} / ${n}<small>${GAL_K[x[2]]||''} \u00b7 ${esc(g.cr)}</small></span><button onclick="galStep(1)" aria-label="Next">Next \u203a</button></div></div></div>`;
+}
+function galOpen(i){ GAL_CUR=galProj(); if(!GAL_CUR) return; GAL_I=i; galShow(); }
+function galStep(d){ if(!GAL_CUR) return; const n=GAL_CUR.im.length; GAL_I=(GAL_I+d+n)%n; galShow(); }
+document.addEventListener('keydown',function(e){ if(!FLP_OPEN||!GAL_CUR||!document.querySelector('.glm')) return;
+  if(e.key==='ArrowRight'){ e.preventDefault(); galStep(1); } else if(e.key==='ArrowLeft'){ e.preventDefault(); galStep(-1); } }, true);
 function bfAboutHTML(){
   const k=(typeof umixProject==='function')?umixProject():null, x=k?PA_PROJ_DESC[k]:null;
   if(!x) return '';
@@ -3964,6 +4012,7 @@ function renderBuildingFull(){
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
   el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':''))}">
     ${bfAboutHTML()}
+    ${bfGalleryHTML()}
     ${bfOverviewHTML()}
     ${bfLocationHTML()}
     <div class="bf-sec">
