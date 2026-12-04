@@ -6800,10 +6800,37 @@ const REC_LEVEL={district:'District',project:'Project',street:'Street'};
 const REC_MIN={y:2020,m:0};
 let REC=null, REC_ROWS=[];
 function recToday(){ const d=new Date(Date.now()+8*3600e3); return {y:d.getUTCFullYear(),m:d.getUTCMonth()}; }
-function recInit(){
+/* v9.9.98zg (S466): with no ?rec link, Records opens on the month of the latest caveat date across all
+   classes (pa_latest_caveat_date(), indexed max), so it shows Nov until a December caveat is released.
+   Fallback: the latest sale_date in SEED_CAVEATS. The chip row still runs to today's month. */
+let REC_LATEST=null;
+function recSeedLatest(){ try{ let mx=''; (SEED_CAVEATS||[]).forEach(r=>{ if(r.sale_date&&r.sale_date>mx) mx=r.sale_date; }); return mx||null; }catch(e){ return null; } }
+async function recLatestDate(){
+  if(REC_LATEST) return REC_LATEST;
+  try{
+    const ac=(typeof AbortController==='function')?new AbortController():null, tm=ac?setTimeout(()=>ac.abort(),4000):0;
+    const r=await fetch(SUPA_REST+'/rpc/pa_latest_caveat_date',{method:'POST',signal:ac?ac.signal:undefined,
+      headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},body:'{}'});
+    if(tm) clearTimeout(tm);
+    if(r.ok){ const v=await r.json(); if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}/.test(v)) REC_LATEST=v.slice(0,10); }
+  }catch(e){}
+  if(!REC_LATEST) REC_LATEST=recSeedLatest();
+  return REC_LATEST;
+}
+async function recInit(){
+  if(REC&&REC.pending) return;
   if(!REC){ const t=recToday();
     REC={mode:'month',y:t.y,m:t.m,q:Math.floor(t.m/3),winEnd:t.y*12+t.m,cache:{},open:{},err:{}};
-    recFromUrl(); }
+    let hasRec=false; try{ hasRec=!!new URLSearchParams(location.search||'').get('rec'); }catch(e){}
+    recFromUrl();
+    if(!hasRec){
+      REC.pending=true;
+      const el=document.getElementById('recBody'); if(el) el.innerHTML='<div class="rec-wrap"><p class="rec-foot">Loading records…</p></div>';
+      const d=await recLatestDate(); REC.pending=false;
+      if(d){ const y=+d.slice(0,4), mo=+d.slice(5,7)-1, x=y*12+mo;
+        if(x<t.y*12+t.m && x>=REC_MIN.y*12+REC_MIN.m){ REC.y=y; REC.m=mo; REC.q=Math.floor(mo/3); } }
+      recSyncUrl();
+    } }
   recLoad();
 }
 /* v9.9.75 (S454): shareable links. The Records view lives in the query string (the root page sends any
