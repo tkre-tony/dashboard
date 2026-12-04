@@ -588,6 +588,14 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .dc-nocav .m{font-size:11.5px;color:var(--mut)}
 .dc-sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15);vertical-align:-2px;margin-right:5px}
 .dc-wrap{overflow-x:auto;border:1px solid var(--bdr);border-radius:10px;background:var(--srf)}
+/* v9.9.98ze (S466): slider above the chart when the stacks don't fit; sticky corner covers the whole header row */
+.dc-grid>.dc-h.dc-fl{align-self:stretch}
+.dc-xs{display:none;align-items:center;gap:10px;margin:0 0 8px;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.dc-xs.on{display:flex}
+.dc-xs input[type=range]{flex:1;min-width:0;height:18px;margin:0;accent-color:#1a4f9c;cursor:pointer}
+.dc-wrap::-webkit-scrollbar{height:12px}
+.dc-wrap::-webkit-scrollbar-track{background:#efe9dc;border-radius:7px}
+.dc-wrap::-webkit-scrollbar-thumb{background:#b3a47f;border-radius:7px;border:2px solid #efe9dc}
 .dc-grid{display:grid;gap:3px;padding:3px;box-sizing:border-box;width:100%}
 .dc-h{font-size:10.5px;color:var(--mut);font-weight:700;padding:4px 2px;text-align:center;align-self:end;line-height:1.35;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dc-h b{display:block;font-size:12px;color:var(--txt)}
@@ -3789,6 +3797,19 @@ function dcMount(){
   if(DC_MHTML&&!had){ const o=h.querySelector('.dcm-ov'); if(o) o.scrollTop=0; }
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&typeof BF_DU!=='undefined'&&BF_DU) dcClose(); });
+// v9.9.98ze (S466): slider above the Distribution Chart, synced with the chart's own horizontal scroll
+let DC_XS={k:null,x:0};
+function dcXsInit(){
+  const k=(typeof umixProject==='function')?umixProject():null; if(k!==DC_XS.k) DC_XS={k,x:0};
+  document.querySelectorAll('.dc-xs').forEach(xs=>{
+    const w=xs.nextElementSibling, r=xs.querySelector('input'); if(!w||!r||!w.classList.contains('dc-wrap')) return;
+    const mx=Math.max(0,w.scrollWidth-w.clientWidth); r.max=mx; xs.classList.toggle('on', mx>2);
+    r.oninput=()=>{ w.scrollLeft=Number(r.value); DC_XS.x=w.scrollLeft; };
+    w.onscroll=()=>{ r.value=w.scrollLeft; DC_XS.x=w.scrollLeft; };
+    w.scrollLeft=Math.min(DC_XS.x,mx); r.value=w.scrollLeft;
+  });
+}
+window.addEventListener('resize',()=>{ if(document.querySelector('.dc-xs')) dcXsInit(); });
 function dcSectionHTML(){
   if(!dcOk()) return '';
   const mem=isMember(), sales=mem?dcSales():{};
@@ -3853,7 +3874,7 @@ function dcSectionHTML(){
   let det=''; DC_MHTML='';
   if(BF_DU){ const u=BF_UMIX.find(x=>x.fa===BF_DU);
     if(u) det=`<div class="dcm-ov" onclick="if(event.target===this)dcClose()"><div class="dcm" role="dialog" aria-modal="true" aria-label="${esc(u.fa)}">${dcModalHTML(u, mem?(sales[dcNz(u.fa)]||[]):[], mem)}</div></div>`; }
-  DC_MHTML=det; det=''; setTimeout(dcMount,0);
+  DC_MHTML=det; det=''; setTimeout(dcMount,0); setTimeout(dcXsInit,0);
   const usU=us.filter(u=>!u.cx);   // v9.9.87: units only (no canteen)
   const sold=mem?usU.filter(u=>last(u)).length:null;
   const noBlk=mem?usU.length-sold:null, noAll=mem?BF_UMIX.filter(u=>!u.cx&&!(sales[dcNz(u.fa)]||[]).length).length:null;
@@ -3861,7 +3882,7 @@ function dcSectionHTML(){
   const nocav=!mem?'':BF_UMIX_SRC==='cav'?dcNocavCav(firstSd):`<div class="dc-nocav"><span>Units without a caveat lodged since day one:</span><span><b>${noBlk.toLocaleString()}</b> of ${usU.length.toLocaleString()} units in ${esc(BF_DBLK)}</span><span>·</span><span><b>${noAll.toLocaleString()}</b> of ${dcTotal().toLocaleString()} units in the project</span><span class="m">${firstSd?'Caveats from '+fmtSD(firstSd)+' to date. ':''}A buyer does not have to lodge a caveat, so these units are not necessarily unsold.</span></div>`;
   return `<div class="bf-sec bf-dist">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
     `<div class="dc-bar"><span class="dc-grp"><span class="dc-lbl">Block</span>${blkChips}</span>${modeChips}</div>${legend}${nocav}`+
-    `<div class="dc-wrap"><div class="dc-grid" style="grid-template-columns:84px repeat(${stacks.length},minmax(0,1fr));min-width:${84+stacks.length*86}px">${head}${rows}</div></div>${det}`+
+    `<div class="dc-xs"><span>◀ Slide for more stacks ▶</span><input type="range" min="0" max="0" step="1" value="0" aria-label="Slide the chart left or right"></div><div class="dc-wrap"><div class="dc-grid" style="grid-template-columns:84px repeat(${stacks.length},minmax(0,1fr));min-width:${84+stacks.length*86}px">${head}${rows}</div></div>${det}`+
     (dcFns.length?`<div class="rb-note dc-fn"><b>Stacks with more than one unit size</b> (header shows the most common size; marked units differ):<br>${dcFns.join('<br>')}</div>`:'')+
     `<div class="rb-note">${BF_UMIX_SRC==='cav'?sold+' units with at least one caveat in '+esc(BF_DBLK)+' \u00b7 stack and floor averages use caveats from the last 12 months only':usU.length+' units'+(us.length>usU.length?' + '+(us.length-usU.length)+' canteen':'')+' in '+esc(BF_DBLK)+(mem?' \u00b7 '+sold+' with at least one caveat \u00b7 stack and floor averages use caveats from the last 12 months only':'')}. Each cell shows the unit’s latest caveat and the change from the caveat before it; tap a unit for its full history${mem?'':' (sign in free to see unit-level sales)'}. ${BF_UMIX_SRC==='cav'?'This tower is built from URA caveat addresses, not a developer’s brochure: it shows every block and stack with at least one caveat and, for each stack, fills in the floors between its lowest and highest caveat, so a cell marked No caveat may not exist (for example a penthouse floor or a skipped stack). Unit sizes are from the latest caveat; the size under each stack number is the most common caveat size in that stack.':'Unit types and sizes from the developer’s sales brochure; areas are estimates subject to final survey.'} Gains are price changes only, before stamp duties and costs.</div></div>`;
 }
