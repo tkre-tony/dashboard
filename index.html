@@ -1986,7 +1986,7 @@ function renderCaveats(){   // current page render; server paginates; fQ/fTenure
 }
 /* v9.9.98zh (S466): residential release view links to that release's Deal Watch PDF */
 function dwPagerLink(){
-  try{ if(cavMode!=='release'||!isRes(fSeg)||!DW.list) return '';
+  try{ if(!(cavMode==='release'||cavPeriod==='this_week')||!isRes(fSeg)||!DW.list) return '';   // v9.9.98zi: residential uses the Release Week period
     const it=DW.list.find(x=>x.kind==='res'); if(!it) return '';
     return '<a class="dw-plink" href="'+esc(it.pdf)+'" target="_blank" rel="noopener" onclick="dwTrack(\'pa_dw_open\',\''+esc(it.id)+'\',\'caveats\')">Deal Watch PDF \u203a</a>';
   }catch(e){ return ''; }
