@@ -2871,7 +2871,29 @@ function rvGet(){ try{ const a=JSON.parse(localStorage.getItem(PA_RV_KEY)||'[]')
 function rvSet(a){ try{ localStorage.setItem(PA_RV_KEY,JSON.stringify(a.slice(0,12))); }catch(e){} }
 function rvAdd(p){ if(!p||!p.n||(p.res&&!isRes(fSeg))) return;
   const sg=(p.res&&isRes(fSeg))?fSeg:'ci', di=p.di!=null?(parseInt(String(p.di).replace(/\D/g,''),10)||null):null;
-  const a=rvGet().filter(x=>!(x.s===sg&&x.n===p.n)); a.unshift({n:p.n,s:sg,d:di}); rvSet(a); rvRender(); }
+  const a=rvGet().filter(x=>!(x.s===sg&&x.n===p.n)); a.unshift({n:p.n,s:sg,d:di}); rvSet(a); rvRender(); try{ tvLog(p.n,sg); }catch(e){} }
+/* v9.9.98zj (S466) TREND-1: shared project-open log for a future "Trending this week" row */
+(function(){ try{ const q=new URLSearchParams(location.search);
+  if(q.has('notrack')) localStorage.setItem('pa_notrack','1');
+  if(q.has('track')) localStorage.removeItem('pa_notrack'); }catch(e){} })();
+function tvVid(){ try{ let v=localStorage.getItem('pa_vid');
+  if(!v||!/^[a-z0-9]{12,32}$/.test(v)){ v=''; const c='abcdefghijklmnopqrstuvwxyz0123456789', b=new Uint8Array(20);
+    (window.crypto||{}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_,i)=>b[i]=Math.random()*256|0);
+    b.forEach(x=>v+=c[x%36]); localStorage.setItem('pa_vid',v); }
+  return v; }catch(e){ return null; } }
+function tvLog(n,sg){ try{
+  if(!window.PA_TV_FORCE && (!/(^|\.)propertyatlas\.sg$/.test(location.hostname) || navigator.webdriver)) return;
+  if(localStorage.getItem('pa_notrack')==='1' || !n || !sg) return;
+  const day=new Date(Date.now()+8*3600e3).toISOString().slice(0,10), k=sg+'|'+n;
+  let m={}; try{ m=JSON.parse(localStorage.getItem('pa_tv_seen')||'{}')||{}; }catch(e){}
+  if(m.d!==day) m={d:day,k:[]};
+  if(m.k.indexOf(k)>=0) return;
+  const vid=tvVid(); if(!vid) return;
+  m.k.push(k); if(m.k.length>300) m.k=m.k.slice(-300); localStorage.setItem('pa_tv_seen',JSON.stringify(m));
+  fetch(SUPA_REST+'/rpc/pa_log_project_view',{method:'POST',keepalive:true,
+    headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+    body:JSON.stringify({p_seg:sg,p_project:String(n).slice(0,160),p_vid:vid})}).catch(()=>{});
+}catch(e){} }
 function rvClear(){ rvSet([]); rvRender(); }
 function rvScroll(d){ const r=document.querySelector('#paRv .pa-rv-row'); if(r) r.scrollBy({left:d*r.clientWidth*0.7,behavior:'smooth'}); }
 function rvRender(){
