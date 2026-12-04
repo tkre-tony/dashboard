@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v48.638 (4 Dec 2026, S466: newsroom keyword search bar — date strip, results replace landing, ?q= deep link) -->
 <!-- v48.637 (4 Dec 2026, S466: dated Update lines on id:294 Tuan Sing Westgate Tower completed, id:299 CLAS Sydney Central Hotel pointer to id:378, id:279 Wee Hur NTU guarantee, id:363 MUST lenders approved + EGM tile) -->
 <!-- v48.636 (3 Dec 2026, S463: NEWS id:378 CapitaLand Ascott Trust divests Sydney Central Hotel (Haymarket) to Hotel Grand Central for A$210.5M + landing cascade) -->
 <!-- v48.635 (3 Dec 2026, S461: NEWS id:377 The Place Holdings — passing of Executive Director and CEO Mr Fan Xianyong (30 Nov 2026); Executive Chairman Ji Zenghe interim CEO + landing cascade) -->
@@ -3448,6 +3449,36 @@ body.article-takeover .ed-foot{display:none!important}
 <!-- v48.224 (14 Jun 2026, S107): Boot-path performance + chart bug fixes. (1) Lazy/tab-gated fetching: loadReitAssets() deferred from DOMContentLoaded to first tab that needs it (assetdir/forsale/pulse); Market Analysis init (renderAll, loadAndRenderChart, loadDefaultTransactions, matchPendingDeals, initSliderBounds) deferred from boot to first atlasShowTab('overview') visit via new marketAnalysisInit(). Newsroom cold-load no longer fires any Supabase fetches except loadDbTotals (count-only). (2) Resize handler fix: both window resize handlers now route to the correct chart renderer (renderMoMChart/renderQoQChart/renderMonthlyChart/renderBarChart) based on active chart mode; previously always called renderMonthlyChart when cache existed, causing MoM stacked bars to redraw as side-by-side on hover/resize. No-ops when monthly cache is pending (fixes two-bar yearly flash during async fetch). (3) renderMonthlyChart() now respects stackedView toggle, consistent with renderMoMChart and renderBarChart. -->
 <!-- v48.223 (11 Jun 2026, S100): First REIT Indonesia Divestment EGM (id:111). Full L243/L-DEPLOY-2 cascade: hero=111, cards=[110,109,108], feed=[107..101], NR_STATIC_IDS=[110..101]. -->
 <!-- v48.221 (10 Jun 2026, S99): restored id:106 (KORE US REIT) to landing feed; was missing from cascade. -->
+<style>
+/* v48.638 (S466): newsroom keyword search */
+.nr-sbox{position:relative;flex:0 1 360px;min-width:200px;display:flex;align-items:center}
+.nr-sbox svg{position:absolute;left:11px;width:14px;height:14px;stroke:#8a7a5c;fill:none;stroke-width:2;pointer-events:none}
+.nr-sbox input{width:100%;height:28px;border:1px solid rgba(11,43,92,.22);border-radius:14px;background:#fff;padding:0 34px 0 32px;font-size:13px;font-family:inherit;color:#1A1A1A;outline:none;-webkit-appearance:none;appearance:none}
+.nr-sbox input::placeholder{color:#8f8a80}
+.nr-sbox input:focus{border-color:#1A4F9C;box-shadow:0 0 0 3px rgba(26,79,156,.12)}
+.nr-sbox input::-webkit-search-cancel-button{display:none}
+.nr-sbox kbd{position:absolute;right:9px;font:11px/16px ui-monospace,Menlo,Consolas,monospace;color:#8f8a80;border:1px solid rgba(11,43,92,.18);border-radius:4px;padding:0 5px;background:#faf7f0;pointer-events:none}
+.nr-sbox.has-q kbd,.nr-sbox input:focus~kbd{display:none}
+.nr-sbox .nr-sx{position:absolute;right:6px;display:none;width:20px;height:20px;border-radius:10px;color:#6b6457;font-size:15px;line-height:20px;text-align:center}
+.nr-sbox.has-q .nr-sx{display:block}
+.nr-sbox .nr-sx:hover{background:rgba(11,43,92,.08);color:#0B2B5C}
+#newsroom.nr-searching > :not(#nr-sr){display:none !important}
+.nr-sr{padding:28px 0 40px}
+.nr-sr-meta{font-size:12px;color:#6b6457}
+.nr-sr-meta button{color:#1A4F9C;font-weight:600;margin-left:8px;text-decoration:underline;text-underline-offset:2px}
+.nr-sr mark{background:rgba(201,162,100,.32);color:inherit;border-radius:2px;padding:0 1px}
+.nr-sr-snip{font-style:italic;color:#4a4a4a}
+.nr-sr-empty{padding:28px 0;font-size:15px;color:#4a4a4a}
+.nr-sr-more{display:block;margin:22px auto 0;padding:10px 22px;border:1px solid rgba(11,43,92,.25);border-radius:20px;color:#0B2B5C;font-size:13px;font-weight:600}
+.nr-sr-more:hover{border-color:#1A4F9C;color:#1A4F9C}
+@media (max-width:760px){
+  .datestrip-inner{flex-wrap:wrap;height:auto !important;min-height:32px;padding-top:6px;padding-bottom:6px;row-gap:6px}
+  .nr-sbox{flex:1 1 100%}
+  .nr-sbox kbd{display:none}
+  .nr-sr .feed-head{flex-wrap:wrap;row-gap:4px}
+  .nr-sr .feed-title{flex:1 1 100%}
+}
+</style>
 </head>
 <body>
 <script>
@@ -4364,6 +4395,8 @@ body.article-takeover .ed-foot{display:none!important}
 <!-- v48.61 (P2 fix, session 14): data-pub-date switched from hardcoded ISO to "today" for self-correcting dateline. Inline comment at line ~2826 advised this for cases when not redeploying within 24h. L171 intent preserved (strip is always ≥ hero date). --><div class="datestrip" role="presentation" data-pub-date="today">
   <div class="wrap datestrip-inner">
     <div class="datestrip-left" id="datestrip-left">— · — · Singapore</div>
+    <!-- v48.638 (S466): newsroom keyword search -->
+    <div class="nr-sbox" id="nr-sbox" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg><input id="nr-q" type="search" placeholder="Search the newsroom" aria-label="Search newsroom articles" autocomplete="off" spellcheck="false" enterkeyhint="search"><kbd>/</kbd><button type="button" class="nr-sx" id="nr-sx" aria-label="Clear search">&times;</button></div>
   </div>
 </div>
 
@@ -4458,6 +4491,7 @@ body.article-takeover .ed-foot{display:none!important}
      field of the NEWS entry.
      ========================================================= -->
 <main id="newsroom">
+<section class="nr-sr feed" id="nr-sr" aria-label="Search results" hidden></section>
 <!-- v48.195 (1 Jun 2026, S72): Phase 2A RE-APPLIED. 13 landing hrefs repointed ./?article=N&from=landing -> /news/<slug>/ now that the static pages render correctly (CSS + share block + related rail, all 81 gated). data-article-id retained so cascade_gate_v2 stays valid. Slug source: id2slug_final bijection vs live sitemap. -->
 <!-- v48.194 (1 Jun 2026, S72 hotfix): Phase 2A landing hrefs REVERTED to ./?article=N&from=landing (in-app SPA reader) because the /news/ static pages render unstyled (pre-existing S70 template bug, predates 2A). data-article-id retained so cascade_gate_v2 stays valid. Slug backfill (v48.193) kept intact. Re-apply Phase 2A links after the static-page template is fixed. -->
 <!-- v48.192 Phase 2A: landing hero/cards/feed internal links repointed ./?article=N&from=landing -> /news/<slug>/ (root-relative, matches live static pages + sitemap). data-article-id retained per anchor for cascade gate + analytics. Slugs sourced from live sitemap.xml. -->
@@ -35111,6 +35145,73 @@ window.PA_TOUR_CLOSURE = {
   } else {
     setTimeout(start, 900);
   }
+})();
+</script>
+<script>
+/* v48.638 (S466): newsroom keyword search. Reads window.NEWS; nothing fetched. */
+(function(){
+  var inp=document.getElementById('nr-q'), box=document.getElementById('nr-sbox'), sec=document.getElementById('nr-sr'), main=document.getElementById('newsroom');
+  if(!inp||!box||!sec||!main) return;
+  var IDX=null, RES=[], TERMS=[], SHOWN=0, PAGE=30, T=null, GT=null, Q='';
+  function pub(){ return (Array.isArray(window.NEWS)?window.NEWS:[]).filter(function(n){ return n&&n.date&&n.slug; }); }
+  try{ var c=pub().length; if(c) inp.placeholder='Search '+c+' articles'; }catch(e){}
+  function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function norm(t){ t=String(t||'').toLowerCase(); if(t.normalize) t=t.normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
+    return t.replace(/[\u2018\u2019\u201b\u2032]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2010-\u2015]/g,'-').replace(/\u00a0/g,' ').replace(/\s+/g,' '); }
+  function txt(h){ if(!h) return ''; try{ return (new DOMParser().parseFromString(String(h),'text/html').body.textContent||'').replace(/\s+/g,' '); }catch(e){ return String(h).replace(/<[^>]+>/g,' ').replace(/\s+/g,' '); } }
+  function sfOf(n){ try{ if(typeof edDeriveStandfirst==='function') return edDeriveStandfirst(n)||''; }catch(e){} return n.standfirst||n.display_teaser||''; }
+  function build(){ if(IDX) return IDX;
+    IDX=pub().map(function(n){ var head=n.display_headline||n.display_title||n.title||'', sf=sfOf(n), body=txt(n.summary);
+      return {n:n, head:head, sf:sf, body:body, hs:norm(head+' '+sf), all:norm([head,sf,n.title,n.display_title,n.category,n.tag,n.source,n.sourceLabel,body].join(' '))}; })
+      .sort(function(a,b){ return String(b.n.date).localeCompare(String(a.n.date))||((b.n.id||0)-(a.n.id||0)); });
+    return IDX; }
+  function terms(q){ var out=[], m, re=/"([^"]+)"|(\S+)/g; q=norm(q); while((m=re.exec(q))){ var t=(m[1]||m[2]||'').trim(); if(t) out.push(t); } return out; }
+  function rx(t){ return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"['\u2019]").replace(/-/g,'[-\u2010-\u2015]').replace(/ /g,'\\s+'); }
+  function hl(text){ var h=esc(text); if(!TERMS.length) return h;
+    var re=new RegExp('('+TERMS.map(function(t){ return rx(esc(t)); }).join('|')+')','gi'); return h.replace(re,'<mark>$1</mark>'); }
+  function snip(r){ for(var i=0;i<TERMS.length;i++){ var m=new RegExp(rx(TERMS[i]),'i').exec(r.body); if(m){
+      var a=Math.max(0,m.index-90), b=Math.min(r.body.length,m.index+m[0].length+110);
+      while(a>0&&r.body[a-1]!==' ') a--; while(b<r.body.length&&r.body[b]!==' ') b++;
+      return (a>0?'\u2026':'')+r.body.slice(a,b).trim()+(b<r.body.length?'\u2026':''); } } return ''; }
+  function fmt(iso){ var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], p=String(iso||'').split('-'); return p.length===3?(+p[2])+' '+M[+p[1]-1]+' '+p[0]:esc(iso); }
+  function row(r){ var n=r.n, img=n.image?(n.image.charAt(0)==='/'?n.image:'/'+n.image.replace(/^\.\//,'')):'';
+    var inHead=TERMS.every(function(t){ return r.hs.indexOf(t)>-1; }), sn=inHead?'':snip(r);
+    return '<a class="feed-row" href="/news/'+esc(n.slug)+'/">'
+      +'<div class="feed-row-image-col"><div class="feed-row-image">'+(img?'<img src="'+esc(img)+'" alt="" class="feed-row-image-photo" loading="lazy" />'
+        :'<div class="placeholder-flat"><div class="placeholder-brand"><span class="placeholder-brand-word">Property<em>Atlas</em></span><span class="placeholder-brand-divider"></span><span class="placeholder-brand-tag">Newsroom</span></div></div>')+'</div></div>'
+      +'<div class="feed-row-text">'+(n.category?'<p class="feed-row-cat">'+esc(n.category)+'</p>':'')
+      +'<h3 class="feed-row-headline">'+hl(r.head)+'</h3>'
+      +(r.sf?'<p class="feed-row-teaser">'+hl(r.sf)+'</p>':'')
+      +(sn?'<p class="feed-row-teaser nr-sr-snip">'+hl(sn)+'</p>':'')
+      +'<p class="feed-row-meta"><span>'+fmt(n.date)+'</span>'+(n.read_time_min?'<span class="sep">&middot;</span><span>'+esc(n.read_time_min)+' min read</span>':'')+'</p>'
+      +'</div></a>'; }
+  function more(){ var list=document.getElementById('nr-sr-list'); if(!list) return;
+    list.insertAdjacentHTML('beforeend', RES.slice(SHOWN,SHOWN+PAGE).map(row).join('')); SHOWN=Math.min(RES.length,SHOWN+PAGE);
+    var b=document.getElementById('nr-sr-more'); if(b) b.style.display=SHOWN<RES.length?'':'none'; }
+  function setUrl(q){ try{ var u=new URL(location.href); if(q) u.searchParams.set('q',q); else u.searchParams.delete('q'); history.replaceState(history.state,'',u.pathname+u.search+u.hash); }catch(e){} }
+  function run(raw){ Q=String(raw||'').trim(); box.classList.toggle('has-q', !!inp.value); setUrl(Q.length>=2?Q:'');
+    if(Q.length<2){ main.classList.remove('nr-searching'); sec.hidden=true; sec.innerHTML=''; return; }
+    TERMS=terms(Q); var top=[], rest=[];
+    build().forEach(function(r){ if(!TERMS.every(function(t){ return r.all.indexOf(t)>-1; })) return;
+      (TERMS.every(function(t){ return r.hs.indexOf(t)>-1; })?top:rest).push(r); });
+    RES=top.concat(rest); SHOWN=0;
+    var label='\u201c'+esc(Q.replace(/"/g,''))+'\u201d';
+    sec.innerHTML='<div class="wrap"><div class="feed-head"><h2 class="feed-title">Search results</h2><span class="nr-sr-meta">'
+      +(RES.length?RES.length+(RES.length===1?' article matches ':' articles match ')+label:'No match')
+      +'<button type="button" id="nr-sr-clear">Clear search</button></span></div>'
+      +(RES.length?'<div class="feed-list" id="nr-sr-list"></div><button type="button" class="nr-sr-more" id="nr-sr-more">Show more results</button>'
+        :'<p class="nr-sr-empty">No articles match '+label+'. Try a company, REIT, asset or street name, or fewer words.</p>')+'</div>';
+    sec.hidden=false; main.classList.add('nr-searching'); if(RES.length) more();
+    var b=document.getElementById('nr-sr-more'); if(b) b.onclick=more;
+    var c=document.getElementById('nr-sr-clear'); if(c) c.onclick=clear;
+    clearTimeout(GT); GT=setTimeout(function(){ try{ if(window.gtag&&Q.length>=2) gtag('event','search',{search_term:Q}); }catch(e){} },1500); }
+  function clear(){ inp.value=''; run(''); inp.focus(); }
+  inp.addEventListener('input', function(){ clearTimeout(T); var v=inp.value; box.classList.toggle('has-q', !!v); T=setTimeout(function(){ run(v); }, 140); });
+  inp.addEventListener('keydown', function(e){ if(e.key==='Escape'){ e.preventDefault(); clear(); } else if(e.key==='Enter'){ clearTimeout(T); run(inp.value); } });
+  var x=document.getElementById('nr-sx'); if(x) x.addEventListener('click', clear);
+  document.addEventListener('keydown', function(e){ if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey) return; var t=e.target, tn=t&&t.tagName;
+    if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(t&&t.isContentEditable)) return; e.preventDefault(); inp.focus(); });
+  try{ var q0=new URLSearchParams(location.search).get('q'); if(q0){ inp.value=q0; run(q0); } }catch(e){}
 })();
 </script>
 </body>
