@@ -4083,7 +4083,7 @@ function bfLeaseLeft(tn){
 /* v9.9.82b (S457): Park Place smallest unit 474 sq ft (A2Pa) */
 /* v9.9.82 (S457): "About this project" for brochure projects (PropertyAtlas wording; facts from the developer's e-brochure) */
 const PA_PROJ_DESC={
-  'PARK PLACE RESIDENCES AT PLQ':{d:'A 429-unit, 99-year leasehold condominium in three towers above Paya Lebar Quarter, Lendlease\u2019s mixed-use development of offices, a 200-shop mall and public green space beside Paya Lebar MRT interchange. Homes range from one-bedroom units of about 474 sq ft to three-bedroom units of up to 1,367 sq ft, with private enclosed spaces on level 5. Residents share a landscaped deck with a 50m lap pool, clubhouse and concierge, with covered links into the mall and office towers.',
+  'PARK PLACE RESIDENCES AT PLQ':{d:'A 429-unit, 99-year leasehold condominium in three towers above Paya Lebar Quarter, Lendlease\u2019s mixed-use development of offices, a mall of more than 200 shops and public green space beside Paya Lebar MRT interchange. Homes range from one-bedroom units of about 474 sq ft to three-bedroom units of up to 1,367 sq ft, with private enclosed spaces on level 5. Residents share a landscaped deck with a 50m lap pool, clubhouse and concierge, with elevated links into the mall and the office tower.',
     specs:[['Units','429: Blks 2, 6 and 8 (143 each), storeys 5\u201317 above a four-storey car park'],
            ['Sizes','474 sq ft (1-bedroom) to 1,367 sq ft (3-bedroom with private enclosed space, level 5)'],
            ['Tenure','99 years from 29 June 2015'],
@@ -4267,7 +4267,7 @@ const PA_PROJ_GAL={
      The schematic has uneven columns, merged cells and garden voids, so its tap zones are the PDF's own cell rectangles (cells). */
   'NEWPORT RESIDENCES':{dir:'newport-residences',cr:'Hong Leong Properties Pte Limited (City Developments), Newport Residences sales brochure, November 2025',
     /* v9.9.98zt (S468): Facilities = Roof Garden (p9), L34 Club Vista (p11), sky gardens + L1 site plan (p12); page text painted out */
-    fac:{img:'facilities',W:2562,H:2306,note:'Each level is numbered from 1, as in the brochure. Left: Roof Garden (top), L34 Club Vista (below). Right: L1 site plan (top), sky gardens L41, L37, L29, L25 (below, top to bottom)',
+    fac:{img:'facilities_n',W:2562,H:2306,note:'Each level is numbered from 1, as in the brochure. Left: Roof Garden (top), L34 Club Vista (below). Right: L1 site plan (top), sky gardens L41, L37, L29, L25 (below, top to bottom). All the plans are drawn with north up',
       grp:[['Roof Garden (Newport Sky)','#B07A1E',[[101,'Residential Services Reception','1'],[102,'Sky Club','2'],[103,'Sky Lounge','3'],[104,'Sky Pavilion','4'],[105,'Kids’ Pool','5'],[106,'Outdoor Shower','6'],[107,'Pool Deck','7'],[108,'Sky Spa Pool','8'],[109,'Sky Pool','9'],[110,'Water Feature','10'],[111,'Indoor Jet Pool','11'],[112,'Steam Room','12'],[113,'Sky Gourmet with BBQ Grill','13']]],['L34 · Club Vista','#3F7A92',[[201,'Vista Gym','1'],[202,'Vista Lounge','2'],[203,'Vista Gourmet','3'],[204,'Social Garden','4'],[205,'Vista Co-Work Lounge','5'],[206,'Club Lounge','6'],[207,'Botanical Lounge','7']]],['Sky gardens (L41, L37, L29, L25)','#4E7D4E',[[301,'L41 Horizon Garden: Horizon Co-Work Lounge','1'],[401,'L37 Fitness Garden: Fitness Station','1'],[501,'L29 Wellness Garden: Yoga Deck','1'],[502,'L29 Wellness Garden: Viewing Deck','2'],[601,'L25 Play Garden: Kids’ Playground','1']]],['L1 site plan','#C98E0A',[[1,'Short-term Bicycle Parking'],[2,'Privately Owned Public Space (POPS)'],[3,'Arrival Water Feature'],[4,'Main Development Arrival'],[5,'Residential Lobby'],[6,'Basement Car Park Entry / Exit'],[7,'Taxi Stand']]],['L1 site plan · services','#3E9A9A',[[701,'Residential Guard House (B2)','A'],[702,'Common Bicycle Repair Station (B1)','B'],[703,'Residential Bicycle Parking (B1)','C'],[704,'Common Loading / Unloading Bay 2 (B1)','D'],[705,'Main Development Substation (L1)','E'],[706,'Common Loading / Unloading Bay 1 (L1)','F'],[707,'Common Bin Centre (L1)','G'],[708,'Common Genset (L1M)','H'],[709,'Residential Genset (L1M)','I']]]],
       pts:[[111,401,137],[113,757,175],[110,252,187],[102,933,210],[110,337,221],[112,399,227],[101,867,234],[110,280,256],[103,778,388],[104,598,549],[105,625,649],[106,479,722],[109,159,750],[108,426,880],[107,266,921],[205,743,1290],[206,369,1293],[207,468,1520],[201,604,1682],[204,197,1791],[203,148,1946],[202,307,1993],[202,227,1999],[301,1877,1024],[401,1416,1386],[502,1281,1731],[501,1338,1824],[502,1460,1861],[601,1880,2119],[7,2136,197],[6,1787,232],[1,2120,315],[2,1953,388],[3,1789,514],[5,1627,518],[4,1741,526],[701,1731,272],[702,1964,299],[703,1992,262],[704,1827,482],[705,1499,533],[706,1869,293],[707,1933,326],[708,1800,296],[709,1915,289]]},
     im:[['01_tower','The tower above Anson Road, with the sea beyond','ai'],
@@ -4277,7 +4277,7 @@ const PA_PROJ_GAL={
         ['05_facade','The top of the tower, facing the sea','ai'],
         ['06_living','Living room, for illustration only','pl'],
         ['07_bedroom','Bedroom, for illustration only','pl']],
-    tabs:{site:['08_site_plan','Site plans: typical floors 35\u201344 (top) and 23\u201333 (bottom), 80 Anson Road'],
+    tabs:{site:['08_site_plan_n','Site plans: typical floors 35\u201344 (top) and 23\u201333 (bottom), 80 Anson Road'],
           dchart:['09_unit_chart','Schematic diagram: unit types by stack and floor, levels 23 to 45']},
     tap:{dchart:{W:2400,H:3285,b:'80',
           cells:[[133,216,2110,64,1,45],[133,280,240,63,3,44],[133,343,240,64,3,43],[133,407,240,63,3,42],[133,470,240,64,3,41],[133,534,240,63,3,40],[133,597,240,64,3,39],[133,661,240,64,3,38],
@@ -4317,17 +4317,17 @@ const PA_PROJ_GAL={
   /* v9.9.98t (S464): Park Place Residences at PLQ. Site plan p17, unit chart p20 of the Lendlease brochure. */
   'PARK PLACE RESIDENCES AT PLQ':{dir:'park-place-residences',cr:'Verona Central Pte. Ltd. (Lendlease), Park Place Residences at PLQ sales brochure',
     /* v9.9.98zt (S468): Facilities = p17 landscape deck aerial, 1-29, legend box blurred out */
-    fac:{img:'facilities',W:2084,H:1263,note:'Nos. 22 to 29 are arrival and service points on levels 1 to 3',
+    fac:{img:'facilities_n',W:2084,H:1263,note:'Nos. 22 to 29 are arrival and service points on levels 1 to 3',
       grp:[['Landscape Deck','#3F7A92',[[1,'Yoga Deck'],[2,'Yoga Fountain'],[3,'Reflexology Trail'],[4,'Pool Side Terrace'],[5,'South Courtyard'],[6,'Clubhouse (private dining room with kitchenette, entertainment suite, gym, changing rooms)'],[7,'Outdoor Dining Terrace'],[8,'BBQ Deck'],[9,'Sun Deck'],[10,'Outdoor Shower'],[11,'50m Lap Pool'],[12,'Aqua-therapy Pool with Daybeds'],[13,'20m Leisure Pool with Beach Gradient Entry'],[14,'Kid’s Wading Pool'],[15,'Cabanas'],[16,'Lawn Terrace'],[17,'Cascading Water Wall'],[18,'North Courtyard'],[19,'Kid’s Play Area'],[20,'Trampoline Play'],[21,'Fitness Deck']]],['Arrival and services','#7A7A7A',[[22,'Drop-off (level 1)'],[23,'Management Office and Concierge Lobby (level 1)'],[24,'Bin Centre (level 1)'],[25,'Shared Bicycle Bay, multi-storey car park (level 3)'],[26,'Shared Bicycle Bay, multi-storey car park (level 2)'],[27,'Elevated Pedestrian Network to PLQ Mall (level 2)'],[28,'Elevated Pedestrian Network to PLQ office tower (level 2)'],[29,'Substation (level 1)']]]],
       pts:[[6,953,358],[22,1114,358],[23,876,358],[24,540,433],[5,1373,345],[5,1552,345],[7,720,341],[10,575,433],[19,677,934],[4,1136,447],[20,634,880],[18,324,491],[18,427,642],[14,714,635],[17,670,491],[13,788,583],[12,852,596],[25,876,764],[25,578,898],[27,539,856],[26,446,583],[29,1122,722],[16,714,531],[15,775,537],[11,889,447],[21,596,820],[26,1394,402],[3,1150,531],[1,1223,563],[2,1236,518],[8,565,341],[28,657,314],[9,657,405]]},
     im:[['01_towers','The three residential towers at dusk','ai','60% 50%'],
         ['02_landscape_deck','Landscape deck on level 5, with pools and the clubhouse','ai'],
         ['03_pool','Pool and clubhouse on the landscape deck','ai'],
-        ['04_plq_mall','Paya Lebar Quarter mall','ai'],
+        ['04_plq_mall_c','Paya Lebar Quarter mall','ai'],
         ['05_plaza','Public space at Paya Lebar Quarter, with the link bridge','ai'],
         ['06_living','Living room and balcony','ai'],
         ['07_bedroom','Bedroom','ai']],
-    tabs:{site:['08_site_plan','Site plan: Blocks 2, 6 and 8 around the level-5 landscape deck, between Sims Avenue and Paya Lebar Road'],
+    tabs:{site:['08_site_plan_n','Site plan: Blocks 2, 6 and 8 around the level-5 landscape deck, between Sims Avenue and Paya Lebar Road'],
           dchart:['09_unit_chart','Unit chart: unit types by stack and floor, Blocks 2, 6 and 8 (homes on storeys 5\u201317 above the car park)']},
     tap:{dchart:{W:2400,H:1193,y:[64,456],fl:[17,5],
           tw:[{b:'2',x:[341,408,475,542,610,677,744,811,878,945,1013,1080],st:[1,2,3,4,5,6,7,8,9,10,11],y:[64,456],fl:[17,5]},
