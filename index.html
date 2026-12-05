@@ -4242,13 +4242,13 @@ const PA_PROJ_GAL={
               ['7',28,541,606],['7',29,542,567],['7',30,542,528],['7',31,543,495],['7',32,546,454],['7',33,618,487],['7',34,610,528],['7',35,607,558],['7',36,614,610]]}}},
   /* v9.9.98q (S463): Lucerne Grand. Chart and site plan from p19 of the CDL brochure. */
   'LUCERNE GRAND':{dir:'lucerne-grand',cr:'CDL Polaris Properties Pte. Ltd. (City Developments), Lucerne Grand sales brochure, 2026',
-    im:[['01_facade','The towers at dusk','ai'],
+    im:[['01_facade_c','The towers at dusk','ai'],
         ['02_pool','Lucerne Clubhouse I and lap pool','ai'],
         ['03_clubhouse','Lucerne Clubhouse I','ai'],
         ['04_retail','Shops and restaurants at ground level','ai'],
-        ['05_lake_view','View towards Jurong Lake','ai'],
+        ['05_lake_view_c','View towards Jurong Lake','ai'],
         ['06_living','Living and dining, for illustration only','pl']],
-    tabs:{site:['07_site_plan_v2','Site plan: Blocks 30, 32, 34, 36 and 38 Lakeside Drive, next to Lakeside MRT station'],
+    tabs:{site:['07_site_plan_n','Site plan: Blocks 30, 32, 34, 36 and 38 Lakeside Drive, next to Lakeside MRT station'],
           dchart:['08_unit_chart_v3','Schematic diagram: unit types by stack and floor, Blocks 30 to 38']},
     tap:{dchart:{W:2400,H:2842,y:[202,854],fl:[17,2],
           tw:[{b:'30',x:[151,293,435,578,720,863,1005,1147],st:[1,2,3,4,5,6,7],y:[202,854],fl:[17,2]},
@@ -4721,6 +4721,10 @@ const PA_PROJ_GAL={
      logo dropped), no hotspots (the canteen has no plan). Chart = the five floor plates p10-14 (storeys 2-6) composed 3+2 with
      storey labels; 74 tap rectangles over the 46 units (L-shaped units take 2). Tap zones work where the unit mix loads (members). */
   'SPACE 18':{dir:'space-18',cr:'JVA Whampoa Pte Ltd (JVA Venture), Space 18 sales brochure, September 2024',
+    /* v9.9.98zzf (S469): Facilities = p9 1st-storey plan (legend panel cropped off), 1-9, 9 markers */
+    fac:{img:'08_site_plan_c',W:2255,H:2187,note:'All nine are on the 1st storey; the strata units are on storeys 2 to 6',
+      grp:[['1st storey','#2E3A8C',[[1,'Drop-off Point'],[2,'Passenger Lift Lobby'],[3,'Service Lift Lobby'],[4,'Temporary Industrial Canteen'],[5,'Toilets'],[6,'Loading / Unloading Bay'],[7,'Bicycle Parking Area'],[8,'EV Charging Lots'],[9,'Bin Centre']]]],
+      pts:[[1,1234,1473],[2,1191,1221],[3,840,1206],[4,1338,663],[5,923,974],[6,487,1197],[7,1720,1363],[8,473,1835],[9,530,962]]},
     im:[['01_building','The six-storey block at 18 Lorong Ampas','ai'],
         ['02_facade','Glass facade over the sheltered ground-floor car park','ai'],
         ['03_section','Section: canteen on the 1st storey, units on storeys 2 to 6 (7.0m and 6.3m floor to floor)','ai'],
@@ -4728,7 +4732,7 @@ const PA_PROJ_GAL={
         ['05_lift_lobby','Lift lobby, for illustration only','pl'],
         ['06_toilet','Attached toilet, for illustration only','pl'],
         ['07_canteen','Canteen, for illustration only','pl']],
-    tabs:{site:['08_site_plan','Site plan: 1st storey at 18 Lorong Ampas, with the canteen, loading bays, parking and the connector to the Whampoa park connector'],
+    tabs:{site:['08_site_plan_c','Site plan: 1st storey at 18 Lorong Ampas, with the canteen, loading bays, parking and the connector to the Whampoa park connector'],
           dchart:['09_unit_chart','Floor plans, storeys 2 to 6: 10 units on each of storeys 2\u20135 and 6 on storey 6']},
     tap:{dchart:{W:2860,H:1832,
           cells:[[99,178,204,211,1,6],[242,389,61,79,1,6],[303,178,187,256,2,6],[490,178,186,256,3,6],[676,178,203,211,4,6],[676,389,57,79,4,6],[50,391,192,246,6,6],[242,468,73,169,6,6],[733,391,195,246,5,6],[665,468,68,169,5,6],
