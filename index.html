@@ -597,7 +597,19 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-plan{margin:0;border:1px solid var(--bdr);border-radius:12px;background:#fff;padding:14px}
 .bf-plan img{display:block;width:100%;height:auto;cursor:zoom-in;border-radius:6px}
 .bf-plan figcaption{margin-top:8px;font-size:11.5px;color:var(--mut)}   /* v9.9.78 (S454) */
-.tz-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}   /* v9.9.98g (S462): tap zones */
+.tz-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* v9.9.98zo (S468): Facilities tab */
+.bf-body.list-fac .bf-cav{display:none}.bf-body:not(.list-fac) .bf-fac{display:none}.fac-w img{cursor:default}
+.fac-m{position:absolute;transform:translate(-50%,-50%);width:2.4%;aspect-ratio:1;border-radius:50%;border:2px solid transparent;background:transparent;padding:0;cursor:pointer}
+.fac-m:hover,.fac-m:focus-visible{border-color:#C8102E;outline:none}
+.fac-m.on{border:3px solid #C8102E;background:rgba(200,16,46,.12);animation:facp 1.1s ease-out 3}
+@keyframes facp{0%{box-shadow:0 0 0 0 rgba(200,16,46,.65)}100%{box-shadow:0 0 0 16px rgba(200,16,46,0)}}
+.fac-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 26px;margin:16px 0 10px}
+@media (max-width:980px){.fac-g{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:520px){.fac-g{grid-template-columns:1fr}}
+.fac-gh{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding-bottom:5px;margin-bottom:6px;border-bottom:2px solid currentColor}
+.fac-i{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:6px 6px;border-radius:8px;text-align:left;font-size:14px;line-height:1.3;color:var(--txt);cursor:pointer}
+.fac-i:hover{background:#F5F2EA}.fac-i.on{background:#FBE9EC;box-shadow:inset 3px 0 0 #C8102E}
+.fac-n{flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;line-height:24px;text-align:center}   /* v9.9.98g (S462): tap zones */
 .tz-w{position:relative;line-height:0}
 .tz-w img{cursor:pointer}
 .tz-hl{position:absolute;pointer-events:none;border:2px solid #C8102E;border-radius:3px;background:rgba(200,16,46,.10);display:none}
@@ -3660,18 +3672,19 @@ function rrPage(d){ BF_RL_PAGE+=d; renderBuildingFull(); }
 function rrBedKey(r){ return r.bed==null?'na':(r.bed>=4?'4':String(r.bed)); }
 function bfListHead(total){
   const cav=`${total.toLocaleString()} record${total===1?'':'s'}${isMember()?'':' · masked'}`;
-  const hasR=rrListOk(), hasD=dcOk(), hasS=dsOk(), hasP=!!galTab('site'), hasC=!!galTab('dchart');
-  if(!hasR&&!hasD&&!hasS&&!hasP&&!hasC) return `<div class="bf-h">All Caveats <span class="bf-cnt">${cav}</span></div>`;
+  const hasR=rrListOk(), hasD=dcOk(), hasS=dsOk(), hasP=!!galTab('site'), hasC=!!galTab('dchart'), hasF=!!galFac();
+  if(!hasR&&!hasD&&!hasS&&!hasP&&!hasC&&!hasF) return `<div class="bf-h">All Caveats <span class="bf-cnt">${cav}</span></div>`;
   const on=w=>BF_LIST===w?' on':'';
   let right=cav;
   if(BF_LIST==='rent'&&hasR) right='URA REALIS rental contracts · since '+rrMon(BF_RLIST[BF_RLIST.length-1].m);
   if(BF_LIST==='dev'&&hasS) right='URA monthly developer sales'+(BF_DS.rows[0].developer?' \u00b7 '+esc(BF_DS.rows[0].developer):'');
-  if((BF_LIST==='site'&&hasP)||(BF_LIST==='dchart'&&hasC)) right='From the developer\u2019s sales brochure';
+  if((BF_LIST==='site'&&hasP)||(BF_LIST==='dchart'&&hasC)||(BF_LIST==='fac'&&hasF)) right='From the developer\u2019s sales brochure';
   if(BF_LIST==='dist'&&hasD) right=BF_UMIX_SRC==='cav'?'Tower built from URA caveat addresses'+(dcPu()?' · total units from URA REALIS project directory':''):'Unit mix from the developer’s sales brochure · sales from URA caveats';
-  return `<div class="bf-h"><span class="bf-tabs"><button class="bf-tab${BF_LIST==='cav'||(!hasR&&BF_LIST==='rent')||(!hasD&&BF_LIST==='dist')||(!hasS&&BF_LIST==='dev')||(!hasP&&BF_LIST==='site')||(!hasC&&BF_LIST==='dchart')?' on':''}" onclick="bfSetList('cav')">All Caveats · ${total.toLocaleString()}</button>`+
+  return `<div class="bf-h"><span class="bf-tabs"><button class="bf-tab${BF_LIST==='cav'||(!hasR&&BF_LIST==='rent')||(!hasD&&BF_LIST==='dist')||(!hasS&&BF_LIST==='dev')||(!hasP&&BF_LIST==='site')||(!hasC&&BF_LIST==='dchart')||(!hasF&&BF_LIST==='fac')?' on':''}" onclick="bfSetList('cav')">All Caveats · ${total.toLocaleString()}</button>`+
     (hasR?`<button class="bf-tab${on('rent')}" onclick="bfSetList('rent')">All Rentals · ${BF_RLIST.length.toLocaleString()}</button>`:'')+
     (hasD?`<button class="bf-tab${on('dist')}" onclick="bfSetList('dist')">Distribution Chart${dcTotal()?' ('+dcTotLbl()+')':''}</button>`:'')+
     (hasP?`<button class="bf-tab${on('site')}" onclick="bfSetList('site')">Site Plan</button>`:'')+
+    (hasF?`<button class="bf-tab${on('fac')}" onclick="bfSetList('fac')">Facilities</button>`:'')+
     (hasC?`<button class="bf-tab${on('dchart')}" onclick="bfSetList('dchart')">Diagrammatic Chart</button>`:'')+
     (hasS?`<button class="bf-tab${on('dev')}" onclick="bfSetList('dev')">Developer Sales</button>`:'')+
     `</span><span class="bf-cnt">${right}</span></div>`;
@@ -4158,7 +4171,7 @@ const PA_PROJ_DESC={
   /* v9.9.98zn (S468): Terra Hill */
   'TERRA HILL':{d:'A 270-unit freehold condominium on Yew Siang Road, on the slope below Kent Ridge Park, by Hoi Hup Sunway Kent Ridge, a joint venture of Hoi Hup Realty and Sunway Developments. The homes sit in nine five-storey blocks stepping up the hill. The Signature Collection, in Blocks 18, 18A, 18B, 22, 22A and 22B, runs from two-bedroom homes of 624 sq ft to five-bedroom penthouses of 2,164 sq ft, with penthouse units on the fifth storey. The Prestige Collection, in Blocks 20, 20A and 20B, has 24 four-bedroom homes of 1,894 sq ft and six five-bedroom penthouses, each with a private lift lobby. Facilities include a 50 m lap pool and the Terra House clubhouse, and a side gate leads to Pepys Road and Kent Ridge Park. The brochure puts Pasir Panjang MRT a 350 m walk away.',
     specs:[['Units','270 in nine blocks of five storeys: 18, 18A, 18B (stacks 01–24), 20, 20A, 20B (stacks 25–30, Prestige Collection) and 22, 22A, 22B (stacks 31–54)'],
-           ['Sizes','624–2,164 sq ft per the brochure (fifth-storey penthouses include strata void); the brochure does not size the six EP1-PH penthouses'],
+           ['Sizes','624–2,164 sq ft per the brochure (fifth-storey penthouses include strata void); the six EP1-PH penthouses are not sized in the brochure; their caveats give about 3,035 sq ft'],
            ['Tenure','Freehold'],
            ['Completion','Vacant possession 9 Jan 2028 · legal completion 9 Jan 2031']],
     src:'Hoi Hup Sunway Kent Ridge Pte Ltd sales brochure (Hoi Hup Realty and Sunway Developments)'}
@@ -4174,6 +4187,10 @@ const PA_PROJ_GAL={
         ['05_land_view','View inland over Siglap from Level 26','ph']],
     tabs:{site:['06_site_plan_v2','Site plan, with the Level 14 sky terraces'],
           dchart:['07_unit_chart_v3','Diagrammatic chart: unit types by stack and floor, Towers 10, 12, 16 and 18']},
+    /* v9.9.98zo (S468): Facilities tab = p41-42 site plan (headings left out), 37 numbered facilities, 58 markers */
+    fac:{img:'08_facilities',W:2420,H:1265,note:'Nos. 32 to 37 are on the Level 14 sky terraces',
+      grp:[['Sun','#E8761A',[[1,'Pirate Ship Playground'],[2,'Fitness Zone'],[3,'Multi-Purpose Court'],[4,'Leisure Tennis Court'],[5,'Palm Court'],[6,'Family Lawn'],[7,'Reflexology Garden'],[8,'Community Garden'],[9,'Sunset Lawn'],[10,'Sunrise Lawn']]],['Sea','#00969A',[[11,'Kids Splash'],[12,'Sunshine Deck'],[13,'Beach Pool'],[14,'Spa Alcove'],[15,'Water Court'],[16,'50 m Lap Pool'],[17,'Lagoon Pool'],[18,'Water Deck']]],['Sand','#A67C47',[[19,'Garden BBQ Pavilion'],[20,'Function Room'],[21,'Gymnasium'],[22,'Games Room'],[23,'Steam Room'],[24,'Changing Room'],[25,'Dining Terrace'],[26,'Reading Corner'],[27,'Pets Corner'],[28,'Pets Pavilion'],[29,'Lobby Lounge'],[30,'Arrival Lobby'],[31,'Bicycle Park']]],['Sky','#1F5AA6',[[32,'Reading Lounge'],[33,'Social Pods'],[34,'Sea View Deck'],[35,'Sky Lounge'],[36,'Sky Deck'],[37,'Yoga Deck']]]],
+      pts:[[1,380,538],[2,321,521],[3,326,466],[4,189,991],[5,359,1009],[6,438,854],[7,798,591],[8,1842,905],[9,961,852],[10,1222,871],[11,427,1020],[12,507,907],[12,1072,893],[12,1615,1023],[13,609,982],[14,553,1079],[14,636,1088],[14,698,1049],[15,1087,846],[16,1033,1015],[17,1498,1071],[18,779,1038],[19,277,951],[19,277,1075],[19,507,1029],[19,981,792],[20,1027,717],[21,1137,755],[22,1198,740],[23,997,608],[23,1005,660],[24,271,1012],[24,953,606],[24,971,677],[25,1234,709],[26,1383,807],[26,1422,767],[27,2020,1094],[28,2058,1048],[29,529,574],[29,623,604],[29,1600,858],[29,1689,886],[30,571,613],[30,1635,903],[31,2145,1011],[32,595,150],[32,1604,457],[33,551,216],[33,891,320],[33,1485,504],[34,700,310],[34,1594,590],[35,637,226],[35,821,285],[35,1594,524],[36,1776,514],[37,1743,626]]},
     tap:{dchart:{W:2400,H:1482,y:[127,1268],fl:[27,1],
           tw:[{b:'10',x:[178,218,256,300,340,379,418],st:[1,2,3,4,5,6]},
               {b:'12',x:[578,618,662,707,751,796,834,873,912,957,1001],st:[7,8,9,10,11,12,13,14,15,16]},
@@ -4898,6 +4915,22 @@ function galShow(){
 }
 function galOpen(i){ GAL_CUR=galProj(); if(!GAL_CUR) return; GAL_I=i; galShow(); }
 function galTab(k){ const g=galProj(); return (g&&g.tabs&&g.tabs[k])?g.tabs[k]:null; }
+/* v9.9.98zo (S468): Facilities tab. fac:{img,W,H,note,grp:[[group,colour,[[n,name],..]],..],pts:[[n,x,y],..]} */
+let FAC_ON=0;
+function galFac(){ const g=galProj(); return (g&&g.fac)?g.fac:null; }
+function facSectionHTML(){ const f=galFac(); if(!f) return ''; const g=galProj(), b='assets/proj/'+g.dir+'/', nm={};
+  f.grp.forEach(x=>x[2].forEach(i=>{ nm[i[0]]=i[1]; })); const n=Object.keys(nm).length; FAC_ON=0;
+  return `<div class="bf-sec bf-fac">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
+    `<figure class="bf-plan"><div class="tz-hint" role="note"><span class="ic" aria-hidden="true">\u261d</span><span><span class="m">Click a facility to see where it is on the site plan, or click a number on the plan</span><span class="t">Tap a facility to see where it is on the plan, or tap a number on the plan</span><small>${n} facilities, named and numbered as in the developer\u2019s brochure${f.note?' \u00b7 '+esc(f.note):''}</small></span></div>`+
+    `<div class="tz-sc"><div class="tz-w fac-w"><img src="${b}${f.img}.jpg" alt="Site plan with numbered facilities" loading="lazy" decoding="async"/>`+
+    f.pts.map(p=>`<button type="button" class="fac-m" data-n="${p[0]}" title="${p[0]}. ${esc(nm[p[0]]||'')}" aria-label="${p[0]}. ${esc(nm[p[0]]||'')}" onclick="facPick(${p[0]})" style="left:${p[1]/f.W*100}%;top:${p[2]/f.H*100}%"></button>`).join('')+`</div></div>`+
+    `<div class="fac-g">`+f.grp.map(x=>`<div><div class="fac-gh" style="color:${x[1]}">${esc(x[0])}</div>`+x[2].map(i=>`<button type="button" class="fac-i" data-n="${i[0]}" onclick="facPick(${i[0]})"><span class="fac-n" style="background:${x[1]}">${i[0]}</span><span>${esc(i[1])}</span></button>`).join('')+`</div>`).join('')+`</div>`+
+    `<figcaption>Facility names and numbers from the developer\u2019s sales brochure \u00b7 ${esc(g.cr)}</figcaption></figure></div>`; }
+function facPick(n){ FAC_ON=FAC_ON===n?0:n;
+  document.querySelectorAll('.bf-fac .fac-m,.bf-fac .fac-i').forEach(e=>e.classList.toggle('on',+e.dataset.n===FAC_ON));
+  if(!FAC_ON) return; const m=document.querySelector('.bf-fac .fac-m.on'); if(!m) return;
+  const sc=m.closest('.tz-sc'); if(sc&&sc.scrollWidth>sc.clientWidth) sc.scrollTo({left:Math.max(0,m.offsetLeft-sc.clientWidth/2),behavior:'smooth'});
+  const w=m.closest('.fac-w'), r=w.getBoundingClientRect(); if(r.bottom<80||r.top>innerHeight-80) w.scrollIntoView({behavior:'smooth',block:'center'}); }
 function galOpenTab(k){ const g=galProj(), t=galTab(k); if(!t) return; GAL_CUR={dir:g.dir,cr:g.cr,im:[[t[0],t[1],'pl']]}; GAL_I=0; galShow(); }
 function galTabSectionHTML(k){
   const t=galTab(k); if(!t) return ''; const g=galProj(), b='assets/proj/'+g.dir+'/';
@@ -5197,7 +5230,7 @@ function renderBuildingFull(){
   }).join('')||'<tr><td colspan="11" style="padding:22px;text-align:center;color:var(--mut)">No caveats in this period.</td></tr>';
   const pchips=['all','10y','5y','3y','1y'].map(xx=>`<button class="bf-chip${BF_PERIOD===xx?' on':''}" onclick="bfSetPeriod('${xx}')">${xx==='all'?'All':xx.toUpperCase()}</button>`).join('');
   const th=(k,lbl,cls)=>`<th class="${cls||''}" style="cursor:pointer" onclick="bfSort('${k}')">${lbl}${ar(k)}</th>`;
-  el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':(BF_LIST==='site'&&galTab('site')?' list-site':(BF_LIST==='dchart'&&galTab('dchart')?' list-dchart':''))))}">
+  el.innerHTML=head+`<div class="bf-body${BF_LIST==='rent'&&rrListOk()?' list-rent':(BF_LIST==='dist'&&dcOk()?' list-dist':(BF_LIST==='dev'&&dsOk()?' list-dev':(BF_LIST==='site'&&galTab('site')?' list-site':(BF_LIST==='dchart'&&galTab('dchart')?' list-dchart':(BF_LIST==='fac'&&galFac()?' list-fac':'')))))}">
     ${bfAboutHTML()}
     ${bfGalleryHTML()}
     ${bfGoodHTML()}
@@ -5234,6 +5267,7 @@ function renderBuildingFull(){
     ${rrListSectionHTML()}
     ${dcSectionHTML()}
     ${galTabSectionHTML('site')}
+    ${facSectionHTML()}
     ${galTabSectionHTML('dchart')}
     ${devSalesSectionHTML()}
   </div>`;
