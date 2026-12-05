@@ -104,6 +104,8 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .lens-tab{padding:6px 13px;border-radius:6px;font-size:12.5px;color:var(--mut);cursor:pointer;white-space:nowrap;transition:.12s;border:none;background:none;font-family:inherit}
 .lens-tab:hover{background:var(--srf2)}
 .lens-tab.on{background:var(--g1);color:#fff;font-weight:600}
+/* v9.9.98zm (S468): NEW badge on Records and Deal Watch (self-expires 5 Jan 2027) */
+.lens-new{display:inline-block;margin-left:5px;padding:1px 5px 0;border-radius:3px;background:#D93025;color:#fff;font-size:9px;font-weight:700;letter-spacing:.06em;line-height:14px;vertical-align:2px}
 .lensbar .spacer{flex:1}
 .lensbar .count{font-family:'DM Mono',ui-monospace,monospace;font-weight:700;color:var(--mut);font-size:12px;white-space:nowrap}
 /* MAIN SPLIT */
@@ -902,8 +904,9 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
   <button class="lens-tab" data-lens="directory" onclick="setLens('directory')">Directory</button>
   <button class="lens-tab" data-lens="pulse" onclick="setLens('pulse')">Market pulse</button>
   <button class="lens-tab" data-lens="analysis" onclick="setLens('analysis')">Market analysis</button>
-  <button class="lens-tab" data-lens="records" onclick="setLens('records')">Records</button>
-  <button class="lens-tab" data-lens="dealwatch" onclick="setLens('dealwatch')">Deal Watch</button>
+  <button class="lens-tab" data-lens="records" onclick="setLens('records')">Records<span class="lens-new">NEW</span></button>
+  <button class="lens-tab" data-lens="dealwatch" onclick="setLens('dealwatch')">Deal Watch<span class="lens-new">NEW</span></button>
+  <script>/* v9.9.98zm (S468) */try{if(Date.now()>=Date.parse('2027-01-05T00:00:00+08:00'))document.querySelectorAll('.lens-new').forEach(function(e){e.remove();});}catch(e){}</script>
   <div class="spacer"></div>
 </div>
 
