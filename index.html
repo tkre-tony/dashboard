@@ -1549,7 +1549,7 @@ let CUR_PIN=null, BF_OPEN=false, BF_PAGE=0, BF_SIZE=25, BF_PERIOD='all'; let BF_
 let BF_RENT=null, BF_RENT_KEY=null;
 let BF_RRENT=null, BF_RRENT_KEY=null;
 let BF_LIST='cav', BF_RLIST=null, BF_RL_BED='all', BF_RL_PAGE=0;
-let BF_PEER=null, BF_PEER_KEY=null, BF_PEER_B='all';   // v9.9.98zzzh: Prices and peers (pa_project_peers RPC)
+let BF_PEER=null, BF_PEER_KEY=null, BF_PEER_B='all', BF_PEER_RB=0;   // v9.9.98zzzh: Prices and peers (pa_project_peers RPC)
 let BF_UMIX=null, BF_UMIX_KEY=null, BF_DBLK=null, BF_DU=null, BF_DMODE='bed', BF_UMIX_SRC=null, BF_UMIX_CAV=null, BF_PU=null, BF_PU_KEY=null;   // v9.9.74 (S453): Distribution Chart (pa_unit_mix RPC)   // v9.9.73 (S453): All Caveats | All Rentals tab (pa_res_rent_list RPC)   // v9.9.72 (S453): residential rent & yield for the open condo / apartment / EC building (pa_res_rent RPC)
 let BF_CRENT=null, BF_CRENT_KEY=null;   // v9.9.64: REALIS street/district rents for the open commercial building (pa_commercial_rent RPC)   // v9.9.54: JTC rent benchmark for the open industrial building (pa_rent_benchmark RPC)
 
@@ -6821,6 +6821,31 @@ async function loadPeers(){
 function pprOpen(el){ const n=el.getAttribute('data-proj'), d=el.getAttribute('data-di');
   try{ if(typeof closeBuildingFull==='function') closeBuildingFull(); }catch(e){}
   paOpenProject(n,d||null); }
+function pprRentInner(){   /* v9.9.98zzzk */
+  const R=(BF_PEER&&BF_PEER.rent)||{}, b=BF_PEER_RB, di=pprDi(), p=CUR_PIN||{};
+  const pick=a=>{ const x=(a||[]).find(z=>z.b===b); return x?{n:x.n,r:x.r}:null; };
+  const bl=b===0?'all bedrooms':(b===4?'4+ bedrooms':b+' bedroom'+(b===1?'':'s'));
+  const rows=[{me:1,nm:p.n,v:pick(R.me)},{dm:1,nm:'D'+String(di).padStart(2,'0')+' median',v:pick(R.dist),sub:(pprEc()?'All EC leases':'All condo and apartment leases')}];
+  ((BF_PEER&&BF_PEER.peers)||[]).forEach(q=>rows.push({pe:1,nm:q.nm,di:q.di,m:q.m,v:pick(q.rent)}));
+  const mx=Math.max(1,...rows.map(r=>r.v?r.v.r:0));
+  return rows.map(r=>{ const sub=r.me?['This project',r.v?r.v.n+' lease'+(r.v.n===1?'':'s'):'no leases, '+bl].join(' · '):
+      r.dm?r.sub+(r.v?' · '+r.v.n.toLocaleString()+' leases':''):[bfFmtM(r.m),r.v?r.v.n+' lease'+(r.v.n===1?'':'s'):'no leases, '+bl].join(' · ');
+    return `<div class="ppr-row${r.me?' me':r.dm?' dm':''}"><div class="ppr-nm">`+
+      (r.pe?`<button class="ppr-link" data-proj="${esc(r.nm)}" data-di="${r.di||''}" onclick="pprOpen(this)">${esc(maskAddress(r.nm))}</button>`:`<b>${esc(r.me?maskAddress(r.nm):r.nm)}</b>`)+
+      `<small>${esc(sub)}</small></div><div class="ppr-bar"><i style="width:${r.v?(r.v.r/mx*96).toFixed(1):0}%"></i></div>`+
+      `<div class="ppr-v"><b>${r.v?'S$'+r.v.r.toLocaleString():'—'}</b><small>${r.v?'a month':''}</small></div></div>`; }).join('');
+}
+function pprRentPick(b){ BF_PEER_RB=b; const w=document.getElementById('pprRent'); if(w) w.innerHTML=pprRentInner(); }
+function pprRentHTML(){
+  const R=BF_PEER&&BF_PEER.rent; if(!R||!((R.dist||[]).length||(R.me||[]).length)) return '';
+  const has=new Set([...(R.me||[]),...(R.dist||[])].map(x=>x.b)); if(!has.has(BF_PEER_RB)) BF_PEER_RB=0;
+  const tabs=[0,1,2,3,4].filter(b=>has.has(b));
+  const asof=R.asof?rrMon(R.asof):'';
+  return `<div class="bf-box" style="margin-top:12px"><h4>Rents compared${asof?' · 12 months to '+asof:''}</h4>`+
+    `<div class="ppr-tabs">${tabs.map(b=>`<button class="bf-chip${BF_PEER_RB===b?' on':''}" onclick="pprRentPick(${b});this.parentNode.querySelectorAll('.bf-chip').forEach(x=>x.classList.toggle('on',x===this))">${b===0?'All leases':b===4?'4+ bedrooms':b+'-bedroom'}</button>`).join('')}</div>`+
+    `<div id="pprRent">${pprRentInner()}</div>`+
+    `<p class="ppr-note">Median monthly rent of URA REALIS lease contracts (non-landed${pprEc()?', ECs only':''}), same projects as above. URA gives a size band, not the unit, so compare like for like with the bedroom tabs.</p></div>`;
+}
 function pprPick(b){ BF_PEER_B=b; const w=document.getElementById('pprPeers'); if(w) w.innerHTML=pprPeersInner(); }
 function pprPeersInner(){
   const J=BF_PEER, p=CUR_PIN||{}, di=pprDi(), b=BF_PEER_B, R=pprRows(false);
@@ -6892,6 +6917,7 @@ function pprSectionHTML(){
       `<div id="pprPeers">${pprPeersInner()}</div>`+
       `<p class="ppr-note">Median psf and price of single-unit caveats in the last 12 months, all sale types. Nearest = straight line from each project’s centre, same segment (${pprEc()?'ECs':'condos and apartments'}), at least 3 sales in the year. Psf varies with size, floor, age and tenure, so read this as context, not a valuation.</p></div>`;
   }
+  peers+=pprRentHTML();   /* v9.9.98zzzk */
   const yr=pprYearSVG();
   if(!out.length&&!peers&&!yr) return '';
   return `<div class="bf-sec" id="bfT-ppr"><div class="bf-h">Prices and peers <span class="bf-cnt">URA caveats · last 12 months unless stated</span></div>`+
