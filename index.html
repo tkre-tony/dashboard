@@ -3557,7 +3557,16 @@ function dsChartHTML(){
   let path='', pen=false; pv.forEach((v,i)=>{ if(v==null){ pen=false; return; } path+=(pen?'L':'M')+X(i).toFixed(1)+','+Yp(v).toFixed(1); pen=true; });
   const line=path?`<path d="${path}" fill="none" stroke="#C8932E" stroke-width="2.4"/>`:'';
   const dots=pv.map((v,i)=>v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Yp(v).toFixed(1)}" r="3.8" fill="#FFFCF5" stroke="#C8932E" stroke-width="2"><title>${rrMon(S[i].m)}: ${cum?v.toFixed(1)+'%':'median S$'+Math.round(v).toLocaleString()+' psf'}</title></circle>`+
-      (lab?`<text x="${(X(i)+6).toFixed(1)}" y="${(Yp(v)-7).toFixed(1)}" font-size="10" fill="#9A6B12" ${mono}>${cum?Math.round(v)+'%':Math.round(v).toLocaleString()}</text>`:'')).join('');
+      (lab?(cum?`<text x="${(X(i)+6).toFixed(1)}" y="${(Yp(v)-7).toFixed(1)}" font-size="10" fill="#9A6B12" ${mono}>${Math.round(v)}%</text>`:dsPsfLab(i,v)):'')).join('');
+  function dsPsfLab(i,v){   /* v9.9.98zzs: above or below the dot, clear of the bar's unit label */
+    const y=Yp(v), a=pv[i-1], b=pv[i+1], ref=(a!=null&&b!=null)?(a+b)/2:(a!=null?a:b);
+    let up=!(ref!=null&&v<ref);
+    const bl=S[i].sold>0?Yv(S[i].sold)-5:null, yA=y-9, yB=y+17;
+    const hit=yy=>bl!=null&&Math.abs(yy-bl)<13;
+    if(up&&hit(yA)&&!hit(yB)) up=false; else if(!up&&hit(yB)&&!hit(yA)) up=true;
+    const at=`x="${X(i).toFixed(1)}" y="${(up?yA:yB).toFixed(1)}" text-anchor="middle" font-size="10" ${mono}`, t=Math.round(v).toLocaleString();
+    return `<text ${at} fill="#FFFCF5" stroke="#FFFCF5" stroke-width="3" stroke-linejoin="round">${t}</text><text ${at} fill="#9A6B12">${t}</text>`;
+  }
   const hundred=cum?`<line x1="${L}" y1="${T}" x2="${R}" y2="${T}" stroke="#C8932E" stroke-dasharray="4 4" stroke-width="1.2"/>`:'';
   const hits=S.map((p,i)=>{   // v9.9.93: full-height hover zone per month
     const ln=[`<b>${rrMon(p.m)}</b>`];
