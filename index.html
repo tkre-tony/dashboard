@@ -517,6 +517,21 @@ button.ppr-link{background:none;border:0;padding:0;font:inherit;font-size:14px;f
 .mc-x{position:absolute;top:10px;right:12px;font-size:26px;line-height:1;background:none;border:none;color:var(--mut);cursor:pointer}
 .mc-kick{font-size:11px;font-weight:700;letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
 .mc-pan h3{font-family:var(--serif);font-size:22px;margin:4px 34px 12px 0;color:var(--navy)}
+.mc-segs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.mc-segs .bf-chip{font-size:12px;padding:6px 12px}.mc-segs .bf-chip small{font-weight:400;opacity:.8;margin-left:4px}
+.mc-pies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 8px}
+.mc-pie{background:var(--srf);border:1px solid var(--bdr);border-radius:8px;padding:10px 12px}
+.mc-pie h4{margin:0 0 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.mc-pie-b{display:flex;gap:12px;align-items:center}
+.mc-pie svg{flex:0 0 112px;width:112px;height:112px}
+.mc-pie path{stroke:var(--srf);stroke-width:2;cursor:default}
+.mc-pie path.dim{opacity:.25}
+.mc-lg{flex:1;min-width:0;font-size:11.5px;line-height:1.35;color:var(--txt)}
+.mc-lg div{display:flex;gap:6px;align-items:baseline;padding:2px 0}
+.mc-lg i{flex:0 0 9px;height:9px;border-radius:2px;display:inline-block;transform:translateY(1px)}
+.mc-lg span{flex:1;min-width:0}.mc-lg b{font-weight:600;white-space:nowrap}
+.mc-lg small{display:block;color:var(--mut);font-size:10.5px}
+.mc-note{font-size:11px;color:var(--mut);margin:0 0 12px;line-height:1.45}
+@media (max-width:900px){.mc-pies{grid-template-columns:1fr}}
 .mc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
 .mc-tiles div{background:var(--srf);border:1px solid var(--bdr);border-radius:8px;padding:9px 11px}
 .mc-tiles b{display:block;font-size:19px;color:var(--navy)}.mc-tiles small{color:var(--mut);font-size:11px}
@@ -7372,27 +7387,87 @@ async function mcOpenAgent(el){
     const r=await fetch(SUPA_REST+'/rpc/pa_agent_portfolio',{method:'POST',headers:mcHdr(),body:JSON.stringify({p_agent:ag})});
     const j=r.ok?await r.json():null; if(seq!==MC_AG_SEQ) return;
     if(!j||!Array.isArray(j.rows)) throw 0;
-    mcShow(mcAgentHTML(j),ag);
+    MC_J=j; MC_SEG='all'; mcShow(mcAgentHTML(j),ag);
   }catch(e){ if(seq===MC_AG_SEQ) mcShow(`<div class="mc-kick">Managing agent</div><h3>${esc(ag)}</h3><div class="mc-load">The list could not be loaded right now. Please try again.</div>`,ag); }
 }
-function mcLinkOk(k){ if(!k) return false; if(!isRes(fSeg)) return k==='ci'; return fSeg==='landed'?k==='landed':k==='nonlanded'; }
+function mcLinkOk(k){ return k==='ci'||k==='nonlanded'||k==='landed'; }   /* v9.9.98zzzo: all kinds, segment switched on tap */
+function mcSegOk(k){ if(!isRes(fSeg)) return k==='ci'; return fSeg==='landed'?k==='landed':k==='nonlanded'; }
+let MC_J=null, MC_SEG='all';   /* v9.9.98zzzp */
+const MC_SEGS=[['all','All'],['res','Residential'],['com','Commercial'],['ind','Industrial'],['oth','Other']];
+function mcSetSeg(k){ if(!MC_J||MC_SEG===k) return; MC_SEG=k; mcShow(mcAgentHTML(MC_J),MC_J.agent); }
+function mcFold(rows){ const out=[], seen={};
+  rows.forEach(r=>{ if(r.tier===2){ const k=(r.nm||'')+'|'+r.lots+'|'+r.di; if(seen[k]){ seen[k].nsub++; return; }
+      const c=Object.assign({},r,{nsub:1}); seen[k]=c; out.push(c); } else out.push(r); });
+  return out; }
+/* v9.9.98zzzq: donut charts in the managing-agent panel */
+const MC_SEGC={res:'#1a4f9c',com:'#C8912A',ind:'#2e8a5f',oth:'#9aa3b2'};
+const MC_DCOL=['#1a4f9c','#C8912A','#2e8a5f','#8a5a9e','#c0563f','#9aa3b2'];
+const MC_BANDS=[[0,49,'Under 50 units'],[50,149,'50–149 units'],[150,299,'150–299 units'],[300,599,'300–599 units'],[600,1e9,'600 units +']];
+const MC_BCOL=['#c9d6ec','#93acd6','#5d83bf','#2f5ea6','#173f7d'];
+function mcPct(a,b){ if(!b) return ''; const p=100*a/b; return (p<1?p.toFixed(1):p<10?p.toFixed(1):Math.round(p))+'%'; }
+function mcArc(cx,cy,R,r,a0,a1){ const L=(a1-a0)>Math.PI?1:0, P=(a,rr)=>(cx+rr*Math.cos(a)).toFixed(2)+' '+(cy+rr*Math.sin(a)).toFixed(2);
+  return `M${P(a0,R)} A${R} ${R} 0 ${L} 1 ${P(a1,R)} L${P(a1,r)} A${r} ${r} 0 ${L} 0 ${P(a0,r)} Z`; }
+function mcDonut(parts,big,small,sel){
+  const tot=parts.reduce((a,p)=>a+p.v,0); if(!tot) return '';
+  let a0=-Math.PI/2, g='';
+  parts.forEach(p=>{ if(!p.v) return; let a1=a0+p.v/tot*2*Math.PI; if(p.v===tot) a1=a0+2*Math.PI-0.0001;
+    g+=`<path d="${mcArc(56,56,54,36,a0,a1)}" fill="${p.c}"${sel&&p.k!==sel?' class="dim"':''}><title>${esc(p.l)}: ${p.tip}</title></path>`; a0=a1; });
+  return `<svg viewBox="0 0 112 112" role="img" aria-label="${esc(small)}">${g}<text x="56" y="56" text-anchor="middle" font-size="16" font-weight="700" fill="var(--navy)">${esc(big)}</text><text x="56" y="70" text-anchor="middle" font-size="8.5" fill="var(--mut)">${esc(small)}</text></svg>`;
+}
+function mcLegend(parts){ return `<div class="mc-lg">${parts.filter(p=>p.v).map(p=>`<div><i style="background:${p.c}"></i><span>${esc(p.l)}<small>${p.sub}</small></span></div>`).join('')}</div>`; }
+function mcPies(all,rows,j){
+  const M=j.mkt||{}, segN={}, segU={};
+  all.forEach(r=>{ const k=r.seg||'oth'; segN[k]=(segN[k]||0)+1; segU[k]=(segU[k]||0)+(Number(r.lots)||0); });
+  const mN=k=>k==='all'?Object.values(M).reduce((a,x)=>a+(x.n||0),0):((M[k]||{}).n||0);
+  const mU=k=>k==='all'?Object.values(M).reduce((a,x)=>a+(x.u||0),0):((M[k]||{}).u||0);
+  const SL={res:'Residential',com:'Commercial',ind:'Industrial',oth:'Other'};
+  const p1=['res','com','ind','oth'].filter(k=>segN[k]).map(k=>({k,l:SL[k],v:segN[k],c:MC_SEGC[k],
+    tip:segN[k]+' developments',sub:segN[k].toLocaleString()+' dev. · '+(mN(k)&&k!=='oth'?mcPct(segN[k],mN(k))+' of '+SL[k].toLowerCase()+' market':(Number(segU[k])||0).toLocaleString()+' units')}));
+  const fn=rows.length, fu=rows.reduce((a,r)=>a+(Number(r.lots)||0),0), sg=MC_SEG;
+  const c1big=mN(sg)?mcPct(fn,mN(sg)):String(fn), c1sm=mN(sg)?'of '+(sg==='all'?'the market':SL[sg].toLowerCase()):'developments';
+  const p2=MC_BANDS.map(([lo,hi,l],i)=>{ const L=rows.filter(r=>{ const u=Number(r.lots)||0; return u>=lo&&u<=hi; });
+    const u=L.reduce((a,r)=>a+(Number(r.lots)||0),0); return {k:'b'+i,l,v:L.length,c:MC_BCOL[i],tip:L.length+' developments, '+u.toLocaleString()+' units',sub:L.length+' dev. · '+u.toLocaleString()+' units'}; });
+  const c2big=mU(sg)?mcPct(fu,mU(sg)):fu.toLocaleString(), c2sm=mU(sg)?'of strata units':'strata units';
+  const dm={}; rows.forEach(r=>{ const d=r.di==null?'x':String(r.di); (dm[d]=dm[d]||{n:0,u:0}); dm[d].n++; dm[d].u+=Number(r.lots)||0; });
+  const dk=Object.keys(dm).filter(d=>d!=='x').sort((a,b)=>dm[b].n-dm[a].n||dm[b].u-dm[a].u);
+  const top=dk.slice(0,5), rest=dk.slice(5).concat(dm.x?['x']:[]);
+  const p3=top.map((d,i)=>({k:d,l:'D'+d.padStart(2,'0'),v:dm[d].n,c:MC_DCOL[i],tip:dm[d].n+' developments',sub:dm[d].n+' dev. · '+dm[d].u.toLocaleString()+' units'}));
+  if(rest.length){ const n=rest.reduce((a,d)=>a+dm[d].n,0), u=rest.reduce((a,d)=>a+dm[d].u,0);
+    p3.push({k:'o',l:'Other districts ('+rest.length+')',v:n,c:MC_DCOL[5],tip:n+' developments',sub:n+' dev. · '+u.toLocaleString()+' units'}); }
+  const card=(t,d,lg)=>d?`<div class="mc-pie"><h4>${t}</h4><div class="mc-pie-b">${d}${lg}</div></div>`:'';
+  return `<div class="mc-pies">`+
+    card('By segment',mcDonut(p1,c1big,c1sm,sg==='all'?null:sg),mcLegend(p1))+
+    card('By development size',mcDonut(p2,c2big,c2sm,null),mcLegend(p2))+
+    card('By district',mcDonut(p3,String(dk.length),dk.length===1?'district':'districts',null),mcLegend(p3))+
+  `</div><div class="mc-note">Market share = this agent's developments (or strata units) out of all developments with a named managing agent in BCA's register; a 2-tier development counts once. Units are strata units only: single-owner buildings have no MCST, are not in BCA's register and add nothing to these counts. Net lettable area for commercial and industrial buildings will be added later.</div>`;
+}
 function mcAgentHTML(j){
-  const g={}; j.rows.forEach(r=>{ const d=r.di==null?'x':r.di; (g[d]=g[d]||[]).push(r); });
+  const all=mcFold(j.rows||[]);
+  const cnt={}; all.forEach(r=>{ const k=r.seg||'oth'; cnt[k]=(cnt[k]||0)+1; });
+  if(MC_SEG!=='all'&&!cnt[MC_SEG]) MC_SEG='all';
+  const rows=MC_SEG==='all'?all:all.filter(r=>(r.seg||'oth')===MC_SEG);
+  const segs=`<div class="mc-segs">${MC_SEGS.filter(([k])=>k==='all'||cnt[k]).map(([k,l])=>`<button class="bf-chip${MC_SEG===k?' on':''}" onclick="mcSetSeg('${k}')">${l}<small>${k==='all'?all.length:cnt[k]}</small></button>`).join('')}</div>`;
+  const fl=rows.reduce((a,r)=>a+(Number(r.lots)||0),0), fd=new Set(rows.map(r=>r.di).filter(v=>v!=null)).size;
+  const g={}; rows.forEach(r=>{ const d=r.di==null?'x':r.di; (g[d]=g[d]||[]).push(r); });
   const ds=Object.keys(g).sort((a,b)=>a==='x'?1:b==='x'?-1:Number(a)-Number(b));
   const tile=(b,s)=>`<div><b>${b}</b><small>${s}</small></div>`;
   const body=ds.map(d=>{ const L=g[d], u=L.reduce((a,r)=>a+(Number(r.lots)||0),0);
     const tr=L.map(r=>{ const lk=mcLinkOk(r.k)&&r.p;
-      const nm=lk?`<button class="mc-lk" data-proj="${esc(r.p)}" data-di="${d==='x'?'':d}" onclick="mcGo(this)">${esc(r.nm)}</button>`:esc(r.nm);
+      const nm=lk?`<button class="mc-lk" data-proj="${esc(r.p)}" data-di="${d==='x'?'':d}" data-k="${esc(r.k)}" onclick="mcGo(this)">${esc(r.nm)}</button>`:esc(r.nm);
       return `<tr><td>${nm}${r.since?' <span class="mc-new">NEW</span>':''}<small>${esc(mcAddr(r.addr))}</small></td>`+
-        `<td class="n hm">${r.no?'MCST '+esc(r.no):''}<small>${r.formed?'formed '+mcYr(r.formed):''}</small></td>`+
+        `<td class="n hm">${r.tier===2?'2-tier MCST'+(r.nsub>1?' \u00d7'+r.nsub:''):(r.no?'MCST '+esc(r.no):'')}<small>${r.formed?'formed '+mcYr(r.formed):''}</small></td>`+
         `<td class="n">${Number(r.lots||0).toLocaleString()}<small>units</small></td></tr>`; }).join('');
     return `<div class="mc-dh">${d==='x'?'District not listed':'D'+String(d).padStart(2,'0')}<span>${L.length} development${L.length===1?'':'s'} · ${u.toLocaleString()} strata units</span></div><table class="mc-tb"><tbody>${tr}</tbody></table>`;
   }).join('');
   return `<div class="mc-kick">Managing agent</div><h3>${esc(j.agent)}</h3>`+
-    `<div class="mc-tiles">${tile(Number(j.n).toLocaleString(),'developments (MCSTs)')}${tile(Number(j.lots||0).toLocaleString(),'strata units')}${tile(j.nd,'districts')}${tile('#'+j.rank,'of '+j.of+' agents by developments')}</div>`+
-    body+`<div class="mc-foot">BCA register, last updated ${j.asof?fmtSD(j.asof):'—'}. Districts from each development's postal code. Names in bold open the PropertyAtlas page. Source: Management Corporation Strata Title (BCA), data.gov.sg, under the Singapore Open Data Licence v1.0.</div>`;
+    segs+`<div class="mc-tiles">${tile(rows.length.toLocaleString(),'developments')}${tile(fl.toLocaleString(),'strata units*')}${tile(fd,'districts')}${tile('#'+j.rank,'of '+j.of+' agents by number of MCSTs')}</div>`+mcPies(all,rows,j)+
+    body+`<div class="mc-foot">BCA register, last updated ${j.asof?fmtSD(j.asof):'—'}. District from the project's caveats, else BCA's development postal code. Residential, commercial and industrial follow the matched PropertyAtlas project; Other = not matched to caveats. Names in blue open the PropertyAtlas page. *Strata units only; single-owner buildings are not counted. Source: Management Corporation Strata Title (BCA), data.gov.sg, under the Singapore Open Data Licence v1.0.</div>`;
 }
-function mcGo(el){ mcClose(); pprOpen(el); }
+function mcGo(el){ mcClose(); const k=el.getAttribute('data-k');
+  if(k&&!mcSegOk(k)){ try{ if(typeof closeBuildingFull==='function') closeBuildingFull(); }catch(e){}
+    try{ setSegment(k==='ci'?'all':(k==='landed'?'landed':'nonlanded')); }catch(e){}
+    paOpenProject(el.getAttribute('data-proj'), el.getAttribute('data-di')||null); return; }
+  pprOpen(el); }
 
 function renderBuildingFull(){
   const el=document.getElementById('detailFull'); if(!el||!CUR_PIN) return;
