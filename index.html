@@ -6646,8 +6646,9 @@ function bfExploreHTML(has){
   const p=CUR_PIN; if(!p||!Array.isArray(BLD_TXNS)) return '';
   const T=[], t=(ic,title,desc,num,on,hot)=>T.push(`<button class="bfx-t${hot?' hot':''}" onclick="${on}">${BFX_IC[ic]}<span><b>${title}</b><small>${desc}</small>${num?`<i>${num}</i>`:''}</span></button>`);
   const rows=BLD_TXNS, isRes=!!RR_TYPES[p.t];
-  if(isRes){ const n=rows.filter(c=>/resale/i.test(c.tos||'')&&!(c.nu>1)&&estMon(c.sdRaw)<=12).length;
-    t('est','What’s my unit worth?','Instant estimate from resales in this project',n?n+' resale'+(n===1?'':'s')+' in 12 months':'',"ctaOpen('value')",true); }
+  if(isRes){ const rs=rows.filter(c=>/resale/i.test(c.tos||'')&&!(c.nu>1)), n=rs.filter(c=>estMon(c.sdRaw)<=12).length, n36=rs.filter(c=>estMon(c.sdRaw)<=36).length;
+    if(n36>=5) t('est','What’s my unit worth?','Instant estimate from resales in this project',n?n+' resale'+(n===1?'':'s')+' in 12 months':n36+' resales in 3 years',"ctaOpen('value')",true);
+    else t('est','What’s my unit worth?',(rs.length?'Only '+rs.length+' resale'+(rs.length===1?'':'s'):'No resales yet')+', so no PA estimate yet. We need at least 5. Talk to us instead','',"ctaOpen('value')",false); }
   if(has.dist) t('dist','Distribution Chart','Every unit, floor by floor, and which have sold','',"bfGo('dist','bfT-cav')");
   if(has.site||has.dchart) t('plan',has.site?'Site Plan & Floor Plans':'Floor Plans','Tap a stack to open its floor plan','',`bfGo('${has.site?'site':'dchart'}','bfT-cav')`);
   if(has.dev) t('dev','Developer Sales','Units sold each month and the median psf','',"bfGo('dev','bfT-cav')");
