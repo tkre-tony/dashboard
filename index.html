@@ -1549,7 +1549,7 @@ let CUR_PIN=null, BF_OPEN=false, BF_PAGE=0, BF_SIZE=25, BF_PERIOD='all'; let BF_
 let BF_RENT=null, BF_RENT_KEY=null;
 let BF_RRENT=null, BF_RRENT_KEY=null;
 let BF_LIST='cav', BF_RLIST=null, BF_RL_BED='all', BF_RL_PAGE=0;
-let BF_PEER=null, BF_PEER_KEY=null, BF_PEER_B='all', BF_PEER_RB=0;   // v9.9.98zzzh: Prices and peers (pa_project_peers RPC)
+let BF_PEER=null, BF_PEER_KEY=null, BF_PEER_B='all', BF_PEER_RB=0, BF_PEER_W=12;   // v9.9.98zzzl: window in months   // v9.9.98zzzh: Prices and peers (pa_project_peers RPC)
 let BF_UMIX=null, BF_UMIX_KEY=null, BF_DBLK=null, BF_DU=null, BF_DMODE='bed', BF_UMIX_SRC=null, BF_UMIX_CAV=null, BF_PU=null, BF_PU_KEY=null;   // v9.9.74 (S453): Distribution Chart (pa_unit_mix RPC)   // v9.9.73 (S453): All Caveats | All Rentals tab (pa_res_rent_list RPC)   // v9.9.72 (S453): residential rent & yield for the open condo / apartment / EC building (pa_res_rent RPC)
 let BF_CRENT=null, BF_CRENT_KEY=null;   // v9.9.64: REALIS street/district rents for the open commercial building (pa_commercial_rent RPC)   // v9.9.54: JTC rent benchmark for the open industrial building (pa_rent_benchmark RPC)
 
@@ -3605,7 +3605,7 @@ function rrYieldChart(qs){
   const pts=qs.filter(q=>q.rent_psf!=null&&q.sale_psf!=null&&q.sale_psf>0).map(q=>Object.assign({y:Number(q.rent_psf)*12/Number(q.sale_psf)*100},q));
   if(pts.length<2) return '';
   /* v9.9.72b: sale psf / rent psf / counts drawn inside the chart under each quarter (no scroll table) */
-  const W=640,H=262,L=96,R=626,T=26,B=150;
+  const W=Math.max(640,96+48+pts.length*62),H=262,L=96,R=W-14,T=26,B=150;   /* v9.9.98zzzm: widens with the quarters */
   const ys=pts.map(p=>p.y); let mn=Math.floor((Math.min.apply(null,ys)-0.2)*10)/10, mx=Math.ceil((Math.max.apply(null,ys)+0.2)*10)/10; if(mx-mn<0.4){mx+=0.2;mn-=0.2;}
   const X=i=>L+24+i*((R-L-48)/(pts.length-1)), Y=v=>B-(v-mn)/(mx-mn)*(B-T);
   const last=String(BF_RRENT.l12_to||'').slice(5,7), open=last&&!['03','06','09','12'].includes(last);
@@ -3621,7 +3621,8 @@ function rrYieldChart(qs){
       `<text x="${x}" y="${B+46}" text-anchor="middle" font-size="10.5" fill="#111827" ${mono}>${Number(p.sale_psf).toLocaleString()}</text>`+
       `<text x="${x}" y="${B+66}" text-anchor="middle" font-size="10.5" fill="#111827" ${mono}>${Number(p.rent_psf).toFixed(2)}</text>`+
       `<text x="${x}" y="${B+86}" text-anchor="middle" font-size="10" fill="#6B5B3E" ${mono}>${p.sale_n||0}·${p.rent_n||0}</text>`; }).join('');
-  return `<svg class="rr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Implied gross yield by quarter, with median sale psf and rent psf">${grid}${line}${lbls}${dots}</svg>`+(open?`<div class="rb-note" style="margin-top:2px">* Quarter not complete yet.</div>`:'');
+  const svg=`<svg class="rr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Implied gross yield by quarter, with median sale psf and rent psf"${W>640?` style="width:${W}px;max-width:none;direction:ltr"`:''}>${grid}${line}${lbls}${dots}</svg>`;
+  return (W>640?`<div style="overflow-x:auto;direction:rtl;-webkit-overflow-scrolling:touch">${svg}</div><div class="rb-note" style="margin-top:2px">${pts.length} quarters · scroll left for earlier ones.</div>`:svg)+(open?`<div class="rb-note" style="margin-top:2px">* Quarter not complete yet.</div>`:'');
 }
 // ===== v9.9.77 (S454): URA developer sales on the project page =====
 let BF_DS=null, BF_DS_KEY=null, BF_DSMODE='m';   // v9.9.78: chart mode m = monthly, c = cumulative
@@ -6798,7 +6799,10 @@ function pprOk(){ const p=CUR_PIN; return !!(p&&RR_TYPES[p.t]&&Array.isArray(BLD
 function pprEc(){ return !!(CUR_PIN&&CUR_PIN.t==='Executive Condominium'); }
 function pprDi(){ const p=CUR_PIN||{}; if(p.di) return parseInt(p.di,10); const m={}; (BLD_TXNS||[]).forEach(c=>{ if(c.di) m[c.di]=(m[c.di]||0)+1; });
   const k=Object.keys(m).sort((a,b)=>m[b]-m[a])[0]; return k?parseInt(k,10):null; }
-function pprRows(all){ return (BLD_TXNS||[]).filter(c=>!(c.nu>1)&&Number(c.psf)>0&&Number(c.pr)>0&&(all||estMon(c.sdRaw)<=12)); }
+function pprRows(all){ return (BLD_TXNS||[]).filter(c=>!(c.nu>1)&&Number(c.psf)>0&&Number(c.pr)>0&&(all||estMon(c.sdRaw)<=BF_PEER_W)); }
+function pprWl(){ return 'last '+BF_PEER_W+' months'; }
+function pprRedraw(){ const e=document.getElementById('bfT-ppr'); if(e){ const h=pprSectionHTML(); if(h) e.outerHTML=h; } else if(BF_OPEN) renderBuildingFull(); }
+function pprSetW(w){ if(BF_PEER_W===w) return; BF_PEER_W=w; pprRedraw(); loadPeers(); }
 function pprTn(t){ t=String(t||''); if(/freehold/i.test(t)) return 'Freehold'; const y=t.match(/(\d{4})/), l=t.match(/^(\d{2,3})\s*yrs?/i);
   return y?(l?l[1]:'99')+'-yr from '+y[1]:(l?l[1]+'-yr':''); }
 function pprRange(a){ const x=bfMoney(Math.min(...a)), y=bfMoney(Math.max(...a)); return x===y?x:x+' \u2013 '+y; }
@@ -6806,16 +6810,17 @@ const PPR_BS=['Under 500','500\u2013699','700\u2013899','900\u20131,099','1,100\
 function pprPsf(v){ return v==null?'—':'S$'+Math.round(v).toLocaleString()+' psf'; }
 async function loadPeers(){
   if(!pprOk()) return; const nm=rrProject(), di=pprDi(); if(!nm) return;
-  const key=nm+'|'+di; if(BF_PEER_KEY===key) return;
-  BF_PEER_KEY=key; BF_PEER=null; BF_PEER_B='all';
+  const key=nm+'|'+di+'|'+BF_PEER_W; if(BF_PEER_KEY===key) return;
+  if(BF_PEER_KEY&&BF_PEER_KEY.split('|')[0]!==nm){ BF_PEER_B='all'; BF_PEER_RB=0; BF_PEER_W=12; }
+  const k2=nm+'|'+di+'|'+BF_PEER_W; BF_PEER_KEY=k2; BF_PEER=null;
   const pts=bfPts(), c=pts.length?bfCentre(pts):null;
   try{
     const res=await fetch(SUPA_REST+'/rpc/pa_project_peers',{method:'POST',
       headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
-      body:JSON.stringify({p_project:nm,p_district:di,p_lat:c?c.lat:null,p_lng:c?c.lng:null,p_ec:pprEc()})});
+      body:JSON.stringify({p_project:nm,p_district:di,p_lat:c?c.lat:null,p_lng:c?c.lng:null,p_ec:pprEc(),p_months:BF_PEER_W})});
     const j=res.ok?await res.json():null;
-    if(BF_PEER_KEY!==key) return;
-    if(j&&typeof j==='object'){ BF_PEER=j; if(BF_OPEN) renderBuildingFull(); }
+    if(BF_PEER_KEY!==k2) return;
+    if(j&&typeof j==='object'){ BF_PEER=j; if(BF_OPEN) pprRedraw(); }
   }catch(e){ /* the comparison stays hidden */ }
 }
 function pprOpen(el){ const n=el.getAttribute('data-proj'), d=el.getAttribute('data-di');
@@ -6835,16 +6840,41 @@ function pprRentInner(){   /* v9.9.98zzzk */
       `<small>${esc(sub)}</small></div><div class="ppr-bar"><i style="width:${r.v?(r.v.r/mx*96).toFixed(1):0}%"></i></div>`+
       `<div class="ppr-v"><b>${r.v?'S$'+r.v.r.toLocaleString():'—'}</b><small>${r.v?'a month':''}</small></div></div>`; }).join('');
 }
-function pprRentPick(b){ BF_PEER_RB=b; const w=document.getElementById('pprRent'); if(w) w.innerHTML=pprRentInner(); }
+function pprRentPick(b){ BF_PEER_RB=b; const w=document.getElementById('pprRent'); if(w) w.innerHTML=pprRentInner();
+  const q=document.getElementById('pprRentQ'); if(q) q.innerHTML=pprRentQInner(); }
+function pprQl(d){ const t=new Date(String(d).slice(0,10)+'T00:00:00'); return 'Q'+(Math.floor(t.getMonth()/3)+1)+' '+String(t.getFullYear()).slice(2); }
+function pprRentQInner(){   /* v9.9.98zzzl: median rent by quarter, this project vs the district */
+  const RQ=(BF_PEER&&BF_PEER.rq)||{}, b=BF_PEER_RB;
+  const me={}, dd={}; (RQ.me||[]).forEach(x=>{ if(x.b===b) me[x.q]=x; }); (RQ.dist||[]).forEach(x=>{ if(x.b===b&&x.n>=5) dd[x.q]=x; });
+  const qs=[...new Set([...Object.keys(me),...Object.keys(dd)])].sort(); if(Object.keys(me).length<2) return '<p class="ppr-note">Not enough leases in this project for a quarterly line'+(b?' for this bedroom count':'')+'.</p>';
+  const vals=[...Object.values(me),...Object.values(dd)].map(x=>x.r), lo=Math.floor(Math.min(...vals)*0.92/100)*100, hi=Math.ceil(Math.max(...vals)*1.06/100)*100;
+  const W=760,H=250,L=60,R=730,T=22,B=212, X=i=>qs.length>1?L+(R-L)*i/(qs.length-1):(L+R)/2, Y=v=>B-(v-lo)/((hi-lo)||1)*(B-T);
+  const mono='font-family="ui-monospace,Menlo,Consolas,monospace"';
+  const grid=[0,0.5,1].map(t=>{ const v=Math.round(lo+(hi-lo)*t), y=Y(v).toFixed(1); return `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--bdr)"/><text x="${L-8}" y="${(+y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)" ${mono}>${v.toLocaleString()}</text>`; }).join('');
+  const cur=(()=>{ const t=new Date(); return t.getFullYear()+'-'+String(Math.floor(t.getMonth()/3)*3+1).padStart(2,'0')+'-01'; })();
+  const many=qs.length>12;
+  const xl=qs.map((q,i)=>(many&&(qs.length-1-i)%2)?'':`<text x="${X(i).toFixed(1)}" y="${B+20}" text-anchor="middle" font-size="11" fill="var(--mut)">${pprQl(q)}${q>=cur?'*':''}</text>`).join('');
+  const line=(m,st)=>{ const pts=qs.map((q,i)=>m[q]?[X(i),Y(m[q].r),m[q],q]:null).filter(Boolean);
+    return {d:pts.length>1?`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" ${st}/>`:'',p:pts}; };
+  const a=line(dd,'stroke="#C8932E" stroke-width="2" stroke-dasharray="5 4"'), c=line(me,'stroke="var(--g1)" stroke-width="2.5"');
+  const dots=a.p.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="#FFFCF5" stroke="#C8932E" stroke-width="1.6"><title>${pprQl(p[3])}: S$${p[2].r.toLocaleString()} (${p[2].n} leases)</title></circle>`).join('')+
+    c.p.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.6" fill="var(--g1)"><title>${pprQl(p[3])}: S$${p[2].r.toLocaleString()} (${p[2].n} leases)</title></circle>`).join('');
+  const lab=c.p.map((p,i)=>{ if(many&&i<c.p.length-4) return ''; const dv=dd[p[3]], up=!dv||p[2].r>=dv.r; return `<text x="${p[0].toFixed(1)}" y="${(up?p[1]-9:p[1]+17).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--txt)" ${mono}>${p[2].r.toLocaleString()}</text>`; }).join('');
+  return `<div style="display:flex;gap:16px;font-size:12px;color:var(--mut);margin:0 0 4px"><span><i style="display:inline-block;width:16px;height:3px;background:var(--g1);vertical-align:middle;margin-right:5px"></i>This project</span>`+
+    (a.p.length?`<span><i style="display:inline-block;width:16px;border-top:2px dashed #C8932E;vertical-align:middle;margin-right:5px"></i>D${String(pprDi()).padStart(2,'0')} median</span>`:'')+`</div>`+
+    `<svg viewBox="0 0 ${W} ${H}" class="bf-chart" preserveAspectRatio="xMidYMid meet">${grid}${xl}${a.d}${c.d}${dots}${lab}</svg>`+
+    `<p class="ppr-note">Median monthly rent of URA REALIS leases by quarter${b?', '+(b===4?'4+ bedrooms':b+'-bedroom'):', all leases'}; the district line needs at least 5 leases in a quarter. * Quarter not complete yet.</p>`;
+}
 function pprRentHTML(){
   const R=BF_PEER&&BF_PEER.rent; if(!R||!((R.dist||[]).length||(R.me||[]).length)) return '';
   const has=new Set([...(R.me||[]),...(R.dist||[])].map(x=>x.b)); if(!has.has(BF_PEER_RB)) BF_PEER_RB=0;
   const tabs=[0,1,2,3,4].filter(b=>has.has(b));
   const asof=R.asof?rrMon(R.asof):'';
-  return `<div class="bf-box" style="margin-top:12px"><h4>Rents compared${asof?' · 12 months to '+asof:''}</h4>`+
+  return `<div class="bf-box" style="margin-top:12px"><h4>Rents compared${asof?' · '+BF_PEER_W+' months to '+asof:''}</h4>`+
     `<div class="ppr-tabs">${tabs.map(b=>`<button class="bf-chip${BF_PEER_RB===b?' on':''}" onclick="pprRentPick(${b});this.parentNode.querySelectorAll('.bf-chip').forEach(x=>x.classList.toggle('on',x===this))">${b===0?'All leases':b===4?'4+ bedrooms':b+'-bedroom'}</button>`).join('')}</div>`+
     `<div id="pprRent">${pprRentInner()}</div>`+
-    `<p class="ppr-note">Median monthly rent of URA REALIS lease contracts (non-landed${pprEc()?', ECs only':''}), same projects as above. URA gives a size band, not the unit, so compare like for like with the bedroom tabs.</p></div>`;
+    `<p class="ppr-note">Median monthly rent of URA REALIS lease contracts (non-landed${pprEc()?', ECs only':''}), same projects as above. URA gives a size band, not the unit, so compare like for like with the bedroom tabs.</p></div>`+
+    ((BF_PEER.rq&&(BF_PEER.rq.me||[]).length)?`<div class="bf-box" style="margin-top:12px"><h4>Median rent by quarter · this project vs the district</h4><div id="pprRentQ">${pprRentQInner()}</div></div>`:'');
 }
 function pprPick(b){ BF_PEER_B=b; const w=document.getElementById('pprPeers'); if(w) w.innerHTML=pprPeersInner(); }
 function pprPeersInner(){
@@ -6852,10 +6882,10 @@ function pprPeersInner(){
   const mine=b==='all'?R:R.filter(c=>pprBand(c.area)===b);
   const pick=(o)=>{ if(!o) return null; if(b==='all') return o.n?{n:o.n,psf:o.psf,pr:o.pr}:null; const x=(o.bands||[]).find(z=>z.b===b); return x?{n:x.n,psf:x.psf,pr:x.pr}:null; };
   const tn=pprTn((BLD_TXNS.find(c=>c.tn)||{}).tn);
-  const rows=[{me:1,nm:p.n,sub:['This project',tn,mine.length?mine.length+' sale'+(mine.length===1?'':'s')+', last 12 months':'no sales in the last 12 months'].filter(Boolean).join(' · '),
+  const rows=[{me:1,nm:p.n,sub:['This project',tn,mine.length?mine.length+' sale'+(mine.length===1?'':'s')+', '+pprWl():'no sales in the '+pprWl()].filter(Boolean).join(' · '),
                psf:pprMed(mine.map(c=>+c.psf)),pr:pprMed(mine.map(c=>+c.pr))}];
-  const d=pick(J.dist); rows.push({dm:1,nm:'D'+String(di).padStart(2,'0')+' median',sub:(pprEc()?'All EC caveats':'All condo and apartment caveats')+', last 12 months'+(d?' · '+d.n.toLocaleString()+' sales':''),psf:d?d.psf:null,pr:d?d.pr:null});
-  (J.peers||[]).forEach(q=>{ const v=pick(q); rows.push({pe:1,nm:q.nm,di:q.di,sub:[bfFmtM(q.m),pprTn(q.tn),v?v.n+' sale'+(v.n===1?'':'s'):'no sales in this size'].filter(Boolean).join(' · '),psf:v?v.psf:null,pr:v?v.pr:null}); });
+  const d=pick(J.dist); rows.push({dm:1,nm:'D'+String(di).padStart(2,'0')+' median',sub:(pprEc()?'All EC caveats':'All condo and apartment caveats')+', '+pprWl()+(d?' · '+d.n.toLocaleString()+' sales':''),psf:d?d.psf:null,pr:d?d.pr:null});
+  (J.peers||[]).forEach(q=>{ const v=pick(q); rows.push({pe:1,nm:q.nm,di:q.di,sub:[bfFmtM(q.m),pprTn(q.tn),v?v.n+' sale'+(v.n===1?'':'s'):(b==='all'?'no sales in this period':'no sales in this size')].filter(Boolean).join(' · '),psf:v?v.psf:null,pr:v?v.pr:null}); });
   const mx=Math.max(1,...rows.map(r=>r.psf||0));
   return rows.map(r=>`<div class="ppr-row${r.me?' me':r.dm?' dm':''}"><div class="ppr-nm">`+
       (r.pe?`<button class="ppr-link" data-proj="${esc(r.nm)}" data-di="${r.di||''}" onclick="pprOpen(this)">${esc(maskAddress(r.nm))}</button>`:`<b>${esc(r.me?maskAddress(r.nm):r.nm)}</b>`)+
@@ -6897,12 +6927,12 @@ function pprSectionHTML(){
         let k; if(x.bed) k=String(x.bed); else { const fa=dcNz(c.addr), u=BF_UMIX.find(z=>z.fa===fa); k='t'+String((u&&u.bt)||x.lbl||'Other').trim(); }
         (g[k]=g[k]||[]).push(c); });
       const ks=Object.keys(g).sort((a,b)=>{ const na=a[0]!=='t', nb=b[0]!=='t'; return na&&nb?a-b:na?-1:nb?1:a.localeCompare(b); });
-      if(ks.length) out.push(`<div class="bf-box ppr-box"><h4>By bedroom type · last 12 months</h4><table class="bf-tb ppr-tb"><thead><tr><th>Type</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n ppr-hm">Price range</th><th class="n">Size (sq ft)</th></tr></thead><tbody>`+
+      if(ks.length) out.push(`<div class="bf-box ppr-box"><h4>By bedroom type · ${pprWl()}</h4><table class="bf-tb ppr-tb"><thead><tr><th>Type</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n ppr-hm">Price range</th><th class="n">Size (sq ft)</th></tr></thead><tbody>`+
         ks.map(k=>{ const a=g[k], pr=a.map(c=>+c.pr), ar=a.map(c=>+c.area).filter(x=>x>0), lo=Math.min(...ar), hi=Math.max(...ar);
           return `<tr><td>${k[0]==='t'?esc(k.slice(1)):k+'-Bedroom'}</td><td class="n">${a.length}</td><td class="n">S$${Math.round(pprMed(a.map(c=>+c.psf))).toLocaleString()}</td><td class="n ppr-hm">${pprRange(pr)}</td><td class="n">${lo===hi?lo.toLocaleString():lo.toLocaleString()+' – '+hi.toLocaleString()}</td></tr>`; }).join('')+
         `</tbody></table><p class="ppr-note">Each caveat matched to its unit in the developer’s brochure, not guessed from its size.</p></div>`); }
     const g={}; R.forEach(c=>{ (g[pprBand(c.area)]=g[pprBand(c.area)]||[]).push(c); });
-    out.push(`<div class="bf-box ppr-box"><h4>By unit size · last 12 months</h4><table class="bf-tb ppr-tb"><thead><tr><th>Size (sq ft)</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n">Median price</th><th class="n ppr-hm">Price range</th></tr></thead><tbody>`+
+    out.push(`<div class="bf-box ppr-box"><h4>By unit size · ${pprWl()}</h4><table class="bf-tb ppr-tb"><thead><tr><th>Size (sq ft)</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n">Median price</th><th class="n ppr-hm">Price range</th></tr></thead><tbody>`+
       Object.keys(g).sort((a,b)=>a-b).map(k=>{ const a=g[k], pr=a.map(c=>+c.pr);
         return `<tr><td>${PPR_BS[k]}</td><td class="n">${a.length}</td><td class="n">S$${Math.round(pprMed(a.map(c=>+c.psf))).toLocaleString()}</td><td class="n">${bfMoney(pprMed(pr))}</td><td class="n ppr-hm">${pprRange(pr)}</td></tr>`; }).join('')+
       `</tbody></table></div>`);
@@ -6915,12 +6945,12 @@ function pprSectionHTML(){
     peers=`<div class="bf-box" style="margin-top:12px"><h4>Compared with the district and the nearest ${pprEc()?'ECs':'condos'}</h4>`+
       `<div class="ppr-tabs">${tabs.map(b=>`<button class="bf-chip${BF_PEER_B===b?' on':''}" onclick="pprPick(${b==='all'?"'all'":b});this.parentNode.querySelectorAll('.bf-chip').forEach(x=>x.classList.toggle('on',x===this))">${b==='all'?'All units':PPR_B[b]}</button>`).join('')}</div>`+
       `<div id="pprPeers">${pprPeersInner()}</div>`+
-      `<p class="ppr-note">Median psf and price of single-unit caveats in the last 12 months, all sale types. Nearest = straight line from each project’s centre, same segment (${pprEc()?'ECs':'condos and apartments'}), at least 3 sales in the year. Psf varies with size, floor, age and tenure, so read this as context, not a valuation.</p></div>`;
+      `<p class="ppr-note">Median psf and price of single-unit caveats in the ${pprWl()}, all sale types. Nearest = straight line from each project’s centre, same segment (${pprEc()?'ECs':'condos and apartments'}), at least 3 sales in the last 12 months. Psf varies with size, floor, age and tenure, so read this as context, not a valuation.</p></div>`;
   }
   peers+=pprRentHTML();   /* v9.9.98zzzk */
   const yr=pprYearSVG();
   if(!out.length&&!peers&&!yr) return '';
-  return `<div class="bf-sec" id="bfT-ppr"><div class="bf-h">Prices and peers <span class="bf-cnt">URA caveats · last 12 months unless stated</span></div>`+
+  return `<div class="bf-sec" id="bfT-ppr"><div class="bf-h">Prices and peers <span class="bf-periods">${[12,6,3].map(w=>`<button class="bf-chip${BF_PEER_W===w?' on':''}" onclick="pprSetW(${w})">${w} months</button>`).join('')}</span></div>`+
     (out.length?`<div style="display:grid;gap:12px">${out.join('')}</div>`:'')+peers+yr+`</div>`;
 }
 function bfMixBlockHTML(){
