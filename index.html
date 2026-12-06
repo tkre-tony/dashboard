@@ -499,6 +499,41 @@ button.ppr-link{background:none;border:0;padding:0;font:inherit;font-size:14px;f
 .bf-ov>div:nth-last-child(-n+2){border-bottom:none}
 .bf-ov .k{color:var(--mut)}.bf-ov .v{color:var(--txt);font-weight:600;text-align:right}
 .bf-ov .v small{font-weight:400;color:var(--mut)}
+/* v9.9.98zzzn: Management box + managing-agent panel */
+.mc-box{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:4px 16px}
+.mc-row{display:flex;gap:16px;padding:11px 0;border-bottom:1px solid var(--bdr);font-size:13px}
+.mc-row:last-of-type{border-bottom:none}
+.mc-k{color:var(--mut);min-width:130px;flex:0 0 auto}
+.mc-v{flex:1;min-width:0;color:var(--txt)}
+.mc-ag{font:inherit;font-weight:700;color:var(--g1);background:none;border:none;padding:0;cursor:pointer;text-align:left;text-decoration:underline dotted;text-underline-offset:3px}
+.mc-ag:hover{text-decoration:underline}
+.mc-f{color:var(--mut);font-size:12px;margin-top:3px}
+.mc-prev{font-size:12px;margin-top:3px;color:var(--txt)}
+.mc-new{display:inline-block;background:var(--gold);color:#fff;font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.mc-src{font-size:11px;color:var(--mut);padding:2px 0 10px;line-height:1.45}
+.mc-ov{position:fixed;inset:0;background:rgba(17,24,39,.45);z-index:9000;display:none;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow-y:auto}
+.mc-ov.show{display:flex}
+.mc-pan{position:relative;background:var(--bg);border-radius:12px;max-width:880px;width:100%;padding:22px 24px 18px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.mc-x{position:absolute;top:10px;right:12px;font-size:26px;line-height:1;background:none;border:none;color:var(--mut);cursor:pointer}
+.mc-kick{font-size:11px;font-weight:700;letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
+.mc-pan h3{font-family:var(--serif);font-size:22px;margin:4px 34px 12px 0;color:var(--navy)}
+.mc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.mc-tiles div{background:var(--srf);border:1px solid var(--bdr);border-radius:8px;padding:9px 11px}
+.mc-tiles b{display:block;font-size:19px;color:var(--navy)}.mc-tiles small{color:var(--mut);font-size:11px}
+.mc-dh{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--bdr)}
+.mc-dh span{font-weight:400;text-transform:none;letter-spacing:0}
+.mc-tb{width:100%;border-collapse:collapse;font-size:13px}
+.mc-tb td{padding:7px 6px;border-bottom:1px solid var(--bdr);vertical-align:top}
+.mc-tb td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mc-tb small{display:block;color:var(--mut);font-size:11px}
+.mc-lk{font:inherit;font-weight:700;color:var(--g1);background:none;border:none;padding:0;cursor:pointer;text-align:left}
+.mc-lk:hover{text-decoration:underline}
+.mc-load{padding:30px 4px;color:var(--mut)}
+.mc-foot{font-size:11px;color:var(--mut);margin-top:12px;line-height:1.45}
+html.mc-open{overflow:hidden}
+@media (max-width:640px){.mc-row{flex-direction:column;gap:3px}.mc-k{min-width:0}
+  .mc-ov{padding:0}.mc-pan{border-radius:0;min-height:100%;padding:18px 14px}
+  .mc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-tb .hm{display:none}}
 .bf-specs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;margin:10px 0 0;padding:12px 18px;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;font-size:13px;line-height:1.45;color:var(--txt)}.bf-specs b{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a7a5c;font-weight:600}   /* v9.9.86 */
 .bf-about-p{margin:0;background:var(--srf);border:1px solid var(--bdr);border-left:3px solid #b08d57;border-radius:10px;padding:14px 18px;font-size:14.5px;line-height:1.62;color:var(--txt);max-width:none}   /* v9.9.82 */
 @media (max-width:760px){.bf-ov{grid-template-columns:1fr}.bf-ov>div:nth-last-child(2){border-bottom:1px solid var(--bdr)}}
@@ -7288,6 +7323,77 @@ function bfExploreHTML(has){
   if(T.length<3) return '';
   return `<div class="bf-sec"><div class="bf-h">Explore this project</div><div class="bfx">${T.join('')}</div></div>`;
 }
+/* v9.9.98zzzn (S470): Management box (BCA MCST register) + managing-agent portfolio panel */
+let BF_MCST=null, BF_MCST_KEY=null;
+function mcKey(){ const p=CUR_PIN; if(!p) return null;
+  const nm=(p.res&&typeof rrProject==='function'&&rrProject())||String(p.n||'').toUpperCase().trim();
+  return nm?nm+'|'+(p.res?1:0):null; }
+function mcHdr(){ return {'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON}; }
+async function loadMcst(){
+  const key=mcKey(); if(!key||BF_MCST_KEY===key) return;
+  BF_MCST_KEY=key; BF_MCST=null; const i=key.lastIndexOf('|');
+  try{
+    const r=await fetch(SUPA_REST+'/rpc/pa_project_mcst',{method:'POST',headers:mcHdr(),
+      body:JSON.stringify({p_project:key.slice(0,i),p_res:key.slice(i+1)==='1'})});
+    const j=r.ok?await r.json():null;
+    if(BF_MCST_KEY!==key) return;
+    if(j&&typeof j==='object'){ j._k=key; BF_MCST=j; const e=document.getElementById('bfT-mcst'); if(e) e.innerHTML=mcSectionInner(); }
+  }catch(e){ /* box stays hidden */ }
+}
+function mcYr(d){ return d?String(d).slice(0,4):''; }
+function mcAddr(a){ return String(a||'').replace(/\s*\d{5,6}\s*$/,'').trim(); }
+function mcSectionInner(){
+  const J=BF_MCST; if(!J||J._k!==mcKey()) return '';
+  const R=Array.isArray(J.rows)?J.rows:[]; if(!R.length) return '';
+  const rows=R.map(r=>{
+    const who=r.self?'<b>Self-managed by the MCST</b>'
+      :(r.ag?`<button class="mc-ag" data-ag="${esc(r.ag)}" onclick="mcOpenAgent(this)">${esc(r.ag)}</button>`:'<span style="color:var(--mut)">No managing agent listed</span>');
+    const since=r.since?`<span class="mc-new">NEW</span> <small style="color:var(--mut)">since ${fmtSD(r.since)}</small>`:'';
+    const pv=Array.isArray(r.prev)&&r.prev.length?`<div class="mc-prev">Previously ${r.prev.map(x=>x.self?'self-managed':esc(x.ag||'no agent listed')+(x.to?` <small style="color:var(--mut)">(last listed ${fmtSD(x.to)})</small>`:'')).join(', ')}</div>`:'';
+    const f=[r.no?'MCST '+esc(r.no):'', r.formed?'formed '+mcYr(r.formed):'', r.lots?Number(r.lots).toLocaleString()+' strata units':'', r.tel?'office '+esc(r.tel):''].filter(Boolean).join(' · ');
+    const k=R.length>1?esc(r.nm||'MCST'):'Managing agent';
+    return `<div class="mc-row"><div class="mc-k">${k}</div><div class="mc-v">${who}${since}${pv}${f?`<div class="mc-f">${f}</div>`:''}</div></div>`;
+  }).join('');
+  return `<div class="bf-sec"><div class="bf-h">Management <span class="bf-cnt">BCA register · last updated ${J.asof?fmtSD(J.asof):'—'}</span></div>`+
+    `<div class="mc-box">${rows}<div class="mc-src">Tap the managing agent to see every development it manages. Source: Management Corporation Strata Title (BCA), data.gov.sg, under the Singapore Open Data Licence v1.0. Agent changes are shown from the release in which BCA records them.</div></div></div>`;
+}
+function mcShow(inner,ag){
+  let o=document.getElementById('mcOv');
+  if(!o){ o=document.createElement('div'); o.id='mcOv'; o.className='mc-ov'; o.addEventListener('click',e=>{ if(e.target===o) mcClose(); }); document.body.appendChild(o); }
+  o.innerHTML=`<div class="mc-pan" role="dialog" aria-modal="true" aria-label="Developments managed by ${esc(ag)}"><button class="mc-x" onclick="mcClose()" aria-label="Close">×</button>${inner}</div>`;
+  o.classList.add('show'); document.documentElement.classList.add('mc-open'); }
+function mcClose(){ const o=document.getElementById('mcOv'); if(o) o.classList.remove('show'); document.documentElement.classList.remove('mc-open'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') mcClose(); });
+let MC_AG_SEQ=0;
+async function mcOpenAgent(el){
+  const ag=el.getAttribute('data-ag'); if(!ag) return; const seq=++MC_AG_SEQ;
+  mcShow(`<div class="mc-kick">Managing agent</div><h3>${esc(ag)}</h3><div class="mc-load">Loading developments…</div>`,ag);
+  try{
+    const r=await fetch(SUPA_REST+'/rpc/pa_agent_portfolio',{method:'POST',headers:mcHdr(),body:JSON.stringify({p_agent:ag})});
+    const j=r.ok?await r.json():null; if(seq!==MC_AG_SEQ) return;
+    if(!j||!Array.isArray(j.rows)) throw 0;
+    mcShow(mcAgentHTML(j),ag);
+  }catch(e){ if(seq===MC_AG_SEQ) mcShow(`<div class="mc-kick">Managing agent</div><h3>${esc(ag)}</h3><div class="mc-load">The list could not be loaded right now. Please try again.</div>`,ag); }
+}
+function mcLinkOk(k){ if(!k) return false; if(!isRes(fSeg)) return k==='ci'; return fSeg==='landed'?k==='landed':k==='nonlanded'; }
+function mcAgentHTML(j){
+  const g={}; j.rows.forEach(r=>{ const d=r.di==null?'x':r.di; (g[d]=g[d]||[]).push(r); });
+  const ds=Object.keys(g).sort((a,b)=>a==='x'?1:b==='x'?-1:Number(a)-Number(b));
+  const tile=(b,s)=>`<div><b>${b}</b><small>${s}</small></div>`;
+  const body=ds.map(d=>{ const L=g[d], u=L.reduce((a,r)=>a+(Number(r.lots)||0),0);
+    const tr=L.map(r=>{ const lk=mcLinkOk(r.k)&&r.p;
+      const nm=lk?`<button class="mc-lk" data-proj="${esc(r.p)}" data-di="${d==='x'?'':d}" onclick="mcGo(this)">${esc(r.nm)}</button>`:esc(r.nm);
+      return `<tr><td>${nm}${r.since?' <span class="mc-new">NEW</span>':''}<small>${esc(mcAddr(r.addr))}</small></td>`+
+        `<td class="n hm">${r.no?'MCST '+esc(r.no):''}<small>${r.formed?'formed '+mcYr(r.formed):''}</small></td>`+
+        `<td class="n">${Number(r.lots||0).toLocaleString()}<small>units</small></td></tr>`; }).join('');
+    return `<div class="mc-dh">${d==='x'?'District not listed':'D'+String(d).padStart(2,'0')}<span>${L.length} development${L.length===1?'':'s'} · ${u.toLocaleString()} strata units</span></div><table class="mc-tb"><tbody>${tr}</tbody></table>`;
+  }).join('');
+  return `<div class="mc-kick">Managing agent</div><h3>${esc(j.agent)}</h3>`+
+    `<div class="mc-tiles">${tile(Number(j.n).toLocaleString(),'developments (MCSTs)')}${tile(Number(j.lots||0).toLocaleString(),'strata units')}${tile(j.nd,'districts')}${tile('#'+j.rank,'of '+j.of+' agents by developments')}</div>`+
+    body+`<div class="mc-foot">BCA register, last updated ${j.asof?fmtSD(j.asof):'—'}. Districts from each development's postal code. Names in bold open the PropertyAtlas page. Source: Management Corporation Strata Title (BCA), data.gov.sg, under the Singapore Open Data Licence v1.0.</div>`;
+}
+function mcGo(el){ mcClose(); pprOpen(el); }
+
 function renderBuildingFull(){
   const el=document.getElementById('detailFull'); if(!el||!CUR_PIN) return;
   const p=CUR_PIN, hcol=TYPE_COLORS[p.t]||'#888';
@@ -7336,6 +7442,7 @@ function renderBuildingFull(){
     ${bfGoodHTML()}
     ${bfExploreHTML({dist:dcOk(),site:!!galTab('site'),dchart:!!galTab('dchart'),dev:dsOk(),rent:!!_rrH,loc:!!_locH})}
     ${bfOverviewHTML()}
+    <div id="bfT-mcst">${mcSectionInner()}</div>
     <div id="bfT-loc">${_locH}</div>
     ${bfNearbyHTML()}
     ${bfStatsHTML()}
@@ -7381,6 +7488,7 @@ function renderBuildingFull(){
   loadProjUnits();
   loadDevSales();
   loadPeers();   /* v9.9.98zzzh */
+  loadMcst();   /* v9.9.98zzzn */
 }
 
 function apply(){
