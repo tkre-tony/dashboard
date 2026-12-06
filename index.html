@@ -805,6 +805,41 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .drange{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap;font-size:12px;color:var(--mut,#5b6472)}
 .drange input[type=date]{font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--bd,#d6d9e0);border-radius:6px;background:var(--srf,#fff);color:var(--ink,#1a2332);min-width:0}
 .drange .btn{padding:4px 10px;font-size:12px}
+
+/* v9.9.98zzt: project-page call-to-action bar + lead form */
+.cta-bar{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cta-bar button{font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;border-radius:999px;padding:9px 14px;cursor:pointer;border:1px solid var(--bdr);background:#fff;color:var(--navy);white-space:nowrap}
+.cta-bar button:hover{border-color:var(--navy)}
+.cta-bar .cta-main{background:var(--gold);border-color:var(--gold);color:#fff}
+.cta-bar .cta-main:hover{background:#b07d1f;border-color:#b07d1f}
+.cta-bar .cta-bro{border:none;background:none;color:var(--g1);text-decoration:underline;padding:9px 4px}
+@media (max-width:820px){
+  .cta-bar{position:fixed;left:0;right:0;bottom:0;z-index:900;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--srf);border-top:1px solid var(--bdr);box-shadow:0 -4px 14px rgba(21,35,63,.08);justify-content:center;gap:6px}
+  .cta-bar button{padding:8px 11px;font-size:12px}
+  .cta-bar .cta-bro{display:none}
+  .bf-body{padding-bottom:70px}
+}
+.cta-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px}
+.cta-box{background:var(--srf);border-radius:14px;max-width:460px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.cta-hd{background:var(--navy);color:#fff;padding:16px 20px;display:flex;align-items:flex-start;gap:12px}
+.cta-hd b{font-family:var(--serif);font-size:18px;display:block}.cta-hd span{font-size:12px;opacity:.75}
+.cta-hd button{margin-left:auto;background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
+.cta-bd{padding:16px 20px 20px}
+.cta-int{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.cta-int label{flex:1 1 auto;text-align:center;border:1px solid var(--bdr);border-radius:8px;padding:8px 6px;font-size:13px;font-weight:600;cursor:pointer;color:var(--navy);background:#fff}
+.cta-int input{display:none}.cta-int input:checked+span{color:#fff}
+.cta-int label:has(input:checked){background:var(--navy);border-color:var(--navy);color:#fff}
+.cta-f{display:block;margin:0 0 10px}.cta-f>span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:600}
+.cta-f input,.cta-f select,.cta-f textarea{width:100%;box-sizing:border-box;border:1px solid var(--bdr);border-radius:8px;padding:9px 10px;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;color:var(--txt)}
+.cta-row{display:flex;gap:8px}.cta-row .cta-f{flex:1}
+.cta-note{font-size:12.5px;color:var(--mut);background:var(--srf2);border-radius:8px;padding:9px 11px;margin:0 0 12px;line-height:1.45}
+.cta-ck{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--mut);line-height:1.45;margin:4px 0 12px}
+.cta-ck input{margin-top:2px}
+.cta-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.cta-go{width:100%;background:var(--gold);color:#fff;border:none;border-radius:8px;padding:12px;font-weight:700;font-size:14px;cursor:pointer}
+.cta-go[disabled]{opacity:.6;cursor:wait}
+.cta-msg{font-size:13px;margin-top:10px;min-height:1em}.cta-msg.err{color:#b42318}.cta-msg.ok{color:#067647}
+.cta-done{text-align:center;padding:26px 10px}.cta-done b{display:block;font-family:var(--serif);font-size:20px;color:var(--navy);margin-bottom:6px}
 </style>
 <script type="application/ld+json">
 {
@@ -6338,6 +6373,115 @@ function bfOpenOnMap(){
   if(pts.length>1){ const b=new maplibregl.LngLatBounds(); pts.forEach(x=>b.extend([x.lng,x.lat])); map.fitBounds(b,{padding:120,maxZoom:17}); }
   else map.flyTo({center:[pts[0].lng,pts[0].lat],zoom:Math.max(map.getZoom(),16.5),speed:1.4});
 }
+/* ── v9.9.98zzt: project-page call-to-action + lead capture (Supabase function project-lead -> pa_leads + email) ── */
+const CTA_FN='https://xywgocvjuygudzrduvwr.supabase.co/functions/v1/project-lead';
+const CTA_CONSENT='I agree that TK Real Estate (PropertyAtlas) may contact me about this request by phone, WhatsApp or email. My details are used only for this request.';
+const CTA_INT={value:['What’s my unit worth?','We’ll send you a free estimate for your unit, based on recent sales in the project.'],
+  sell:['Sell','Tell us about your unit and we’ll be in touch about selling it.'],
+  buy:['Buy','Tell us what you’re looking for in this project.'],
+  lease:['Lease','Looking to rent out or to rent here? Leave your details.']};
+function ctaProject(){ const p=CUR_PIN; if(!p) return ''; return (RR_TYPES[p.t]&&rrProject())||String(p.n||'').toUpperCase(); }
+function ctaBarHTML(){
+  const p=CUR_PIN; if(!p) return '';
+  return `<div class="cta-bar"><button class="cta-main" onclick="ctaOpen('value')">What’s my unit worth?</button>`+
+    `<button onclick="ctaOpen('sell')">Sell</button><button onclick="ctaOpen('buy')">Buy</button><button onclick="ctaOpen('lease')">Lease</button>`+
+    (RR_TYPES[p.t]?`<button class="cta-bro" onclick="ctaBroOpen()">Have the e-brochure? Share it</button>`:'')+`</div>`;
+}
+function ctaUnits(){
+  try{ const k=(typeof umixProject==='function')?umixProject():null;
+    if(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX.length&&BF_UMIX_KEY===k) return BF_UMIX.filter(u=>!u.cx&&!u.ph); }catch(e){}
+  return null;
+}
+function ctaClose(){ const o=document.getElementById('ctaOv'); if(o) o.remove(); document.removeEventListener('keydown',ctaEsc); }
+function ctaEsc(e){ if(e.key==='Escape') ctaClose(); }
+function ctaShell(title,sub,body){
+  ctaClose();
+  const o=document.createElement('div'); o.id='ctaOv'; o.className='cta-ov';
+  o.innerHTML=`<div class="cta-box" role="dialog" aria-modal="true"><div class="cta-hd"><div><b>${esc(title)}</b><span>${esc(sub)}</span></div><button aria-label="Close" onclick="ctaClose()">×</button></div><div class="cta-bd">${body}</div></div>`;
+  o.addEventListener('click',e=>{ if(e.target===o) ctaClose(); }); document.body.appendChild(o); document.addEventListener('keydown',ctaEsc);
+  return o;
+}
+function ctaOpen(intent){
+  const proj=ctaProject(), us=ctaUnits();
+  const ints=Object.keys(CTA_INT).map(k=>`<label><input type="radio" name="ctaInt" value="${k}"${k===intent?' checked':''} onchange="ctaIntNote()"><span>${k==='value'?'Estimate':CTA_INT[k][0]}</span></label>`).join('');
+  let unitF;
+  if(us){
+    const blks=[...new Set(us.map(u=>String(u.blk||'')))].filter(Boolean).sort((a,b)=>(parseInt(a)||0)-(parseInt(b)||0)||a.localeCompare(b));
+    const pre=us.find(u=>BF_DU&&u.fa===BF_DU);
+    unitF=`<div class="cta-row">`+(blks.length>1?`<label class="cta-f"><span>Block</span><select id="ctaBlk" onchange="ctaFillUnits()"><option value="">Choose</option>${blks.map(b=>`<option${pre&&String(pre.blk)===b?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`:'')+
+      `<label class="cta-f"><span>Unit (optional)</span><select id="ctaUnit"></select></label></div>`;
+    setTimeout(()=>{ ctaFillUnits(pre); },0);
+  } else {
+    unitF=`<div class="cta-row"><label class="cta-f"><span>Block (optional)</span><input id="ctaBlkT" maxlength="12"></label><label class="cta-f"><span>Unit (optional)</span><input id="ctaUnitT" maxlength="12" placeholder="#08-12"></label></div>`;
+  }
+  ctaShell(CTA_INT[intent][0], proj,
+    `<div class="cta-int">${ints}</div><div class="cta-note" id="ctaNote">${esc(CTA_INT[intent][1])}</div>${unitF}`+
+    `<label class="cta-f"><span>Name</span><input id="ctaName" maxlength="80" autocomplete="name"></label>`+
+    `<div class="cta-row"><label class="cta-f"><span>Mobile</span><input id="ctaMob" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="9123 4567"></label>`+
+    `<label class="cta-f"><span>Email</span><input id="ctaEmail" maxlength="120" type="email" autocomplete="email"></label></div>`+
+    `<label class="cta-f"><span>Message (optional)</span><textarea id="ctaMsg" rows="2" maxlength="1500"></textarea></label>`+
+    `<div class="cta-hp" aria-hidden="true"><input id="ctaHp" tabindex="-1" autocomplete="off"></div>`+
+    `<label class="cta-ck"><input type="checkbox" id="ctaOk"><span>${esc(CTA_CONSENT)}</span></label>`+
+    `<button class="cta-go" id="ctaGo" onclick="ctaSubmit()">Send</button><div class="cta-msg" id="ctaMsgOut"></div>`);
+}
+function ctaFillUnits(pre){
+  const sel=document.getElementById('ctaUnit'); if(!sel) return; const us=ctaUnits()||[];
+  const bEl=document.getElementById('ctaBlk'), b=bEl?bEl.value:null;
+  const list=us.filter(u=>!bEl||String(u.blk)===b).sort((x,y)=>(y.fl-x.fl)||String(x.unit).localeCompare(String(y.unit)));
+  sel.innerHTML=`<option value="">${bEl&&!b?'Choose a block first':'Choose'}</option>`+list.map(u=>`<option value="${esc(u.fa)}"${pre&&u.fa===pre.fa?' selected':''}>${esc(u.unit)} · ${esc(u.tc||'')}${u.sqft?' · '+Number(u.sqft).toLocaleString()+' sq ft':''}</option>`).join('');
+}
+function ctaIntNote(){ const v=(document.querySelector('input[name=ctaInt]:checked')||{}).value; const n=document.getElementById('ctaNote'), h=document.querySelector('#ctaOv .cta-hd b'); if(v&&n) n.textContent=CTA_INT[v][1]; if(v&&h) h.textContent=CTA_INT[v][0]; }
+function ctaVal(id){ const e=document.getElementById(id); return e?String(e.value||'').trim():''; }
+function ctaOut(t,cls){ const m=document.getElementById('ctaMsgOut'); if(m){ m.textContent=t; m.className='cta-msg '+(cls||''); } }
+async function ctaPost(body){
+  const r=await fetch(CTA_FN,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(body)});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok||!j.ok) throw new Error(j.error||'Something went wrong. Please try again.');
+  return j;
+}
+async function ctaSubmit(){
+  const intent=(document.querySelector('input[name=ctaInt]:checked')||{}).value||'value';
+  const name=ctaVal('ctaName'), mobile=ctaVal('ctaMob'), email=ctaVal('ctaEmail');
+  if(!name){ ctaOut('Please enter your name.','err'); return; }
+  if(!mobile&&!email){ ctaOut('Please give a mobile number or an email.','err'); return; }
+  if(!document.getElementById('ctaOk').checked){ ctaOut('Please tick the consent box.','err'); return; }
+  let block='',unit='',utype='';
+  const us=ctaUnits(), fa=ctaVal('ctaUnit');
+  if(us&&fa){ const u=us.find(x=>x.fa===fa); if(u){ block=String(u.blk||''); unit=String(u.unit||''); utype=[u.bt,u.tc,u.sqft?Number(u.sqft).toLocaleString()+' sq ft':''].filter(Boolean).join(' · '); } }
+  else if(us){ block=ctaVal('ctaBlk'); }
+  else { block=ctaVal('ctaBlkT'); unit=ctaVal('ctaUnitT'); }
+  const go=document.getElementById('ctaGo'); go.disabled=true; ctaOut('Sending…');
+  try{
+    await ctaPost({action:'lead',intent,project:ctaProject(),block,unit,unit_type:utype,name,mobile,email,message:ctaVal('ctaMsg'),
+      consent:true,consent_text:CTA_CONSENT,page_url:location.href,hp:ctaVal('ctaHp')});
+    document.querySelector('#ctaOv .cta-bd').innerHTML=`<div class="cta-done"><b>Thank you, ${esc(name.split(' ')[0])}.</b>We’ve received your request and will be in touch shortly.</div><button class="cta-go" onclick="ctaClose()">Close</button>`;
+  }catch(e){ go.disabled=false; ctaOut(e.message,'err'); }
+}
+function ctaBroOpen(){
+  ctaShell('Share the e-brochure', ctaProject(),
+    `<div class="cta-note">Have this project’s e-brochure? Share the PDF and we’ll add its floor plans and unit mix to this page, for everyone. We review every file before anything goes live.</div>`+
+    `<label class="cta-f"><span>Brochure PDF (up to 50 MB)</span><input id="ctaFile" type="file" accept="application/pdf,.pdf"></label>`+
+    `<div class="cta-row"><label class="cta-f"><span>Name (optional)</span><input id="ctaName" maxlength="80"></label><label class="cta-f"><span>Email (optional)</span><input id="ctaEmail" type="email" maxlength="120"></label></div>`+
+    `<label class="cta-f"><span>Note (optional)</span><textarea id="ctaMsg" rows="2" maxlength="1500"></textarea></label>`+
+    `<label class="cta-ck"><input type="checkbox" id="ctaOk"><span>I have the right to share this file. ${esc(CTA_CONSENT)}</span></label>`+
+    `<button class="cta-go" id="ctaGo" onclick="ctaBroUpload()">Upload</button><div class="cta-msg" id="ctaMsgOut"></div>`);
+}
+async function ctaBroUpload(){
+  const f=(document.getElementById('ctaFile').files||[])[0];
+  if(!f){ ctaOut('Please choose the PDF.','err'); return; }
+  if(!/\.pdf$/i.test(f.name)){ ctaOut('Please choose a PDF file.','err'); return; }
+  if(f.size>50*1024*1024){ ctaOut('The PDF must be under 50 MB.','err'); return; }
+  if(!document.getElementById('ctaOk').checked){ ctaOut('Please tick the box to continue.','err'); return; }
+  const go=document.getElementById('ctaGo'); go.disabled=true; ctaOut('Uploading…');
+  try{
+    const proj=ctaProject();
+    const u=await ctaPost({action:'brochure_url',project:proj,filename:f.name,size:f.size});
+    const up=await fetch(u.signedUrl,{method:'PUT',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:f});
+    if(!up.ok) throw new Error('Upload failed. Please try again.');
+    await ctaPost({action:'brochure_done',project:proj,path:u.path,name:ctaVal('ctaName'),email:ctaVal('ctaEmail'),message:ctaVal('ctaMsg'),consent:true,consent_text:'I have the right to share this file. '+CTA_CONSENT,page_url:location.href});
+    document.querySelector('#ctaOv .cta-bd').innerHTML=`<div class="cta-done"><b>Thank you!</b>We’ve received the brochure and will add it to this page after review.</div><button class="cta-go" onclick="ctaClose()">Close</button>`;
+  }catch(e){ go.disabled=false; ctaOut(e.message,'err'); }
+}
 function renderBuildingFull(){
   const el=document.getElementById('detailFull'); if(!el||!CUR_PIN) return;
   const p=CUR_PIN, hcol=TYPE_COLORS[p.t]||'#888';
@@ -6345,7 +6489,7 @@ function renderBuildingFull(){
     <div class="bf-title"><h2>${esc(maskAddress(p.n))}</h2>
       <div class="badges"><span class="badge" style="background:${hcol}22;color:${hcol}">${p.t}</span>
       ${p.rg?`<span class="badge">${p.rg}</span>`:''}${p.ar?`<span class="badge">${esc(p.ar)}</span>`:''}${p.di?`<span class="badge dist">D${p.di}</span>`:''}</div>
-    </div></div>`;
+    </div>${ctaBarHTML()}</div>`;   /* v9.9.98zzt: call-to-action bar in the sticky header */
   if(!BLD_TXNS){ el.innerHTML=head+'<div class="note" style="padding:40px;color:var(--mut)">Loading caveats\u2026</div>'; return; }
   const all=bfFiltered(), sorted=bfSorted(all), total=sorted.length;
   const pages=Math.max(1,Math.ceil(total/BF_SIZE));
