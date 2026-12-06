@@ -891,6 +891,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .detailfull .bf-tb td{padding:7px 6px}
   .detailfull table{max-width:100%}
 }
+
+/* v9.9.98zzze: floor plan zoom */
+.fpz-bar{display:flex;gap:6px;justify-content:center;align-items:center;margin:0 0 8px;font-size:12px;color:var(--mut)}
+.fpz-bar button{border:1px solid var(--bdr);background:#fff;border-radius:6px;min-width:34px;height:30px;padding:0 10px;font:inherit;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer}
+.fpz-bar button:disabled{opacity:.35;cursor:default}
+.fpz{max-height:72vh;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid #e5e2da;border-radius:6px;background:#fff}
+.fpm .fpz img{border:0;border-radius:0;max-height:72vh;max-width:100%;cursor:zoom-in}
+.fpz.z img{max-height:none;max-width:none;cursor:zoom-out}
 </style>
 <script type="application/ld+json">
 {
@@ -3543,11 +3551,26 @@ function fpHost(){ let h=document.getElementById('fpHost'); if(!h){ h=document.c
 function fpClose(){ FLP_OPEN=false; fpHost().innerHTML=''; if(!document.getElementById('dcmHost')||!document.getElementById('dcmHost').innerHTML) document.documentElement.style.overflow=''; }
 function fpShow(t, inner){ FLP_OPEN=true; document.documentElement.style.overflow='hidden';
   fpHost().innerHTML=`<div class="fpm-ov" onclick="if(event.target===this)fpClose()"><div class="fpm" role="dialog" aria-modal="true" aria-label="Floor plan"><button class="fpm-x" aria-label="Close" onclick="fpClose()">×</button><h3>Floor plan · ${esc(t)}</h3>${inner}</div></div>`; }
+const FPZ=[0,1,2,3];   /* v9.9.98zzze: 0 = fit, then n x frame width */
+function fpImg(url,t){ return `<div class="fpz-bar"><button type="button" onclick="fpZoom(-1)" aria-label="Zoom out">−</button><button type="button" onclick="fpZoom(0)">Fit</button><button type="button" onclick="fpZoom(1)" aria-label="Zoom in">+</button><span id="fpzLbl">Tap the plan to enlarge</span></div>`+
+  `<div class="fpz" id="fpzBox"><img src="${url}" alt="Floor plan ${esc(t)}" onclick="fpZoom(1,event)"/></div>`; }
+let FPZ_I=0;
+function fpZoom(d,ev){ const box=document.getElementById('fpzBox'); if(!box) return; const im=box.querySelector('img'); if(!im) return;
+  let fx=.5,fy=.5;
+  if(ev&&FPZ_I>0){ const r=im.getBoundingClientRect(); fx=(ev.clientX-r.left)/r.width; fy=(ev.clientY-r.top)/r.height; }
+  else if(ev){ const r=im.getBoundingClientRect(); fx=(ev.clientX-r.left)/r.width; fy=(ev.clientY-r.top)/r.height; }
+  FPZ_I = d===0 ? 0 : Math.max(0,Math.min(FPZ.length-1, (d>0 && FPZ_I===FPZ.length-1 && ev) ? 0 : FPZ_I+d));
+  const z=FPZ[FPZ_I];
+  box.classList.toggle('z',z>0); im.style.width=z>0?(box.clientWidth*z)+'px':''; im.style.height='';
+  if(z>0){ box.scrollLeft=Math.max(0,im.offsetWidth*fx-box.clientWidth/2); box.scrollTop=Math.max(0,im.offsetHeight*fy-box.clientHeight/2); }
+  const l=document.getElementById('fpzLbl'); if(l) l.textContent=z===0?'Tap the plan to enlarge':(z===1?'Full width · scroll to move':z+'× · scroll to move');
+}
 function fpOpenEl(el){ fpOpen(el.getAttribute('data-pf'), el.getAttribute('data-t')); }
 async function fpOpen(pf, t){
   if(!pf) return;
   const note=`<div class="fpm-note">From the developer’s sales brochure. For reference only: plans are not to scale and may change; areas are estimates subject to final survey. Shown to signed-in members.</div>`;
-  if(FLP_CACHE[pf]){ fpShow(t, `<img src="${FLP_CACHE[pf]}" alt="Floor plan ${esc(t)}"/>`+note); return; }
+  FPZ_I=0;
+  if(FLP_CACHE[pf]){ fpShow(t, fpImg(FLP_CACHE[pf],t)+note); return; }
   fpShow(t, `<div class="fpm-msg">Loading the floor plan…</div>`);
   const tok=await paAuthToken();
   if(!tok){ fpShow(t, `<div class="fpm-msg">Please sign in to view floor plans.<br><a href="/newsroom/?return=${encodeURIComponent(location.pathname+location.search)}">Sign in</a></div>`); return; }
@@ -3556,7 +3579,7 @@ async function fpOpen(pf, t){
       {headers:{'apikey':SUPA_ANON,'Authorization':'Bearer '+tok}});
     if(!r.ok) throw new Error('status '+r.status);
     const url=URL.createObjectURL(await r.blob()); FLP_CACHE[pf]=url;
-    if(FLP_OPEN) fpShow(t, `<img src="${url}" alt="Floor plan ${esc(t)}"/>`+note);
+    if(FLP_OPEN) fpShow(t, fpImg(url,t)+note);
   }catch(e){ if(FLP_OPEN) fpShow(t, `<div class="fpm-msg">Couldn’t load this floor plan. Please sign in again from the Newsroom and retry.</div>`); }
 }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&FLP_OPEN){ e.stopImmediatePropagation(); fpClose(); } }, true);
