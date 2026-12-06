@@ -840,6 +840,17 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .cta-go[disabled]{opacity:.6;cursor:wait}
 .cta-msg{font-size:13px;margin-top:10px;min-height:1em}.cta-msg.err{color:#b42318}.cta-msg.ok{color:#067647}
 .cta-done{text-align:center;padding:26px 10px}.cta-done b{display:block;font-family:var(--serif);font-size:20px;color:var(--navy);margin-bottom:6px}
+
+/* v9.9.98zzu: instant estimate */
+.cta-est{border:1px solid var(--bdr);background:#fff;border-radius:10px;padding:12px 14px;margin:0 0 12px}
+.cta-est .e-k{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.cta-est .e-v{font-family:var(--serif);font-size:24px;color:var(--navy);margin:4px 0 2px}
+.cta-est .e-p{font-size:13px;color:var(--txt)}
+.cta-est .e-b{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.4}
+.cta-est table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+.cta-est td{padding:4px 0;border-top:1px solid var(--srf2);color:var(--txt)}
+.cta-est td.r{text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cta-est.none .e-v{font-size:16px}
 </style>
 <script type="application/ld+json">
 {
@@ -6376,8 +6387,8 @@ function bfOpenOnMap(){
 /* ── v9.9.98zzt: project-page call-to-action + lead capture (Supabase function project-lead -> pa_leads + email) ── */
 const CTA_FN='https://xywgocvjuygudzrduvwr.supabase.co/functions/v1/project-lead';
 const CTA_CONSENT='I agree that TK Real Estate (PropertyAtlas) may contact me about this request by phone, WhatsApp or email. My details are used only for this request.';
-const CTA_INT={value:['What’s my unit worth?','We’ll send you a free estimate for your unit, based on recent sales in the project.'],
-  sell:['Sell','Tell us about your unit and we’ll be in touch about selling it.'],
+const CTA_INT={value:['What’s my unit worth?','Pick your unit for an instant estimate from recent resales in this project.'],
+  sell:['Sell','See an instant estimate, then tell us about selling your unit.'],
   buy:['Buy','Tell us what you’re looking for in this project.'],
   lease:['Lease','Looking to rent out or to rent here? Leave your details.']};
 function ctaProject(){ const p=CUR_PIN; if(!p) return ''; return (RR_TYPES[p.t]&&rrProject())||String(p.n||'').toUpperCase(); }
@@ -6409,13 +6420,15 @@ function ctaOpen(intent){
     const blks=[...new Set(us.map(u=>String(u.blk||'')))].filter(Boolean).sort((a,b)=>(parseInt(a)||0)-(parseInt(b)||0)||a.localeCompare(b));
     const pre=us.find(u=>BF_DU&&u.fa===BF_DU);
     unitF=`<div class="cta-row">`+(blks.length>1?`<label class="cta-f"><span>Block</span><select id="ctaBlk" onchange="ctaFillUnits()"><option value="">Choose</option>${blks.map(b=>`<option${pre&&String(pre.blk)===b?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`:'')+
-      `<label class="cta-f"><span>Unit (optional)</span><select id="ctaUnit"></select></label></div>`;
+      `<label class="cta-f"><span>Unit (optional)</span><select id="ctaUnit" onchange="ctaEstRender()"></select></label></div>`;
     setTimeout(()=>{ ctaFillUnits(pre); },0);
   } else {
-    unitF=`<div class="cta-row"><label class="cta-f"><span>Block (optional)</span><input id="ctaBlkT" maxlength="12"></label><label class="cta-f"><span>Unit (optional)</span><input id="ctaUnitT" maxlength="12" placeholder="#08-12"></label></div>`;
+    unitF=`<div class="cta-row"><label class="cta-f"><span>Block (optional)</span><input id="ctaBlkT" maxlength="12"></label><label class="cta-f"><span>Unit (optional)</span><input id="ctaUnitT" maxlength="12" placeholder="#08-12" oninput="ctaEstRender()"></label>`+
+      `<label class="cta-f"><span>Size (sq ft)</span><input id="ctaSqft" maxlength="6" inputmode="numeric" oninput="ctaEstRender()"></label></div>`;
+    setTimeout(ctaEstRender,0);
   }
   ctaShell(CTA_INT[intent][0], proj,
-    `<div class="cta-int">${ints}</div><div class="cta-note" id="ctaNote">${esc(CTA_INT[intent][1])}</div>${unitF}`+
+    `<div class="cta-int">${ints}</div><div class="cta-note" id="ctaNote">${esc(CTA_INT[intent][1])}</div>${unitF}<div class="cta-est" id="ctaEst"></div>`+
     `<label class="cta-f"><span>Name</span><input id="ctaName" maxlength="80" autocomplete="name"></label>`+
     `<div class="cta-row"><label class="cta-f"><span>Mobile</span><input id="ctaMob" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="9123 4567"></label>`+
     `<label class="cta-f"><span>Email</span><input id="ctaEmail" maxlength="120" type="email" autocomplete="email"></label></div>`+
@@ -6424,13 +6437,83 @@ function ctaOpen(intent){
     `<label class="cta-ck"><input type="checkbox" id="ctaOk"><span>${esc(CTA_CONSENT)}</span></label>`+
     `<button class="cta-go" id="ctaGo" onclick="ctaSubmit()">Send</button><div class="cta-msg" id="ctaMsgOut"></div>`);
 }
+/* ── v9.9.98zzu: instant unit estimate (resale caveats only, >= 5 resales in the project) ── */
+function estFl(a){ const m=/#\s*(\d+)\s*-\s*(\d+)/.exec(String(a||'')); return m?{fl:+m[1],st:+m[2]}:null; }
+function estMon(d){ const t=new Date(String(d).slice(0,10)+'T00:00:00'); return (Date.now()-t)/2.6298e9; }
+function estSolve(X,y){ const k=X[0].length, A=Array.from({length:k},()=>Array(k+1).fill(0));
+  X.forEach((r,i)=>{ for(let a=0;a<k;a++){ for(let b=0;b<k;b++) A[a][b]+=r[a]*r[b]; A[a][k]+=r[a]*y[i]; } });
+  for(let a=0;a<k;a++) A[a][a]+=1e-6;
+  for(let c=0;c<k;c++){ let p=c; for(let r=c+1;r<k;r++) if(Math.abs(A[r][c])>Math.abs(A[p][c])) p=r; [A[c],A[p]]=[A[p],A[c]];
+    const v=A[c][c]; if(Math.abs(v)<1e-12) return null; for(let j=c;j<=k;j++) A[c][j]/=v;
+    for(let r=0;r<k;r++) if(r!==c){ const f=A[r][c]; for(let j=c;j<=k;j++) A[r][j]-=f*A[c][j]; } }
+  return A.map(r=>r[k]); }
+function estWq(v,w,q){ const o=v.map((x,i)=>[x,w[i]]).sort((a,b)=>a[0]-b[0]); const t=o.reduce((a,x)=>a+x[1],0); let c=0;
+  for(const [x,ww] of o){ c+=ww; if(c>=q*t) return x; } return o[o.length-1][0]; }
+function estimateUnit(tg){
+  /* tg: {fl, st, sqft, fa}. Returns {ok,...} or {ok:false, n, reason} */
+  const p=CUR_PIN; if(!p||!RR_TYPES[p.t]) return {ok:false,reason:'type'};
+  const all=(BLD_TXNS||[]).filter(c=>/resale/i.test(c.tos||'')&&!(c.nu>1)&&Number(c.psf)>0&&Number(c.area)>0&&estFl(c.addr));
+  let win=12, comps=all.filter(c=>estMon(c.sdRaw)<=12);
+  if(comps.length<5){ win=24; comps=all.filter(c=>estMon(c.sdRaw)<=24); }
+  if(comps.length<5){ win=36; comps=all.filter(c=>estMon(c.sdRaw)<=36); }
+  if(comps.length<5) return {ok:false,n:all.length,reason:'few'};
+  const D=comps.map(c=>{ const u=estFl(c.addr); return {c, fl:u.fl, st:u.st, la:Math.log(Number(c.area)), m:estMon(c.sdRaw), y:Math.log(Number(c.psf))}; });
+  let bf=0.004, be=-0.10, bt=0, fit='defaults';
+  if(D.length>=8){ const b=estSolve(D.map(d=>[1,d.fl,d.la,d.m]),D.map(d=>d.y));
+    if(b){ bf=Math.min(Math.max(b[1],0),0.012); be=Math.min(Math.max(b[2],-0.35),0.05); bt=Math.min(Math.max(-b[3],-0.01),0.02); fit='project'; } }
+  const lat=Math.log(tg.sqft);
+  const adj=D.map(d=>d.y+bf*(tg.fl-d.fl)+be*(lat-d.la)+bt*d.m);
+  let stAdj=0; if(tg.st!=null){ const lvl=adj.reduce((a,x)=>a+x,0)/adj.length, ss=D.map((d,i)=>[d,adj[i]]).filter(([d])=>d.st===tg.st);
+    if(ss.length){ const r=ss.reduce((a,[,x])=>a+x-lvl,0)/ss.length; stAdj=Math.max(Math.min(r*ss.length/(ss.length+3),0.08),-0.08); } }
+  const w=D.map(d=>Math.exp(-Math.abs(tg.fl-d.fl)/10)*Math.exp(-Math.abs(lat-d.la)/0.2)*Math.exp(-d.m/12)*(tg.st!=null&&d.st===tg.st?1.5:1));
+  const v=adj.map(x=>Math.exp(x+stAdj));
+  const mid=estWq(v,w,0.5); let lo=estWq(v,w,0.25), hi=estWq(v,w,0.75);
+  lo=Math.min(Math.max(lo,mid*0.88),mid*0.97); hi=Math.max(Math.min(hi,mid*1.12),mid*1.03);
+  const r10=x=>Math.round(x/10000)*10000;
+  const top=D.map((d,i)=>[d,w[i]]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([d])=>d.c);
+  const ds=comps.map(c=>String(c.sdRaw)).sort();
+  return {ok:true, n:comps.length, win, fit, psf:[Math.round(lo),Math.round(mid),Math.round(hi)],
+    price:[r10(lo*tg.sqft),r10(mid*tg.sqft),r10(hi*tg.sqft)], from:ds[0], to:ds[ds.length-1], top};
+}
+function estMoney(x){ return x>=1e6?'S$'+(x/1e6).toFixed(2).replace(/0$/,'')+'M':'S$'+Math.round(x/1000)+'K'; }
+function ctaEstTarget(){
+  const us=ctaUnits();
+  if(us){ const fa=ctaVal('ctaUnit'); const u=fa&&us.find(x=>x.fa===fa); if(!u||!(Number(u.sqft)>0)) return null;
+    const k=estFl(u.unit)||{fl:u.fl,st:null}; return {fl:Number(u.fl)||k.fl, st:k.st, sqft:Number(u.sqft), fa:u.fa, label:(u.blk?'Blk '+u.blk+' ':'')+u.unit}; }
+  const un=ctaVal('ctaUnitT'), k=estFl(un), sq=Number(String(ctaVal('ctaSqft')).replace(/[^\d.]/g,''));
+  if(!k||!(sq>0)) return null; return {fl:k.fl, st:k.st, sqft:sq, label:(ctaVal('ctaBlkT')?'Blk '+ctaVal('ctaBlkT')+' ':'')+un};
+}
+let CTA_EST_TXT='';
+function ctaEstRender(){
+  const box=document.getElementById('ctaEst'); if(!box) return;
+  const intent=(document.querySelector('input[name=ctaInt]:checked')||{}).value;
+  CTA_EST_TXT='';
+  if(!(intent==='value'||intent==='sell')||!CUR_PIN||!RR_TYPES[CUR_PIN.t]){ box.style.display='none'; return; }
+  box.style.display='';
+  const tg=ctaEstTarget();
+  if(!tg){ box.className='cta-est none'; box.innerHTML=`<div class="e-k">Instant estimate</div><div class="e-b">Choose your unit${ctaUnits()?'':' and enter its size'} to see an estimate.</div>`; return; }
+  const e=estimateUnit(tg);
+  if(!e.ok){ box.className='cta-est none';
+    box.innerHTML=`<div class="e-k">Instant estimate</div><div class="e-v">Not enough resales yet</div><div class="e-b">We estimate only when the project has at least 5 resale caveats${e.n!=null?' (it has '+e.n+')':''}. New-sale prices don’t show what buyers pay on resale. Leave your details and we’ll send you a personal estimate.</div>`;
+    CTA_EST_TXT='Estimate shown: none (fewer than 5 resales)'; return; }
+  const per=e.win===12?'the last 12 months':'the last '+e.win+' months (fewer than 5 in the last 12)';
+  const rows=e.top.map(c=>`<tr><td>${esc(fmtSD(c.sdRaw))}</td><td>${esc((estFl(c.addr)?'#'+String(estFl(c.addr).fl).padStart(2,'0')+'-'+String(estFl(c.addr).st).padStart(2,'0'):''))}</td><td class="r">${Number(c.area).toLocaleString()} sf</td><td class="r">S$${Math.round(c.psf).toLocaleString()} psf</td><td class="r">${estMoney(Number(c.pr))}</td></tr>`).join('');
+  box.className='cta-est';
+  box.innerHTML=`<div class="e-k">Instant estimate · ${esc(tg.label)} · ${tg.sqft.toLocaleString()} sq ft</div>`+
+    `<div class="e-v">${estMoney(e.price[0])} – ${estMoney(e.price[2])}</div>`+
+    `<div class="e-p">Mid ${estMoney(e.price[1])} · S$${e.psf[0].toLocaleString()}–${e.psf[2].toLocaleString()} psf</div>`+
+    `<div class="e-b">PropertyAtlas estimate from ${e.n} resale caveats in this project over ${per}, adjusted for floor, size${e.fit==='project'?' and timing':''}. Not a valuation. Closest resales:</div>`+
+    `<table>${rows}</table>`;
+  CTA_EST_TXT=`Estimate shown: ${estMoney(e.price[0])}-${estMoney(e.price[2])} (mid ${estMoney(e.price[1])}; S$${e.psf[1].toLocaleString()} psf; ${e.n} resales, ${e.win}m)`;
+}
 function ctaFillUnits(pre){
   const sel=document.getElementById('ctaUnit'); if(!sel) return; const us=ctaUnits()||[];
   const bEl=document.getElementById('ctaBlk'), b=bEl?bEl.value:null;
   const list=us.filter(u=>!bEl||String(u.blk)===b).sort((x,y)=>(y.fl-x.fl)||String(x.unit).localeCompare(String(y.unit)));
+  setTimeout(ctaEstRender,0);
   sel.innerHTML=`<option value="">${bEl&&!b?'Choose a block first':'Choose'}</option>`+list.map(u=>`<option value="${esc(u.fa)}"${pre&&u.fa===pre.fa?' selected':''}>${esc(u.unit)} · ${esc(u.tc||'')}${u.sqft?' · '+Number(u.sqft).toLocaleString()+' sq ft':''}</option>`).join('');
 }
-function ctaIntNote(){ const v=(document.querySelector('input[name=ctaInt]:checked')||{}).value; const n=document.getElementById('ctaNote'), h=document.querySelector('#ctaOv .cta-hd b'); if(v&&n) n.textContent=CTA_INT[v][1]; if(v&&h) h.textContent=CTA_INT[v][0]; }
+function ctaIntNote(){ const v=(document.querySelector('input[name=ctaInt]:checked')||{}).value; const n=document.getElementById('ctaNote'), h=document.querySelector('#ctaOv .cta-hd b'); if(v&&n) n.textContent=CTA_INT[v][1]; if(v&&h) h.textContent=CTA_INT[v][0]; ctaEstRender(); }
 function ctaVal(id){ const e=document.getElementById(id); return e?String(e.value||'').trim():''; }
 function ctaOut(t,cls){ const m=document.getElementById('ctaMsgOut'); if(m){ m.textContent=t; m.className='cta-msg '+(cls||''); } }
 async function ctaPost(body){
@@ -6452,7 +6535,7 @@ async function ctaSubmit(){
   else { block=ctaVal('ctaBlkT'); unit=ctaVal('ctaUnitT'); }
   const go=document.getElementById('ctaGo'); go.disabled=true; ctaOut('Sending…');
   try{
-    await ctaPost({action:'lead',intent,project:ctaProject(),block,unit,unit_type:utype,name,mobile,email,message:ctaVal('ctaMsg'),
+    await ctaPost({action:'lead',intent,project:ctaProject(),block,unit,unit_type:utype,name,mobile,email,message:[ctaVal('ctaMsg'),CTA_EST_TXT].filter(Boolean).join('\n'),
       consent:true,consent_text:CTA_CONSENT,page_url:location.href,hp:ctaVal('ctaHp')});
     document.querySelector('#ctaOv .cta-bd').innerHTML=`<div class="cta-done"><b>Thank you, ${esc(name.split(' ')[0])}.</b>We’ve received your request and will be in touch shortly.</div><button class="cta-go" onclick="ctaClose()">Close</button>`;
   }catch(e){ go.disabled=false; ctaOut(e.message,'err'); }
