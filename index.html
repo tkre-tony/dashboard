@@ -3522,10 +3522,10 @@ function dsSeries(){
       const sold=Number(r.sold_month)||0, cl=Number(r.cum_launched)||0, cs=Number(r.cum_sold)||0;
       const before=r.prev_cum_sold!=null?Number(r.prev_cum_sold):(prev?Number(prev.cs):cs-sold);
       const avail=Math.max(cl-before,0);
-      out.push({m, sold, cs, cl, tu, rate:avail>0?Math.min(sold/avail*100,100):null, avail, gap:false});
+      out.push({m, sold, cs, cl, tu, rate:avail>0?Math.min(sold/avail*100,100):null, avail, gap:false, psf:Number(r.median_psf)||null, plo:Number(r.low_psf)||null, phi:Number(r.high_psf)||null});
       prev={cs, cl, total_units:tu};
     } else if(prev){
-      out.push({m, sold:0, cs:prev.cs, cl:prev.cl, tu, rate:null, avail:null, gap:true});
+      out.push({m, sold:0, cs:prev.cs, cl:prev.cl, tu, rate:null, avail:null, gap:true, psf:null});
     }
     m=dsMonAdd(m,1);
   }
@@ -3538,30 +3538,32 @@ function dsChartHTML(){
   const W=760,H=300,L=52,R=704,T=34,B=246, cw=(R-L)/n, bw=Math.max(Math.min(cw*0.62,46),3);
   const X=i=>L+cw*(i+0.5);
   const vmax=cum?(tu||Math.max(...S.map(p=>p.cl))):dsNice(Math.max(...S.map(p=>p.sold),1));
-  const Yv=v=>B-(v/vmax)*(B-T), Yp=v=>B-(v/100)*(B-T);
+  const PS=S.map(p=>p.psf).filter(v=>v>0), pLo=PS.length?Math.floor(Math.min(...PS)*0.95/100)*100:0, pHi=PS.length?Math.ceil(Math.max(...PS)*1.05/100)*100:100;   /* v9.9.98zzr */
+  const Yv=v=>B-(v/vmax)*(B-T), Yp=v=>cum?B-(v/100)*(B-T):B-((v-pLo)/((pHi-pLo)||1))*(B-T);
   const mono='font-family="ui-monospace,Menlo,Consolas,monospace"';
   const lab=n<=18, step=n<=18?1:Math.ceil(n/12);
   const ticks=[0,0.25,0.5,0.75,1];
   const grid=ticks.map(t=>{ const y=(B-t*(B-T)).toFixed(1), v=Math.round(vmax*t);
     return `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="#EFE8D8"/>`+
       `<text x="${L-7}" y="${+y+4}" text-anchor="end" font-size="10.5" fill="#6B5B3E" ${mono}>${v.toLocaleString()}</text>`+
-      `<text x="${R+7}" y="${+y+4}" font-size="10.5" fill="#9A6B12" ${mono}>${Math.round(t*100)}%</text>`; }).join('');
+      (cum?`<text x="${R+7}" y="${+y+4}" font-size="10.5" fill="#9A6B12" ${mono}>${Math.round(t*100)}%</text>`:PS.length?`<text x="${R+7}" y="${+y+4}" font-size="10.5" fill="#9A6B12" ${mono}>${Math.round(pLo+t*(pHi-pLo)).toLocaleString()}</text>`:''); }).join('');   /* v9.9.98zzr: right axis = % (Cumulative) or S$ psf (Monthly) */
   const bars=S.map((p,i)=>{ const x=X(i)-bw/2, v=cum?p.cs:p.sold, y=Yv(v), mon=rrMon(p.m);
     const ghost=cum&&p.cl>p.cs?`<rect x="${x.toFixed(1)}" y="${Yv(p.cl).toFixed(1)}" width="${bw.toFixed(1)}" height="${(B-Yv(p.cl)).toFixed(1)}" fill="#E4ECF8" rx="2"><title>${mon}: ${p.cl.toLocaleString()} launched to date</title></rect>`:'';
     const tip=cum?`${mon}: ${p.cs.toLocaleString()} sold to date${tu?' ('+(p.cs/tu*100).toFixed(1)+'% of '+tu.toLocaleString()+')':''}`
-                 :`${mon}: ${p.sold.toLocaleString()} sold${p.rate!=null?' · '+p.rate.toFixed(1)+'% of '+p.avail.toLocaleString()+' launched units available':''}${p.gap?' (no URA row)':''}`;
+                 :`${mon}: ${p.sold.toLocaleString()} sold${p.gap?' (no URA row)':''}`;
     return ghost+`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(B-y,0).toFixed(1)}" fill="#1a4f9c" rx="2"><title>${tip}</title></rect>`+
       (lab&&!cum&&v>0?`<text x="${X(i).toFixed(1)}" y="${(y-5).toFixed(1)}" text-anchor="middle" font-size="10" fill="#15233f" ${mono}>${v.toLocaleString()}</text>`:''); }).join('');
-  const pv=S.map(p=>cum?(tu?p.cs/tu*100:null):p.rate);
+  const pv=S.map(p=>cum?(tu?p.cs/tu*100:null):(p.psf||null));   /* v9.9.98zzr: Monthly line = median psf */
   let path='', pen=false; pv.forEach((v,i)=>{ if(v==null){ pen=false; return; } path+=(pen?'L':'M')+X(i).toFixed(1)+','+Yp(v).toFixed(1); pen=true; });
   const line=path?`<path d="${path}" fill="none" stroke="#C8932E" stroke-width="2.4"/>`:'';
-  const dots=pv.map((v,i)=>v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Yp(v).toFixed(1)}" r="3.8" fill="#FFFCF5" stroke="#C8932E" stroke-width="2"><title>${rrMon(S[i].m)}: ${v.toFixed(1)}%</title></circle>`+
-      (lab?`<text x="${(X(i)+6).toFixed(1)}" y="${(Yp(v)-7).toFixed(1)}" font-size="10" fill="#9A6B12" ${mono}>${Math.round(v)}%</text>`:'')).join('');
+  const dots=pv.map((v,i)=>v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Yp(v).toFixed(1)}" r="3.8" fill="#FFFCF5" stroke="#C8932E" stroke-width="2"><title>${rrMon(S[i].m)}: ${cum?v.toFixed(1)+'%':'median S$'+Math.round(v).toLocaleString()+' psf'}</title></circle>`+
+      (lab?`<text x="${(X(i)+6).toFixed(1)}" y="${(Yp(v)-7).toFixed(1)}" font-size="10" fill="#9A6B12" ${mono}>${cum?Math.round(v)+'%':Math.round(v).toLocaleString()}</text>`:'')).join('');
   const hundred=cum?`<line x1="${L}" y1="${T}" x2="${R}" y2="${T}" stroke="#C8932E" stroke-dasharray="4 4" stroke-width="1.2"/>`:'';
   const hits=S.map((p,i)=>{   // v9.9.93: full-height hover zone per month
     const ln=[`<b>${rrMon(p.m)}</b>`];
     ln.push(`Sold to date ${p.cs.toLocaleString()}`+(tu?` \u00b7 <span class="g">${(p.cs/tu*100).toFixed(1)}%</span> of ${tu.toLocaleString()}`:''));
-    ln.push(`Sold in the month ${p.sold.toLocaleString()}`+(p.rate!=null?` \u00b7 take-up ${p.rate.toFixed(1)}%`:'')+(p.gap?' (no URA row)':''));
+    ln.push(`Sold in the month ${p.sold.toLocaleString()}`+(p.gap?' (no URA row)':''));
+    if(p.psf) ln.push(`Median psf S$${p.psf.toLocaleString()}`+(p.plo&&p.phi?` (${p.plo.toLocaleString()}\u2013${p.phi.toLocaleString()})`:''));
     if(p.cl) ln.push(`Launched to date ${p.cl.toLocaleString()}`);
     return `<rect class="ds-hit" x="${(L+cw*i).toFixed(1)}" y="${T-22}" width="${cw.toFixed(1)}" height="${(B-T+22).toFixed(1)}" data-tip="${esc(ln.join('<br>'))}" onmousemove="dsTipShow(event,this)" onmouseleave="dsTipHide(this)" onclick="dsTipShow(event,this)"/>`; }).join('');
   const xl=S.map((p,i)=>(i%step&&i!==n-1)?'':`<text x="${X(i).toFixed(1)}" y="${B+16}" text-anchor="middle" font-size="10" fill="#6B5B3E">${_MON[+p.m.slice(5,7)-1]} ${p.m.slice(2,4)}</text>`).join('');
@@ -3573,10 +3575,10 @@ function dsChartHTML(){
     (so>=0?` · sold out in ${rrMon(S[so].m)}, ${so-lI+1} month${so-lI+1===1?'':'s'} from launch`:` · ${mths} month${mths===1?'':'s'} since launch`):'';
   const sw=`<span class="bf-periods"><button class="bf-chip${cum?'':' on'}" onclick="dsSetMode('m')">Monthly</button><button class="bf-chip${cum?' on':''}" onclick="dsSetMode('c')">Cumulative</button></span>`;
   const key=cum?`<span><i style="background:#1a4f9c"></i>Sold to date (units)</span><span><i style="background:#E4ECF8;border:1px solid #C9D8F2"></i>Launched to date</span><span><i class="ln" style="background:#C8932E"></i>% of total units sold</span>`
-               :`<span><i style="background:#1a4f9c"></i>Units sold in the month</span><span><i class="ln" style="background:#C8932E"></i>Take-up: % of launched units still available that month</span><span style="color:#1a4f9c">▲ units launched</span>`;
-  return `<div class="ds-chart"><div class="ds-ch"><b>Sales and take-up</b><span class="ds-sum">${sum}</span>${sw}</div>`+
+               :`<span><i style="background:#1a4f9c"></i>Units sold in the month</span><span><i class="ln" style="background:#C8932E"></i>Median psf of the month’s sales (S$, right axis)</span><span style="color:#1a4f9c">▲ units launched</span>`;
+  return `<div class="ds-chart"><div class="ds-ch"><b>Developer sales and median psf</b><span class="ds-sum">${sum}</span>${sw}</div>`+
     `<div class="ds-key">${key}</div>`+
-    `<svg class="ds-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Developer sales by month with take-up rate">${grid}${hundred}${bars}${line}${dots}${xl}${lm}${soMark}${hits}</svg><div class="ds-tip"></div></div>`;
+    `<svg class="ds-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Developer sales and median psf by month">${grid}${hundred}${bars}${line}${dots}${xl}${lm}${soMark}${hits}</svg><div class="ds-tip"></div></div>`;
 }
 function dsTipShow(e,el){   // v9.9.93
   const box=el.closest('.ds-chart'), tip=box&&box.querySelector('.ds-tip'); if(!tip) return;
@@ -3615,7 +3617,7 @@ function devSalesSectionHTML(){
   return `<div class="bf-sec bf-dsec">${bfListHead((BLD_TXNS?bfFiltered().length:0))}`+
     `<div class="ds-tiles">${tiles}</div>${pa}${dsChartHTML()}`+
     (body?`<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Month</th><th class="num">Launched</th><th class="num">Sold</th><th class="num">Sold to date</th><th class="num">Unsold</th><th class="num">Median psf</th><th class="num">Range psf</th><th class="num">Aborted</th></tr></thead><tbody>${body}</tbody></table></div>`:'')+
-    `<div class="rb-note">Source: URA developer sales, monthly (units sold by developers, as reported to URA, including options granted); the series analysts use for new-sale volumes. Aborted is a PropertyAtlas calculation: last month’s cumulative sold plus this month’s sales, less this month’s cumulative sold; a positive gap is abortive sales, a negative one is shown as + (a URA restatement or a late booking). Take-up in the monthly view is units sold in the month ÷ launched units still unsold at the start of the month (plus that month’s launches); the cumulative view shows units sold to date as a share of total units. PropertyAtlas caveats count units with a new-sale caveat in URA REALIS.</div></div>`;
+    `<div class="rb-note">Source: URA developer sales, monthly (units sold by developers, as reported to URA, including options granted); the series analysts use for new-sale volumes. Aborted is a PropertyAtlas calculation: last month’s cumulative sold plus this month’s sales, less this month’s cumulative sold; a positive gap is abortive sales, a negative one is shown as + (a URA restatement or a late booking). The monthly line is URA’s median psf of the developer’s sales in that month; the cumulative view shows units sold to date as a share of total units. PropertyAtlas caveats count units with a new-sale caveat in URA REALIS.</div></div>`;
 }
 /* v9.9.98e (S461): rent-by-size table + yield-by-quarter chart; shown in the All Rentals tab when it exists */
 function rrDetailHTML(){
