@@ -6401,7 +6401,27 @@ function ctaBarHTML(){
 function ctaUnits(){
   try{ const k=(typeof umixProject==='function')?umixProject():null;
     if(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX.length&&BF_UMIX_KEY===k) return BF_UMIX.filter(u=>!u.cx&&!u.ph); }catch(e){}
-  return null;
+  return ctaCavUnits();
+}
+/* v9.9.98zzv: units from our caveats (residential pages without a brochure unit mix) */
+let CTA_CU=null, CTA_CU_KEY=null;
+function ctaCavUnits(){
+  if(!CUR_PIN||!RR_TYPES[CUR_PIN.t]||!Array.isArray(BLD_TXNS)||!BLD_TXNS.length) return null;
+  if(CTA_CU_KEY===BLD_TXN_KEY&&CTA_CU) return CTA_CU.length?CTA_CU:null;
+  const m={};
+  BLD_TXNS.forEach(c=>{ if(c.nu>1) return; const a=String(c.addr||'').toUpperCase().replace(/\s+/g,' ').trim();
+    const f=/#\s*(\d+)\s*-\s*(\d+[A-Z]?)/.exec(a); if(!f) return;
+    const b=/^(\d+[A-Z]?)\s/.exec(a), blk=b?b[1]:'', unit='#'+f[1].padStart(2,'0')+'-'+f[2].padStart(2,'0'), key=blk+'|'+unit;
+    const o=m[key]; if(!o||String(c.sdRaw)>o.sd) m[key]={blk, unit, fl:+f[1], sqft:Math.round(Number(c.area))||null, bt:'', tc:'', fa:(blk?blk+' ':'')+unit, sd:String(c.sdRaw)}; });
+  CTA_CU=Object.values(m); CTA_CU_KEY=BLD_TXN_KEY;
+  return CTA_CU.length?CTA_CU:null;
+}
+function ctaUnitChg(){
+  const o=document.getElementById('ctaOther'); if(o){
+    if(ctaVal('ctaUnit')==='__t'){ if(!o.innerHTML) o.innerHTML=`<div class="cta-row"><label class="cta-f"><span>Unit</span><input id="ctaUnitT" maxlength="12" placeholder="#08-12" oninput="ctaEstRender()"></label>`+
+      `<label class="cta-f"><span>Size (sq ft)</span><input id="ctaSqft" maxlength="6" inputmode="numeric" oninput="ctaEstRender()"></label></div>`; }
+    else o.innerHTML=''; }
+  ctaEstRender();
 }
 function ctaClose(){ const o=document.getElementById('ctaOv'); if(o) o.remove(); document.removeEventListener('keydown',ctaEsc); }
 function ctaEsc(e){ if(e.key==='Escape') ctaClose(); }
@@ -6420,7 +6440,7 @@ function ctaOpen(intent){
     const blks=[...new Set(us.map(u=>String(u.blk||'')))].filter(Boolean).sort((a,b)=>(parseInt(a)||0)-(parseInt(b)||0)||a.localeCompare(b));
     const pre=us.find(u=>BF_DU&&u.fa===BF_DU);
     unitF=`<div class="cta-row">`+(blks.length>1?`<label class="cta-f"><span>Block</span><select id="ctaBlk" onchange="ctaFillUnits()"><option value="">Choose</option>${blks.map(b=>`<option${pre&&String(pre.blk)===b?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`:'')+
-      `<label class="cta-f"><span>Unit (optional)</span><select id="ctaUnit" onchange="ctaEstRender()"></select></label></div>`;
+      `<label class="cta-f"><span>Unit (optional)</span><select id="ctaUnit" onchange="ctaUnitChg()"></select></label></div><div id="ctaOther"></div>`;
     setTimeout(()=>{ ctaFillUnits(pre); },0);
   } else {
     unitF=`<div class="cta-row"><label class="cta-f"><span>Block (optional)</span><input id="ctaBlkT" maxlength="12"></label><label class="cta-f"><span>Unit (optional)</span><input id="ctaUnitT" maxlength="12" placeholder="#08-12" oninput="ctaEstRender()"></label>`+
@@ -6478,10 +6498,11 @@ function estimateUnit(tg){
 function estMoney(x){ return x>=1e6?'S$'+(x/1e6).toFixed(2).replace(/0$/,'')+'M':'S$'+Math.round(x/1000)+'K'; }
 function ctaEstTarget(){
   const us=ctaUnits();
-  if(us){ const fa=ctaVal('ctaUnit'); const u=fa&&us.find(x=>x.fa===fa); if(!u||!(Number(u.sqft)>0)) return null;
+  if(us&&ctaVal('ctaUnit')!=='__t'){ const fa=ctaVal('ctaUnit'); const u=fa&&us.find(x=>x.fa===fa); if(!u||!(Number(u.sqft)>0)) return null;
     const k=estFl(u.unit)||{fl:u.fl,st:null}; return {fl:Number(u.fl)||k.fl, st:k.st, sqft:Number(u.sqft), fa:u.fa, label:(u.blk?'Blk '+u.blk+' ':'')+u.unit}; }
   const un=ctaVal('ctaUnitT'), k=estFl(un), sq=Number(String(ctaVal('ctaSqft')).replace(/[^\d.]/g,''));
-  if(!k||!(sq>0)) return null; return {fl:k.fl, st:k.st, sqft:sq, label:(ctaVal('ctaBlkT')?'Blk '+ctaVal('ctaBlkT')+' ':'')+un};
+  const bk=ctaVal('ctaBlkT')||(us?ctaVal('ctaBlk'):'');
+  if(!k||!(sq>0)) return null; return {fl:k.fl, st:k.st, sqft:sq, label:(bk?'Blk '+bk+' ':'')+un};
 }
 let CTA_EST_TXT='';
 function ctaEstRender(){
@@ -6511,7 +6532,9 @@ function ctaFillUnits(pre){
   const bEl=document.getElementById('ctaBlk'), b=bEl?bEl.value:null;
   const list=us.filter(u=>!bEl||String(u.blk)===b).sort((x,y)=>(y.fl-x.fl)||String(x.unit).localeCompare(String(y.unit)));
   setTimeout(ctaEstRender,0);
-  sel.innerHTML=`<option value="">${bEl&&!b?'Choose a block first':'Choose'}</option>`+list.map(u=>`<option value="${esc(u.fa)}"${pre&&u.fa===pre.fa?' selected':''}>${esc(u.unit)} · ${esc(u.tc||'')}${u.sqft?' · '+Number(u.sqft).toLocaleString()+' sq ft':''}</option>`).join('');
+  sel.innerHTML=`<option value="">${bEl&&!b?'Choose a block first':'Choose'}</option>`+list.map(u=>`<option value="${esc(u.fa)}"${pre&&u.fa===pre.fa?' selected':''}>${esc(u.unit)}${u.tc?' · '+esc(u.tc):''}${u.sqft?' · '+Number(u.sqft).toLocaleString()+' sq ft':''}</option>`).join('')+
+    (bEl&&!b?'':`<option value="__t">My unit isn\u2019t listed</option>`);
+  const o=document.getElementById('ctaOther'); if(o) o.innerHTML='';
 }
 function ctaIntNote(){ const v=(document.querySelector('input[name=ctaInt]:checked')||{}).value; const n=document.getElementById('ctaNote'), h=document.querySelector('#ctaOv .cta-hd b'); if(v&&n) n.textContent=CTA_INT[v][1]; if(v&&h) h.textContent=CTA_INT[v][0]; ctaEstRender(); }
 function ctaVal(id){ const e=document.getElementById(id); return e?String(e.value||'').trim():''; }
@@ -6530,7 +6553,8 @@ async function ctaSubmit(){
   if(!document.getElementById('ctaOk').checked){ ctaOut('Please tick the consent box.','err'); return; }
   let block='',unit='',utype='';
   const us=ctaUnits(), fa=ctaVal('ctaUnit');
-  if(us&&fa){ const u=us.find(x=>x.fa===fa); if(u){ block=String(u.blk||''); unit=String(u.unit||''); utype=[u.bt,u.tc,u.sqft?Number(u.sqft).toLocaleString()+' sq ft':''].filter(Boolean).join(' · '); } }
+  if(us&&fa==='__t'){ block=ctaVal('ctaBlk'); unit=ctaVal('ctaUnitT'); const q=ctaVal('ctaSqft'); utype=q?q+' sq ft (typed)':''; }
+  else if(us&&fa){ const u=us.find(x=>x.fa===fa); if(u){ block=String(u.blk||''); unit=String(u.unit||''); utype=[u.bt,u.tc,u.sqft?Number(u.sqft).toLocaleString()+' sq ft':''].filter(Boolean).join(' · '); } }
   else if(us){ block=ctaVal('ctaBlk'); }
   else { block=ctaVal('ctaBlkT'); unit=ctaVal('ctaUnitT'); }
   const go=document.getElementById('ctaGo'); go.disabled=true; ctaOut('Sending…');
