@@ -474,6 +474,7 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .ppr-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.ppr-tabs .bf-chip{font-size:11px;padding:5px 10px}
 button.ppr-link{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:700;color:var(--txt);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
 .ppr-tb td,.ppr-tb th{white-space:nowrap}.ppr-box{overflow-x:auto}
+@media (max-width:700px){.ppr-hm{display:none}}   /* v9.9.98zzzi */
 .ppr-note{margin:8px 0 0;font-size:12px;color:var(--mut)}.ppr-sum{margin:0 0 6px;font-size:13.5px}
 @media (max-width:700px){.ppr-row{grid-template-columns:1fr 104px;gap:6px 10px}.ppr-bar{grid-column:1/-1;grid-row:2}}
 .bf-box h4{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--txt)}
@@ -6741,16 +6742,18 @@ function pprSectionHTML(){
   const R=pprRows(false), out=[];
   if(R.length){
     const bro=BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===umixProject();
-    if(bro){ const g={}; R.forEach(c=>{ const x=rrBedFor(c); if(!x||!x.bed) return; (g[x.bed]=g[x.bed]||[]).push(c); });
-      const ks=Object.keys(g).sort((a,b)=>a-b);
-      if(ks.length) out.push(`<div class="bf-box ppr-box"><h4>By bedroom type · last 12 months</h4><table class="bf-tb ppr-tb"><thead><tr><th>Type</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n">Price range</th><th class="n">Size (sq ft)</th></tr></thead><tbody>`+
+    if(bro){ const g={}; R.forEach(c=>{ const x=rrBedFor(c); if(!x) return;   /* v9.9.98zzzi: un-numbered types (Penthouse) keep their own row */
+        let k; if(x.bed) k=String(x.bed); else { const fa=dcNz(c.addr), u=BF_UMIX.find(z=>z.fa===fa); k='t'+String((u&&u.bt)||x.lbl||'Other').trim(); }
+        (g[k]=g[k]||[]).push(c); });
+      const ks=Object.keys(g).sort((a,b)=>{ const na=a[0]!=='t', nb=b[0]!=='t'; return na&&nb?a-b:na?-1:nb?1:a.localeCompare(b); });
+      if(ks.length) out.push(`<div class="bf-box ppr-box"><h4>By bedroom type · last 12 months</h4><table class="bf-tb ppr-tb"><thead><tr><th>Type</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n ppr-hm">Price range</th><th class="n">Size (sq ft)</th></tr></thead><tbody>`+
         ks.map(k=>{ const a=g[k], pr=a.map(c=>+c.pr), ar=a.map(c=>+c.area).filter(x=>x>0), lo=Math.min(...ar), hi=Math.max(...ar);
-          return `<tr><td>${k}-Bedroom</td><td class="n">${a.length}</td><td class="n">S$${Math.round(pprMed(a.map(c=>+c.psf))).toLocaleString()}</td><td class="n">${pprRange(pr)}</td><td class="n">${lo===hi?lo.toLocaleString():lo.toLocaleString()+' – '+hi.toLocaleString()}</td></tr>`; }).join('')+
+          return `<tr><td>${k[0]==='t'?esc(k.slice(1)):k+'-Bedroom'}</td><td class="n">${a.length}</td><td class="n">S$${Math.round(pprMed(a.map(c=>+c.psf))).toLocaleString()}</td><td class="n ppr-hm">${pprRange(pr)}</td><td class="n">${lo===hi?lo.toLocaleString():lo.toLocaleString()+' – '+hi.toLocaleString()}</td></tr>`; }).join('')+
         `</tbody></table><p class="ppr-note">Each caveat matched to its unit in the developer’s brochure, not guessed from its size.</p></div>`); }
     const g={}; R.forEach(c=>{ (g[pprBand(c.area)]=g[pprBand(c.area)]||[]).push(c); });
-    out.push(`<div class="bf-box ppr-box"><h4>By unit size · last 12 months</h4><table class="bf-tb ppr-tb"><thead><tr><th>Size (sq ft)</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n">Median price</th><th class="n">Price range</th></tr></thead><tbody>`+
+    out.push(`<div class="bf-box ppr-box"><h4>By unit size · last 12 months</h4><table class="bf-tb ppr-tb"><thead><tr><th>Size (sq ft)</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n">Median price</th><th class="n ppr-hm">Price range</th></tr></thead><tbody>`+
       Object.keys(g).sort((a,b)=>a-b).map(k=>{ const a=g[k], pr=a.map(c=>+c.pr);
-        return `<tr><td>${PPR_BS[k]}</td><td class="n">${a.length}</td><td class="n">S$${Math.round(pprMed(a.map(c=>+c.psf))).toLocaleString()}</td><td class="n">${bfMoney(pprMed(pr))}</td><td class="n">${pprRange(pr)}</td></tr>`; }).join('')+
+        return `<tr><td>${PPR_BS[k]}</td><td class="n">${a.length}</td><td class="n">S$${Math.round(pprMed(a.map(c=>+c.psf))).toLocaleString()}</td><td class="n">${bfMoney(pprMed(pr))}</td><td class="n ppr-hm">${pprRange(pr)}</td></tr>`; }).join('')+
       `</tbody></table></div>`);
   }
   let peers='';
