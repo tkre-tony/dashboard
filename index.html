@@ -532,6 +532,18 @@ button.ppr-link{background:none;border:0;padding:0;font:inherit;font-size:14px;f
 .mc-lg small{display:block;color:var(--mut);font-size:10.5px}
 .mc-note{font-size:11px;color:var(--mut);margin:0 0 12px;line-height:1.45}
 @media (max-width:900px){.mc-pies{grid-template-columns:1fr}}
+.mc-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-6px 36px 8px 0}
+.mc-tools button{font:inherit;font-size:11.5px;font-weight:600;color:var(--g1);background:var(--srf);border:1px solid var(--bdr);border-radius:999px;padding:4px 11px;cursor:pointer}
+.mc-tools button:hover{border-color:var(--g1)}.mc-tools button.on{background:var(--g1);color:#fff;border-color:var(--g1)}
+.mc-sum{font-size:12px;color:var(--mut);margin:0 0 10px;line-height:1.45}
+.mc-rk{width:100%;border-collapse:collapse;font-size:13px}
+.mc-rk th{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:left;padding:6px;border-bottom:2px solid var(--bdr)}
+.mc-rk th.n,.mc-rk td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mc-rk td{padding:7px 6px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+.mc-rk td.i{color:var(--mut);width:26px;font-variant-numeric:tabular-nums}
+.mc-rk small{display:block;color:var(--mut);font-size:11px}
+.mc-bar{height:6px;background:var(--srf2);border-radius:3px;margin-top:4px;overflow:hidden}.mc-bar i{display:block;height:100%;background:var(--g1);border-radius:3px}
+@media (max-width:640px){.mc-tools{margin:-2px 30px 8px 0;justify-content:flex-start}.mc-rk .hm{display:none}}
 .mc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
 .mc-tiles div{background:var(--srf);border:1px solid var(--bdr);border-radius:8px;padding:9px 11px}
 .mc-tiles b{display:block;font-size:19px;color:var(--navy)}.mc-tiles small{color:var(--mut);font-size:11px}
@@ -7382,7 +7394,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape') mcClose(); });
 let MC_AG_SEQ=0;
 async function mcOpenAgent(el){
   const ag=el.getAttribute('data-ag'); if(!ag) return; const seq=++MC_AG_SEQ;
-  mcShow(`<div class="mc-kick">Managing agent</div><h3>${esc(ag)}</h3><div class="mc-load">Loading developments…</div>`,ag);
+  mcShow(mcTools(null,ag)+`<div class="mc-kick">Managing agent</div><h3>${esc(ag)}</h3><div class="mc-load">Loading developments…</div>`,ag);
   try{
     const r=await fetch(SUPA_REST+'/rpc/pa_agent_portfolio',{method:'POST',headers:mcHdr(),body:JSON.stringify({p_agent:ag})});
     const j=r.ok?await r.json():null; if(seq!==MC_AG_SEQ) return;
@@ -7441,6 +7453,47 @@ function mcPies(all,rows,j){
     card('By district',mcDonut(p3,String(dk.length),dk.length===1?'district':'districts',null),mcLegend(p3))+
   `</div><div class="mc-note">Market share = this agent's developments (or strata units) out of all developments with a named managing agent in BCA's register; a 2-tier development counts once. Units are strata units only: single-owner buildings have no MCST, are not in BCA's register and add nothing to these counts. Net lettable area for commercial and industrial buildings will be added later.</div>`;
 }
+/* v9.9.98zzzr: top agents / largest developments + agent links */
+let MC_TOP={}, MC_TOP_SEG={ag:'all',dv:'res'}, MC_TOP_SEQ=0, MC_VIEW=null;
+function mcAg(ag){ const e=document.createElement('b'); e.setAttribute('data-ag',ag); mcOpenAgent(e); }
+function mcTools(cur,ag){
+  const b=(k,l,f)=>`<button class="${cur===k?'on':''}" onclick="${f}">${l}</button>`;
+  return `<div class="mc-tools">${b('ag','Top agents by units',"mcTop('ag')")}${b('dv','Largest developments',"mcTop('dv')")}${ag?`<button onclick="mcCopy(this)" data-ag="${esc(ag)}">Copy link</button>`:''}</div>`; }
+function mcCopy(el){ const ag=el.getAttribute('data-ag'), u=location.origin+'/?agent='+encodeURIComponent(ag);
+  const ok=()=>{ el.textContent='Link copied'; setTimeout(()=>{ el.textContent='Copy link'; },1800); };
+  try{ navigator.clipboard.writeText(u).then(ok,()=>{ el.textContent=u; }); }catch(e){ el.textContent=u; } }
+async function mcTop(view,seg){
+  view=view||'ag'; if(seg) MC_TOP_SEG[view]=seg; seg=MC_TOP_SEG[view]; MC_VIEW=view; const seq=++MC_TOP_SEQ;
+  const ttl=view==='ag'?'Top managing agents by strata units':'Largest developments by strata units';
+  const head=`${mcTools(view,null)}<div class="mc-kick">Managing agents</div><h3>${ttl}</h3>`;
+  if(!MC_TOP[seg]){ mcShow(head+'<div class="mc-load">Loading…</div>',ttl);
+    try{ const r=await fetch(SUPA_REST+'/rpc/pa_mcst_top',{method:'POST',headers:mcHdr(),body:JSON.stringify({p_seg:seg})});
+      const j=r.ok?await r.json():null; if(!j||!Array.isArray(j.agents)) throw 0; MC_TOP[seg]=j;
+    }catch(e){ if(seq===MC_TOP_SEQ) mcShow(head+'<div class="mc-load">The list could not be loaded right now. Please try again.</div>',ttl); return; } }
+  if(seq!==MC_TOP_SEQ) return;
+  const J=MC_TOP[seg], SL={all:'All',res:'Residential',com:'Commercial',ind:'Industrial'};
+  const chips=`<div class="mc-segs">${['all','res','com','ind'].map(k=>`<button class="bf-chip${seg===k?' on':''}" onclick="mcTop('${view}','${k}')">${SL[k]}</button>`).join('')}</div>`;
+  const sw=seg==='all'?'':' '+SL[seg].toLowerCase();
+  let body='';
+  if(view==='ag'){
+    const mx=Math.max(1,...J.agents.map(a=>Number(a.u)||0));
+    body=`<div class="mc-sum">${Number(J.n_ag||0).toLocaleString()} managing agents run ${Number(J.tot_n||0).toLocaleString()}${sw} developments with ${Number(J.tot_u||0).toLocaleString()} strata units. Top 25 by strata units; tap an agent to see its developments.</div>`+
+      `<table class="mc-rk"><thead><tr><th></th><th>Managing agent</th><th class="n hm">Developments</th><th class="n hm">Districts</th><th class="n">Strata units</th><th class="n">Share</th></tr></thead><tbody>`+
+      J.agents.map((a,i)=>`<tr><td class="i">${i+1}</td><td><button class="mc-lk" onclick="mcAg(this.textContent)">${esc(a.ag)}</button><div class="mc-bar"><i style="width:${(100*(Number(a.u)||0)/mx).toFixed(1)}%"></i></div></td>`+
+        `<td class="n hm">${Number(a.n).toLocaleString()}</td><td class="n hm">${a.nd||'—'}</td><td class="n">${Number(a.u).toLocaleString()}</td><td class="n">${mcPct(Number(a.u)||0,Number(J.tot_u)||0)}</td></tr>`).join('')+`</tbody></table>`;
+  } else {
+    body=`<div class="mc-sum">The 30 largest${sw||''} developments in BCA's register by strata units, and who manages them. Names in blue open the PropertyAtlas page; agents open their list.</div>`+
+      `<table class="mc-rk"><thead><tr><th></th><th>Development</th><th class="n hm">District</th><th class="n">Strata units</th><th>Managing agent</th></tr></thead><tbody>`+
+      J.devts.map((d,i)=>{ const nm=mcLinkOk(d.k)&&d.p?`<button class="mc-lk" data-proj="${esc(d.p)}" data-di="${d.di==null?'':d.di}" data-k="${esc(d.k)}" onclick="mcGo(this)">${esc(d.nm)}</button>`:esc(d.nm);
+        const who=d.ag?`<button class="mc-lk" style="font-weight:600" onclick="mcAg(this.textContent)">${esc(d.ag)}</button>`:(d.self?'Self-managed by the MCST':'<span style="color:var(--mut)">No agent listed</span>');
+        return `<tr><td class="i">${i+1}</td><td>${nm}${d.t2?'<small>2-tier MCST</small>':''}</td><td class="n hm">${d.di?'D'+String(d.di).padStart(2,'0'):'—'}</td><td class="n">${Number(d.u).toLocaleString()}</td><td style="font-size:12px">${who}</td></tr>`; }).join('')+`</tbody></table>`;
+  }
+  mcShow(head+chips+body+`<div class="mc-foot">BCA register, last updated ${J.asof?fmtSD(J.asof):'—'}. A 2-tier development counts once. Strata units only; single-owner buildings have no MCST and are not counted. Residential, commercial and industrial follow the matched PropertyAtlas project. Source: Management Corporation Strata Title (BCA), data.gov.sg, under the Singapore Open Data Licence v1.0.</div>`,ttl);
+}
+function mcWhenFree(fn){ let t=0; const iv=setInterval(()=>{ if(!document.querySelector('[data-pa-tour]')||++t>240){ clearInterval(iv); fn(); } },500); }
+window.addEventListener('load',()=>{ try{ const q=new URLSearchParams(location.search), a=q.get('agent');
+  if(a) setTimeout(()=>mcWhenFree(()=>mcAg(a.toUpperCase().trim())),1200);
+  else if(q.has('agents')) setTimeout(()=>mcWhenFree(()=>mcTop('ag')),1200); }catch(e){} });
 function mcAgentHTML(j){
   const all=mcFold(j.rows||[]);
   const cnt={}; all.forEach(r=>{ const k=r.seg||'oth'; cnt[k]=(cnt[k]||0)+1; });
@@ -7459,7 +7512,7 @@ function mcAgentHTML(j){
         `<td class="n">${Number(r.lots||0).toLocaleString()}<small>units</small></td></tr>`; }).join('');
     return `<div class="mc-dh">${d==='x'?'District not listed':'D'+String(d).padStart(2,'0')}<span>${L.length} development${L.length===1?'':'s'} · ${u.toLocaleString()} strata units</span></div><table class="mc-tb"><tbody>${tr}</tbody></table>`;
   }).join('');
-  return `<div class="mc-kick">Managing agent</div><h3>${esc(j.agent)}</h3>`+
+  MC_VIEW=null; return mcTools(null,j.agent)+`<div class="mc-kick">Managing agent</div><h3>${esc(j.agent)}</h3>`+
     segs+`<div class="mc-tiles">${tile(rows.length.toLocaleString(),'developments')}${tile(fl.toLocaleString(),'strata units*')}${tile(fd,'districts')}${tile('#'+j.rank,'of '+j.of+' agents by number of MCSTs')}</div>`+mcPies(all,rows,j)+
     body+`<div class="mc-foot">BCA register, last updated ${j.asof?fmtSD(j.asof):'—'}. District from the project's caveats, else BCA's development postal code. Residential, commercial and industrial follow the matched PropertyAtlas project; Other = not matched to caveats. Names in blue open the PropertyAtlas page. *Strata units only; single-owner buildings are not counted. Source: Management Corporation Strata Title (BCA), data.gov.sg, under the Singapore Open Data Licence v1.0.</div>`;
 }
