@@ -3684,7 +3684,8 @@ function dsChartHTML(){
     const bl=S[i].sold>0?Yv(S[i].sold)-5:null, yA=y-9, yB=y+17;
     const hit=yy=>bl!=null&&Math.abs(yy-bl)<13;
     if(up&&hit(yA)&&!hit(yB)) up=false; else if(!up&&hit(yB)&&!hit(yA)) up=true;
-    const at=`x="${X(i).toFixed(1)}" y="${(up?yA:yB).toFixed(1)}" text-anchor="middle" font-size="10" ${mono}`, t=Math.round(v).toLocaleString();
+    const ly=up?yA:yB, at=`x="${X(i).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="10" ${mono}`, t=Math.round(v).toLocaleString();
+    if(S[i].sold>0&&ly-9>Yv(S[i].sold)) return `<text ${at} fill="#FFFFFF" font-weight="600">${t}</text>`;   /* v9.9.98zzzg: on the bar */
     return `<text ${at} fill="#FFFCF5" stroke="#FFFCF5" stroke-width="3" stroke-linejoin="round">${t}</text><text ${at} fill="#9A6B12">${t}</text>`;
   }
   const hundred=cum?`<line x1="${L}" y1="${T}" x2="${R}" y2="${T}" stroke="#C8932E" stroke-dasharray="4 4" stroke-width="1.2"/>`:'';
@@ -6955,9 +6956,16 @@ const BFX_IC={
  rent:'<svg viewBox="0 0 52 52"><path d="M14 26l12-10 12 10v14H14z" fill="#14213D"/><circle cx="26" cy="31" r="4" fill="#C9962B"/><path d="M26 35v5" stroke="#C9962B" stroke-width="2.4"/></svg>',
  cav:'<svg viewBox="0 0 52 52">'+[0,1,2,3].map(r=>`<rect x="12" y="${13+r*7}" width="18" height="4" rx="1" fill="#14213D"/><rect x="33" y="${13+r*7}" width="7" height="4" rx="1" fill="${r===1?'#C0392B':'#2E8B57'}"/>`).join('')+'</svg>',
  loc:'<svg viewBox="0 0 52 52"><path d="M26 41s-10-10-10-17a10 10 0 0 1 20 0c0 7-10 17-10 17z" fill="#14213D"/><circle cx="26" cy="24" r="4" fill="#C9962B"/></svg>'};
-function bfGo(list,anchor){
+function bfGo(list,anchor){   /* v9.9.98zzzg: scroll to the visible tab section, clear of the sticky header */
   if(list&&BF_LIST!==list){ bfSetList(list); }
-  requestAnimationFrame(()=>{ const t=document.getElementById(anchor); if(t) t.scrollIntoView({behavior:'smooth',block:'start'}); });
+  const go=()=>{ const sc=document.getElementById('detailFull'); if(!sc) return;
+    let t=document.getElementById(anchor);
+    if(!t||!t.offsetParent){ const tb=[...sc.querySelectorAll('.bf-tabs')].find(x=>x.offsetParent); t=tb?(tb.closest('.bf-sec')||tb):null; }
+    if(!t) return;
+    const hd=sc.querySelector('.bf-top'), off=(hd?hd.offsetHeight:0)+10;
+    const y=t.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-off;
+    sc.scrollTo({top:Math.max(0,y),behavior:'smooth'}); };
+  requestAnimationFrame(go); setTimeout(go,600);
 }
 function bfExploreHTML(has){
   const p=CUR_PIN; if(!p||!Array.isArray(BLD_TXNS)) return '';
