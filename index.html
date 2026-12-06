@@ -7412,7 +7412,7 @@ let MC_J=null, MC_SEG='all';   /* v9.9.98zzzp */
 const MC_SEGS=[['all','All'],['res','Residential'],['com','Commercial'],['ind','Industrial'],['oth','Other']];
 function mcSetSeg(k){ if(!MC_J||MC_SEG===k) return; MC_SEG=k; mcShow(mcAgentHTML(MC_J),MC_J.agent); }
 function mcFold(rows){ const out=[], seen={};
-  rows.forEach(r=>{ if(r.tier===2){ const k=(r.nm||'')+'|'+r.lots+'|'+r.di; if(seen[k]){ seen[k].nsub++; return; }
+  rows.forEach(r=>{ if(r.tier===2){ const k=r.fk||((r.nm||'')+'|'+r.lots+'|'+r.di); if(seen[k]){ seen[k].nsub++; return; }   /* v9.9.98zzzu: shared fold key */
       const c=Object.assign({},r,{nsub:1}); seen[k]=c; out.push(c); } else out.push(r); });
   return out; }
 /* v9.9.98zzzq: donut charts in the managing-agent panel */
