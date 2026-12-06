@@ -465,6 +465,17 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bf-kpi small{display:block;margin-top:3px;font-size:12px;color:var(--mut)}
 .bf-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media (max-width:860px){.bf-two{grid-template-columns:1fr}}
 .bf-box{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px}
+/* v9.9.98zzzh: Prices and peers */
+.ppr-row{display:grid;grid-template-columns:minmax(170px,34%) 1fr 130px;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bdr)}.ppr-row:last-child{border-bottom:0}
+.ppr-nm b{font-size:14px}.ppr-nm small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.ppr-bar{height:9px;background:var(--srf2);border-radius:5px;overflow:hidden}.ppr-bar i{display:block;height:100%;background:#1F2A44;border-radius:5px}
+.ppr-row.me .ppr-bar i{background:var(--g1)}.ppr-row.dm .ppr-bar i{background:#C8932E}
+.ppr-v{text-align:right;font-variant-numeric:tabular-nums}.ppr-v b{display:block;font-size:14px}.ppr-v small{color:var(--mut);font-size:12px}
+.ppr-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.ppr-tabs .bf-chip{font-size:11px;padding:5px 10px}
+button.ppr-link{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:700;color:var(--txt);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.ppr-tb td,.ppr-tb th{white-space:nowrap}.ppr-box{overflow-x:auto}
+.ppr-note{margin:8px 0 0;font-size:12px;color:var(--mut)}.ppr-sum{margin:0 0 6px;font-size:13.5px}
+@media (max-width:700px){.ppr-row{grid-template-columns:1fr 104px;gap:6px 10px}.ppr-bar{grid-column:1/-1;grid-row:2}}
 .bf-box h4{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--txt)}
 .bf-nb{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bdr);font-size:13.5px}.bf-nb:last-child{border-bottom:0}
 .bf-nb span{color:var(--mut);white-space:nowrap}.bf-nb em{font-style:normal;font-size:11px;font-weight:700;color:#15803D;background:#DCFCE7;border-radius:999px;padding:1px 7px;margin-left:6px}
@@ -1537,6 +1548,7 @@ let CUR_PIN=null, BF_OPEN=false, BF_PAGE=0, BF_SIZE=25, BF_PERIOD='all'; let BF_
 let BF_RENT=null, BF_RENT_KEY=null;
 let BF_RRENT=null, BF_RRENT_KEY=null;
 let BF_LIST='cav', BF_RLIST=null, BF_RL_BED='all', BF_RL_PAGE=0;
+let BF_PEER=null, BF_PEER_KEY=null, BF_PEER_B='all';   // v9.9.98zzzh: Prices and peers (pa_project_peers RPC)
 let BF_UMIX=null, BF_UMIX_KEY=null, BF_DBLK=null, BF_DU=null, BF_DMODE='bed', BF_UMIX_SRC=null, BF_UMIX_CAV=null, BF_PU=null, BF_PU_KEY=null;   // v9.9.74 (S453): Distribution Chart (pa_unit_mix RPC)   // v9.9.73 (S453): All Caveats | All Rentals tab (pa_res_rent_list RPC)   // v9.9.72 (S453): residential rent & yield for the open condo / apartment / EC building (pa_res_rent RPC)
 let BF_CRENT=null, BF_CRENT_KEY=null;   // v9.9.64: REALIS street/district rents for the open commercial building (pa_commercial_rent RPC)   // v9.9.54: JTC rent benchmark for the open industrial building (pa_rent_benchmark RPC)
 
@@ -6651,6 +6663,111 @@ function bfStatsHTML(){
   return `<div class="bf-sec"><div class="bf-h">Transaction stats <span class="bf-cnt">URA caveats \u00b7 resales paired with the same unit\u2019s previous caveat \u00b7 price only, before costs and stamp duties</span></div>`+
     `<div class="bf-kpi">${K.join('')}</div>${hold?`<div style="margin-top:14px">${hold}</div>`:''}${entry}</div>`;
 }
+/* ── v9.9.98zzzh: Prices and peers ── */
+const PPR_B=['Under 500 sq ft','500–699 sq ft','700–899 sq ft','900–1,099 sq ft','1,100–1,299 sq ft','1,300–1,599 sq ft','1,600 sq ft +'];
+function pprBand(a){ a=Number(a); return a<500?0:a<700?1:a<900?2:a<1100?3:a<1300?4:a<1600?5:6; }
+function pprMed(a){ const v=a.filter(x=>x>0).sort((x,y)=>x-y), n=v.length; return n?(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2):null; }
+function pprOk(){ const p=CUR_PIN; return !!(p&&RR_TYPES[p.t]&&Array.isArray(BLD_TXNS)&&BLD_TXNS.length); }
+function pprEc(){ return !!(CUR_PIN&&CUR_PIN.t==='Executive Condominium'); }
+function pprDi(){ const p=CUR_PIN||{}; if(p.di) return parseInt(p.di,10); const m={}; (BLD_TXNS||[]).forEach(c=>{ if(c.di) m[c.di]=(m[c.di]||0)+1; });
+  const k=Object.keys(m).sort((a,b)=>m[b]-m[a])[0]; return k?parseInt(k,10):null; }
+function pprRows(all){ return (BLD_TXNS||[]).filter(c=>!(c.nu>1)&&Number(c.psf)>0&&Number(c.pr)>0&&(all||estMon(c.sdRaw)<=12)); }
+function pprTn(t){ t=String(t||''); if(/freehold/i.test(t)) return 'Freehold'; const y=t.match(/(\d{4})/), l=t.match(/^(\d{2,3})\s*yrs?/i);
+  return y?(l?l[1]:'99')+'-yr from '+y[1]:(l?l[1]+'-yr':''); }
+function pprRange(a){ const x=bfMoney(Math.min(...a)), y=bfMoney(Math.max(...a)); return x===y?x:x+' \u2013 '+y; }
+const PPR_BS=['Under 500','500\u2013699','700\u2013899','900\u20131,099','1,100\u20131,299','1,300\u20131,599','1,600 +'];
+function pprPsf(v){ return v==null?'—':'S$'+Math.round(v).toLocaleString()+' psf'; }
+async function loadPeers(){
+  if(!pprOk()) return; const nm=rrProject(), di=pprDi(); if(!nm) return;
+  const key=nm+'|'+di; if(BF_PEER_KEY===key) return;
+  BF_PEER_KEY=key; BF_PEER=null; BF_PEER_B='all';
+  const pts=bfPts(), c=pts.length?bfCentre(pts):null;
+  try{
+    const res=await fetch(SUPA_REST+'/rpc/pa_project_peers',{method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+      body:JSON.stringify({p_project:nm,p_district:di,p_lat:c?c.lat:null,p_lng:c?c.lng:null,p_ec:pprEc()})});
+    const j=res.ok?await res.json():null;
+    if(BF_PEER_KEY!==key) return;
+    if(j&&typeof j==='object'){ BF_PEER=j; if(BF_OPEN) renderBuildingFull(); }
+  }catch(e){ /* the comparison stays hidden */ }
+}
+function pprOpen(el){ const n=el.getAttribute('data-proj'), d=el.getAttribute('data-di');
+  try{ if(typeof closeBuildingFull==='function') closeBuildingFull(); }catch(e){}
+  paOpenProject(n,d||null); }
+function pprPick(b){ BF_PEER_B=b; const w=document.getElementById('pprPeers'); if(w) w.innerHTML=pprPeersInner(); }
+function pprPeersInner(){
+  const J=BF_PEER, p=CUR_PIN||{}, di=pprDi(), b=BF_PEER_B, R=pprRows(false);
+  const mine=b==='all'?R:R.filter(c=>pprBand(c.area)===b);
+  const pick=(o)=>{ if(!o) return null; if(b==='all') return o.n?{n:o.n,psf:o.psf,pr:o.pr}:null; const x=(o.bands||[]).find(z=>z.b===b); return x?{n:x.n,psf:x.psf,pr:x.pr}:null; };
+  const tn=pprTn((BLD_TXNS.find(c=>c.tn)||{}).tn);
+  const rows=[{me:1,nm:p.n,sub:['This project',tn,mine.length?mine.length+' sale'+(mine.length===1?'':'s')+', last 12 months':'no sales in the last 12 months'].filter(Boolean).join(' · '),
+               psf:pprMed(mine.map(c=>+c.psf)),pr:pprMed(mine.map(c=>+c.pr))}];
+  const d=pick(J.dist); rows.push({dm:1,nm:'D'+String(di).padStart(2,'0')+' median',sub:(pprEc()?'All EC caveats':'All condo and apartment caveats')+', last 12 months'+(d?' · '+d.n.toLocaleString()+' sales':''),psf:d?d.psf:null,pr:d?d.pr:null});
+  (J.peers||[]).forEach(q=>{ const v=pick(q); rows.push({pe:1,nm:q.nm,di:q.di,sub:[bfFmtM(q.m),pprTn(q.tn),v?v.n+' sale'+(v.n===1?'':'s'):'no sales in this size'].filter(Boolean).join(' · '),psf:v?v.psf:null,pr:v?v.pr:null}); });
+  const mx=Math.max(1,...rows.map(r=>r.psf||0));
+  return rows.map(r=>`<div class="ppr-row${r.me?' me':r.dm?' dm':''}"><div class="ppr-nm">`+
+      (r.pe?`<button class="ppr-link" data-proj="${esc(r.nm)}" data-di="${r.di||''}" onclick="pprOpen(this)">${esc(maskAddress(r.nm))}</button>`:`<b>${esc(r.me?maskAddress(r.nm):r.nm)}</b>`)+
+      `<small>${esc(r.sub)}</small></div><div class="ppr-bar"><i style="width:${r.psf?(r.psf/mx*96).toFixed(1):0}%"></i></div>`+
+      `<div class="ppr-v"><b>${pprPsf(r.psf)}</b><small>${r.pr?'median '+bfMoney(r.pr):'—'}</small></div></div>`).join('');
+}
+function pprYearSVG(){
+  const all=pprRows(true), by={}; all.forEach(c=>{ const y=String(c.sdRaw||'').slice(0,4); if(/^\d{4}$/.test(y)) (by[y]=by[y]||[]).push(+c.psf); });
+  const ys=Object.keys(by).sort(); if(ys.length<2) return '';
+  const y0=+ys[0], y1=Math.max(+ys[ys.length-1],new Date().getFullYear()), yrs=[]; for(let y=y0;y<=y1;y++) yrs.push(y);
+  const me={}; ys.forEach(y=>me[y]=Math.round(pprMed(by[y])));
+  const dd={}; ((BF_PEER&&BF_PEER.dyr)||[]).forEach(r=>{ if(r.y>=y0&&r.y<=y1&&r.n>=5) dd[r.y]=r.psf; });
+  const vals=[...Object.values(me),...Object.values(dd)], lo=Math.floor(Math.min(...vals)*0.92/100)*100, hi=Math.ceil(Math.max(...vals)*1.06/100)*100;
+  const W=760,H=270,L=56,R=730,T=22,B=232, X=i=>yrs.length>1?L+(R-L)*i/(yrs.length-1):(L+R)/2, Y=v=>B-(v-lo)/((hi-lo)||1)*(B-T);
+  const mono='font-family="ui-monospace,Menlo,Consolas,monospace"';
+  const grid=[0,0.5,1].map(t=>{ const v=Math.round(lo+(hi-lo)*t), y=Y(v).toFixed(1); return `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--bdr)"/><text x="${L-8}" y="${(+y+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)" ${mono}>${v.toLocaleString()}</text>`; }).join('');
+  const step=yrs.length>14?Math.ceil(yrs.length/12):1;
+  const xl=yrs.map((y,i)=>(i%step&&i!==yrs.length-1)?'':`<text x="${X(i).toFixed(1)}" y="${B+20}" text-anchor="middle" font-size="11" fill="var(--mut)">${y}</text>`).join('');
+  const line=(m,st)=>{ const pts=yrs.map((y,i)=>m[y]!=null?[X(i),Y(m[y]),m[y],y]:null).filter(Boolean); if(pts.length<1) return {d:'',p:pts};
+    return {d:`<polyline points="${pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" ${st}/>`,p:pts}; };
+  const a=line(dd,'stroke="#C8932E" stroke-width="2" stroke-dasharray="5 4"'), b=line(me,'stroke="var(--g1)" stroke-width="2.5"');
+  const dots=a.p.map(q=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3" fill="#FFFCF5" stroke="#C8932E" stroke-width="1.6"><title>D${String(pprDi()).padStart(2,'0')} ${q[3]}: S$${q[2].toLocaleString()} psf</title></circle>`).join('')+
+    b.p.map(q=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.6" fill="var(--g1)"><title>${q[3]}: S$${q[2].toLocaleString()} psf (${by[q[3]].length} sales)</title></circle>`).join('');
+  const lab=b.p.length<=14?b.p.map(q=>{ const dv=dd[q[3]], up=dv==null||q[2]>=dv; return `<text x="${q[0].toFixed(1)}" y="${(up?q[1]-9:q[1]+17).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--txt)" ${mono}>${q[2].toLocaleString()}</text>`; }).join(''):'';
+  const ly=new Date().getFullYear(), yl=me[ly]!=null?ly:+ys[ys.length-1], mv=me[yl], dv=dd[yl];
+  const sum=(mv!=null&&dv)?`In ${yl}, sales here had a median of <b>S$${mv.toLocaleString()} psf</b>, ${Math.abs(Math.round((mv/dv-1)*100))}% ${mv>=dv?'above':'below'} the D${String(pprDi()).padStart(2,'0')} median of S$${dv.toLocaleString()} psf (${pprEc()?'ECs':'condos and apartments'}).`:'';
+  return `<div class="bf-box" style="margin-top:12px"><h4>Median psf by year${Object.keys(dd).length?' · this project vs the district':''}</h4>${sum?`<p class="ppr-sum">${sum}</p>`:''}`+
+    `<div style="display:flex;gap:16px;font-size:12px;color:var(--mut);margin:0 0 4px"><span><i style="display:inline-block;width:16px;height:3px;background:var(--g1);vertical-align:middle;margin-right:5px"></i>This project</span>`+
+    (Object.keys(dd).length?`<span><i style="display:inline-block;width:16px;border-top:2px dashed #C8932E;vertical-align:middle;margin-right:5px"></i>D${String(pprDi()).padStart(2,'0')} median</span>`:'')+`</div>`+
+    `<svg viewBox="0 0 ${W} ${H}" class="bf-chart" preserveAspectRatio="xMidYMid meet">${grid}${xl}${a.d}${b.d}${dots}${lab}</svg>`+
+    `<p class="ppr-note">Median psf of single-unit caveats each year, all sale types; the district line needs at least 5 sales in a year.</p></div>`;
+}
+function pprSectionHTML(){
+  if(!pprOk()) return '';
+  const R=pprRows(false), out=[];
+  if(R.length){
+    const bro=BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===umixProject();
+    if(bro){ const g={}; R.forEach(c=>{ const x=rrBedFor(c); if(!x||!x.bed) return; (g[x.bed]=g[x.bed]||[]).push(c); });
+      const ks=Object.keys(g).sort((a,b)=>a-b);
+      if(ks.length) out.push(`<div class="bf-box ppr-box"><h4>By bedroom type · last 12 months</h4><table class="bf-tb ppr-tb"><thead><tr><th>Type</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n">Price range</th><th class="n">Size (sq ft)</th></tr></thead><tbody>`+
+        ks.map(k=>{ const a=g[k], pr=a.map(c=>+c.pr), ar=a.map(c=>+c.area).filter(x=>x>0), lo=Math.min(...ar), hi=Math.max(...ar);
+          return `<tr><td>${k}-Bedroom</td><td class="n">${a.length}</td><td class="n">S$${Math.round(pprMed(a.map(c=>+c.psf))).toLocaleString()}</td><td class="n">${pprRange(pr)}</td><td class="n">${lo===hi?lo.toLocaleString():lo.toLocaleString()+' – '+hi.toLocaleString()}</td></tr>`; }).join('')+
+        `</tbody></table><p class="ppr-note">Each caveat matched to its unit in the developer’s brochure, not guessed from its size.</p></div>`); }
+    const g={}; R.forEach(c=>{ (g[pprBand(c.area)]=g[pprBand(c.area)]||[]).push(c); });
+    out.push(`<div class="bf-box ppr-box"><h4>By unit size · last 12 months</h4><table class="bf-tb ppr-tb"><thead><tr><th>Size (sq ft)</th><th class="n">Sales</th><th class="n">Median psf</th><th class="n">Median price</th><th class="n">Price range</th></tr></thead><tbody>`+
+      Object.keys(g).sort((a,b)=>a-b).map(k=>{ const a=g[k], pr=a.map(c=>+c.pr);
+        return `<tr><td>${PPR_BS[k]}</td><td class="n">${a.length}</td><td class="n">S$${Math.round(pprMed(a.map(c=>+c.psf))).toLocaleString()}</td><td class="n">${bfMoney(pprMed(pr))}</td><td class="n">${pprRange(pr)}</td></tr>`; }).join('')+
+      `</tbody></table></div>`);
+  }
+  let peers='';
+  if(BF_PEER&&(BF_PEER.dist||(BF_PEER.peers||[]).length)){
+    const bs=new Set(R.map(c=>pprBand(c.area))); (BF_PEER.peers||[]).forEach(q=>(q.bands||[]).forEach(x=>bs.add(x.b)));
+    const tabs=['all',...[...bs].sort((a,b)=>a-b)];
+    if(BF_PEER_B!=='all'&&!bs.has(BF_PEER_B)) BF_PEER_B='all';
+    peers=`<div class="bf-box" style="margin-top:12px"><h4>Compared with the district and the nearest ${pprEc()?'ECs':'condos'}</h4>`+
+      `<div class="ppr-tabs">${tabs.map(b=>`<button class="bf-chip${BF_PEER_B===b?' on':''}" onclick="pprPick(${b==='all'?"'all'":b});this.parentNode.querySelectorAll('.bf-chip').forEach(x=>x.classList.toggle('on',x===this))">${b==='all'?'All units':PPR_B[b]}</button>`).join('')}</div>`+
+      `<div id="pprPeers">${pprPeersInner()}</div>`+
+      `<p class="ppr-note">Median psf and price of single-unit caveats in the last 12 months, all sale types. Nearest = straight line from each project’s centre, same segment (${pprEc()?'ECs':'condos and apartments'}), at least 3 sales in the year. Psf varies with size, floor, age and tenure, so read this as context, not a valuation.</p></div>`;
+  }
+  const yr=pprYearSVG();
+  if(!out.length&&!peers&&!yr) return '';
+  return `<div class="bf-sec" id="bfT-ppr"><div class="bf-h">Prices and peers <span class="bf-cnt">URA caveats · last 12 months unless stated</span></div>`+
+    (out.length?`<div style="display:grid;gap:12px">${out.join('')}</div>`:'')+peers+yr+`</div>`;
+}
 function bfMixBlockHTML(){
   const out=[];
   if(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===umixProject()){
@@ -6949,6 +7066,7 @@ async function ctaBroUpload(){
 }
 /* ── v9.9.98zzx: Explore this project tiles ── */
 const BFX_IC={
+ ppr:'<svg viewBox="0 0 52 52"><rect x="10" y="14" width="30" height="5" rx="2.5" fill="#C9962B"/><rect x="10" y="23" width="22" height="5" rx="2.5" fill="#14213D"/><rect x="10" y="32" width="26" height="5" rx="2.5" fill="#14213D"/><rect x="10" y="41" width="17" height="5" rx="2.5" fill="#14213D"/></svg>',
  est:'<svg viewBox="0 0 52 52"><rect x="12" y="14" width="28" height="24" rx="4" fill="#14213D"/><text x="26" y="31" font-size="11" font-weight="700" fill="#C9962B" text-anchor="middle" font-family="system-ui">S$</text><path d="M18 42h16" stroke="#C9962B" stroke-width="3" stroke-linecap="round"/></svg>',
  dist:'<svg viewBox="0 0 52 52">'+[0,1,2,3,4].map(r=>[0,1,2,3].map(c=>`<rect x="${11+c*8}" y="${10+r*7}" width="6" height="5" rx="1" fill="${(r*4+c)%3?'#CDEBDD':'#F2D3CF'}"/>`).join('')).join('')+'</svg>',
  plan:'<svg viewBox="0 0 52 52"><path d="M12 12h28v28H12z M12 26h12 M24 12v20 M32 26v14" fill="none" stroke="#14213D" stroke-width="2.2"/><circle cx="36" cy="16" r="3" fill="#C9962B"/></svg>',
@@ -6977,6 +7095,7 @@ function bfExploreHTML(has){
   if(has.dist) t('dist','Distribution Chart','Every unit, floor by floor, and which have sold','',"bfGo('dist','bfT-cav')");
   if(has.site||has.dchart) t('plan',has.site?'Site Plan & Floor Plans':'Floor Plans','Tap a stack to open its floor plan','',`bfGo('${has.site?'site':'dchart'}','bfT-cav')`);
   if(has.dev) t('dev','Developer Sales','Units sold each month and the median psf','',"bfGo('dev','bfT-cav')");
+  if(isRes) t('ppr','Prices & Peers','By bedroom and size, against the district and the nearest projects','',"bfGo(null,'bfT-ppr')");   /* v9.9.98zzzh */
   if(has.rent) t('rent','Rent & Yield','Rents by bedroom and the estimated yield','',"bfGo(null,'bfT-rent')");
   const nr=rows.filter(c=>/resale/i.test(c.tos||'')).length;
   t('cav','Every Caveat','Each sale with price, psf'+(isRes?' and gain or loss':''),rows.length.toLocaleString()+' caveat'+(rows.length===1?'':'s')+(nr&&isRes?' · '+nr.toLocaleString()+' resales':''),"bfGo('cav','bfT-cav')");
@@ -7039,6 +7158,7 @@ function renderBuildingFull(){
       <div class="bf-h">Transaction Volume <span class="bf-periods"><button class="bf-chip${BF_VGRAN!=='y'?' on':''}" onclick="bfSetGran('m')">Monthly</button><button class="bf-chip${BF_VGRAN==='y'?' on':''}" onclick="bfSetGran('y')">Annual</button><span style="width:10px;display:inline-block"></span>${pchips}</span></div>
       ${volumeChartSVG(all)}
     </div>
+    ${pprSectionHTML()}
     ${bfMixBlockHTML()}
     ${rentSectionHTML()}
     ${commercialRentSectionHTML()}
@@ -7075,6 +7195,7 @@ function renderBuildingFull(){
   loadUnitMix();
   loadProjUnits();
   loadDevSales();
+  loadPeers();   /* v9.9.98zzzh */
 }
 
 function apply(){
