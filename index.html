@@ -851,6 +851,16 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .cta-est td{padding:4px 0;border-top:1px solid var(--srf2);color:var(--txt)}
 .cta-est td.r{text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace}
 .cta-est.none .e-v{font-size:16px}
+
+/* v9.9.98zzw: WhatsApp first */
+.cta-wa{margin:0 0 12px}
+.cta-wa .w-k{font-weight:700;color:var(--navy);font-size:15px;margin-bottom:8px}
+.cta-wa a.w-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:#25D366;color:#fff;text-decoration:none;border-radius:8px;padding:12px;font-weight:700;font-size:15px}
+.cta-wa a.w-btn:hover{background:#1ebe5b}
+.cta-wa .w-s{font-size:12px;color:var(--mut);margin-top:6px;text-align:center}
+.cta-more{border-top:1px solid var(--bdr);padding-top:10px}
+.cta-more>summary{cursor:pointer;font-size:13px;color:var(--mut);text-decoration:underline;list-style:none;margin-bottom:10px}
+.cta-more>summary::-webkit-details-marker{display:none}
 </style>
 <script type="application/ld+json">
 {
@@ -6390,7 +6400,7 @@ const CTA_CONSENT='I agree that TK Real Estate (PropertyAtlas) may contact me ab
 const CTA_INT={value:['What’s my unit worth?','Pick your unit for an instant estimate from recent resales in this project.'],
   sell:['Sell','See an instant estimate, then tell us about selling your unit.'],
   buy:['Buy','Tell us what you’re looking for in this project.'],
-  lease:['Lease','Looking to rent out or to rent here? Leave your details.']};
+  lease:['Lease','Looking to rent out or to rent here? Talk to us.']};
 function ctaProject(){ const p=CUR_PIN; if(!p) return ''; return (RR_TYPES[p.t]&&rrProject())||String(p.n||'').toUpperCase(); }
 function ctaBarHTML(){
   const p=CUR_PIN; if(!p) return '';
@@ -6449,13 +6459,14 @@ function ctaOpen(intent){
   }
   ctaShell(CTA_INT[intent][0], proj,
     `<div class="cta-int">${ints}</div><div class="cta-note" id="ctaNote">${esc(CTA_INT[intent][1])}</div>${unitF}<div class="cta-est" id="ctaEst"></div>`+
+    `<div class="cta-wa" id="ctaWa"></div><details class="cta-more" id="ctaMore"><summary>Prefer us to contact you? Leave your details</summary>`+
     `<label class="cta-f"><span>Name</span><input id="ctaName" maxlength="80" autocomplete="name"></label>`+
     `<div class="cta-row"><label class="cta-f"><span>Mobile</span><input id="ctaMob" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="9123 4567"></label>`+
     `<label class="cta-f"><span>Email</span><input id="ctaEmail" maxlength="120" type="email" autocomplete="email"></label></div>`+
     `<label class="cta-f"><span>Message (optional)</span><textarea id="ctaMsg" rows="2" maxlength="1500"></textarea></label>`+
     `<div class="cta-hp" aria-hidden="true"><input id="ctaHp" tabindex="-1" autocomplete="off"></div>`+
     `<label class="cta-ck"><input type="checkbox" id="ctaOk"><span>${esc(CTA_CONSENT)}</span></label>`+
-    `<button class="cta-go" id="ctaGo" onclick="ctaSubmit()">Send</button><div class="cta-msg" id="ctaMsgOut"></div>`);
+    `<button class="cta-go" id="ctaGo" onclick="ctaSubmit()">Send</button><div class="cta-msg" id="ctaMsgOut"></div></details>`);
 }
 /* ── v9.9.98zzu: instant unit estimate (resale caveats only, >= 5 resales in the project) ── */
 function estFl(a){ const m=/#\s*(\d+)\s*-\s*(\d+)/.exec(String(a||'')); return m?{fl:+m[1],st:+m[2]}:null; }
@@ -6505,7 +6516,24 @@ function ctaEstTarget(){
   if(!k||!(sq>0)) return null; return {fl:k.fl, st:k.st, sqft:sq, label:(bk?'Blk '+bk+' ':'')+un};
 }
 let CTA_EST_TXT='';
-function ctaEstRender(){
+const CTA_WA='6597971118';
+function ctaWaRender(){
+  const box=document.getElementById('ctaWa'); if(!box) return;
+  const intent=(document.querySelector('input[name=ctaInt]:checked')||{}).value||'value', proj=ctaProject();
+  let unit=''; try{ const tg=ctaEstTarget(); if(tg) unit=tg.label; }catch(e){}
+  if(!unit){ const fa=ctaVal('ctaUnit'); if(fa&&fa!=='__t'){ const u=(ctaUnits()||[]).find(x=>x.fa===fa); if(u) unit=(u.blk?'Blk '+u.blk+' ':'')+u.unit; } }
+  const est=CTA_EST_TXT&&!/none/.test(CTA_EST_TXT)?CTA_EST_TXT.replace(/^Estimate shown: /,'').replace(/ \(.*$/,''):'';
+  const at=proj+(unit?' '+unit:'');
+  const T={value:[`Want to talk it through?`, `Hi Tony, I saw the PropertyAtlas estimate for ${at}${est?' ('+est+')':''}. Can we chat?`],
+    sell:[`Thinking of selling? Let’s chat`, `Hi Tony, I’m thinking of selling my unit at ${at}${est?' (PropertyAtlas estimate '+est+')':''}.`],
+    buy:[`Looking to buy here? Let’s chat`, `Hi Tony, I’m looking to buy in ${proj}.`],
+    lease:[`Renting here? Let’s chat`, `Hi Tony, I’m asking about renting in ${proj}.`]}[intent]||[`Let’s chat`,`Hi Tony, about ${proj}.`];
+  box.innerHTML=`<div class="w-k">${esc(T[0])}</div><a class="w-btn" target="_blank" rel="noopener" href="https://wa.me/${CTA_WA}?text=${encodeURIComponent(T[1])}">`+
+    `<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.4 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.2z"/></svg>WhatsApp Tony</a>`+
+    `<div class="w-s">Tony Koe · TK Real Estate · CEA R003757I</div>`;
+}
+function ctaEstRender(){ try{ ctaEstRender0(); } finally { ctaWaRender(); } }
+function ctaEstRender0(){
   const box=document.getElementById('ctaEst'); if(!box) return;
   const intent=(document.querySelector('input[name=ctaInt]:checked')||{}).value;
   CTA_EST_TXT='';
@@ -6515,7 +6543,7 @@ function ctaEstRender(){
   if(!tg){ box.className='cta-est none'; box.innerHTML=`<div class="e-k">Instant estimate</div><div class="e-b">Choose your unit${ctaUnits()?'':' and enter its size'} to see an estimate.</div>`; return; }
   const e=estimateUnit(tg);
   if(!e.ok){ box.className='cta-est none';
-    box.innerHTML=`<div class="e-k">Instant estimate</div><div class="e-v">Not enough resales yet</div><div class="e-b">We estimate only when the project has at least 5 resale caveats${e.n!=null?' (it has '+e.n+')':''}. New-sale prices don’t show what buyers pay on resale. Leave your details and we’ll send you a personal estimate.</div>`;
+    box.innerHTML=`<div class="e-k">Instant estimate</div><div class="e-v">Not enough resales yet</div><div class="e-b">We estimate only when the project has at least 5 resale caveats${e.n!=null?' (it has '+e.n+')':''}. New-sale prices don’t show what buyers pay on resale. WhatsApp us and we’ll work out a personal estimate.</div>`;
     CTA_EST_TXT='Estimate shown: none (fewer than 5 resales)'; return; }
   const per=e.win===12?'the last 12 months':'the last '+e.win+' months (fewer than 5 in the last 12)';
   const rows=e.top.map(c=>`<tr><td>${esc(fmtSD(c.sdRaw))}</td><td>${esc((estFl(c.addr)?'#'+String(estFl(c.addr).fl).padStart(2,'0')+'-'+String(estFl(c.addr).st).padStart(2,'0'):''))}</td><td class="r">${Number(c.area).toLocaleString()} sf</td><td class="r">S$${Math.round(c.psf).toLocaleString()} psf</td><td class="r">${estMoney(Number(c.pr))}</td></tr>`).join('');
