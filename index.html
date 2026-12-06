@@ -873,6 +873,11 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .bfx-t.hot{border-color:var(--gold);background:#FFFBF0}
 [id^="bfT-"]{scroll-margin-top:120px}
 @media(max-width:820px){.bfx{grid-template-columns:1fr 1fr;gap:8px}.bfx-t{flex-direction:column;align-items:flex-start;gap:6px;padding:10px}.bfx-t svg{width:40px;height:40px}.bfx-t small{display:none}}
+
+/* v9.9.98zzz: project name links on caveat cards; full-screen project page on phones */
+.lcard .cav-proj{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:rgba(20,33,61,.45);text-underline-offset:3px}
+.lcard .cav-proj:hover{text-decoration-style:solid;color:var(--g1)}
+@media(max-width:760px){.detailfull{position:fixed;inset:0;z-index:850;-webkit-overflow-scrolling:touch}}
 </style>
 <script type="application/ld+json">
 {
@@ -2647,7 +2652,7 @@ function caveatListHTML(items){
     const col=TYPE_COLORS[c.t]||'#888';
     return `<div class="lcard${selIdx===i?' sel':''}" style="border-left-color:${col}" onclick="selectCaveat(${i},true)">
       <div style="display:flex;justify-content:space-between;align-items:start">
-        <h4 style="margin:0 0 2px;flex:1">${esc(maskAddress(cavTitle(c)))}</h4>
+        <h4 style="margin:0 0 2px;flex:1">${(c.n&&c.n!=='N.A.'&&cavTitle(c)===c.n)?`<span class="cav-proj" data-proj="${esc(c.n)}" data-di="${c.di||''}" onclick="event.stopPropagation();paOpenProjEl(this)" title="Open the project page">${esc(maskAddress(c.n))}</span>`:esc(maskAddress(cavTitle(c)))}</h4>
         <span style="font-family:'DM Mono',monospace;font-size:14px;font-weight:700;color:var(--g1);white-space:nowrap">${fmtPrice(c.pr)}</span>
       </div>
       <div class="str">${[cavSubName(c)?esc(maskAddress(cavSubName(c))):'',c.rg||'',c.di?('D'+c.di):''].filter(Boolean).join(' · ')}</div>${umxCell(c)}
@@ -2687,7 +2692,7 @@ async function openResProject(name,di0){
   const row=(CAVEATS||[]).find(c=>c.n===name)||{};
   const di=di0||row.di||null;   // v9.9.79: district from the suggestion when the list has not loaded yet
   const seq=++_bldSeq;
-  if(splitMode!=='map'){ _preDetailSplit=splitMode; setSplit('map'); }
+  if(splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); }
   const det=document.getElementById('detail');
   det.innerHTML='<span class="x" onclick="closeDetail()">\u00d7</span><h3>'+esc(maskAddress(name))+'</h3><div class="note" style="padding:14px 4px;color:var(--mut)">Loading caveats\u2026</div>';
   det.classList.add('show');
@@ -2903,7 +2908,7 @@ function setLens(l){
 
 function select(i,fly){
   selIdx=i;const p=PINS[i];
-  if(splitMode!=='map'){ _preDetailSplit=splitMode; setSplit('map'); }   // RealSmart-style: map + panel only
+  if(splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); }   // RealSmart-style: map + panel only
   renderBuildingPanel(p);
   document.getElementById('detail').classList.add('show');
   listHTML(filtered());
@@ -2949,7 +2954,17 @@ function renderBuildingPanel(p){
     ${enqBlock('pin')}`;
   if(p.res){ renderBldTxns(); loadResProjectPairs(_bldSeq); } else loadBuildingTxns(p.n);
   try{ rvAdd(p); }catch(e){}   // v9.9.98i
+  if(paMob()&&!BF_OPEN) openBuildingFull();   /* v9.9.98zzz: phones open the full project page straight away */
 }
+/* v9.9.98zzz */
+function paMob(){ try{ return window.matchMedia('(max-width:760px)').matches; }catch(e){ return false; } }
+function paNorm(x){ return String(x||'').toUpperCase().replace(/\s+/g,' ').trim(); }
+async function paOpenProject(name,di){
+  if(!name||name==='N.A.') return;
+  try{ if(isRes(fSeg)) await openResProject(name,di||null); else gotoDirectory(name); }catch(e){ return; }
+  if(CUR_PIN&&paNorm(CUR_PIN.n)===paNorm(name)&&!BF_OPEN) openBuildingFull();
+}
+function paOpenProjEl(el){ paOpenProject(el.getAttribute('data-proj'), el.getAttribute('data-di')||null); }
 /* v9.9.98i (S462): recently viewed projects (this browser only) */
 const PA_RV_KEY='pa_recent_v1';
 const PA_RV_IC='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>';
@@ -2997,7 +3012,7 @@ function rvOpen(i){ const x=rvGet()[i]; if(!x) return;
   PA_DIVE_UNTIL=Date.now()+15000;
   if(x.s==='ci'){ acGoSeg('ci'); let n=0;
     (function go(){ const pin=PINS.find(q=>q.n===x.n&&!q.res); if(!pin){ if(++n<30) setTimeout(go,200); return; }
-      if(splitMode!=='map'){ _preDetailSplit=splitMode; setSplit('map'); }
+      if(splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); }
       renderBuildingPanel(pin); document.getElementById('detail').classList.add('show');
       if(map&&pin.lat!=null){ if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[pin.lng,pin.lat]},properties:{}}]});
         map.flyTo({center:[pin.lng,pin.lat],zoom:Math.max(map.getZoom(),15.5),speed:1.4}); }
@@ -3065,7 +3080,8 @@ try{ if(history.state&&history.state.paBF) history.replaceState(null,''); }catch
 function closeBuildingFull(fromPop){
   if(!fromPop){ try{ if(BF_PUSHED&&history.state&&history.state.paBF){ BF_PUSHED=false; BF_SKIPPOP=true; history.back(); }   // v9.9.98o: drop our entry, but close now
       else if(history.state&&history.state.paBF) history.replaceState(null,''); }catch(e){} }   // v9.9.98o: stale state, just clear it
-  PA_DIVE_UNTIL=0; BF_OPEN=false; document.getElementById('detailFull').classList.remove('show'); }
+  PA_DIVE_UNTIL=0; BF_OPEN=false; document.getElementById('detailFull').classList.remove('show');
+  if(paMob()) closeDetail(); }   /* v9.9.98zzz: phones go back to the list */
 window.addEventListener('popstate',function(e){   // v9.9.79d
   const st=e.state||{};
   if(BF_SKIPPOP){ BF_SKIPPOP=false; return; }   // v9.9.98o: our own history.back() from the Back button; page already closed
@@ -6905,7 +6921,7 @@ document.querySelectorAll('#tenures .chip').forEach(c=>c.onclick=()=>{
   }
   apply();
 });
-document.getElementById('list').addEventListener('click',function(e){ var el=e.target.closest('.proj-link'); if(el) gotoDirectory(el.getAttribute('data-proj')); });
+document.getElementById('list').addEventListener('click',function(e){ var el=e.target.closest('.proj-link'); if(el) paOpenProject(el.getAttribute('data-proj')); });   /* v9.9.98zzz */
 document.getElementById('fpTxn').addEventListener('click',function(e){ var el=e.target.closest('.proj-link'); if(el) gotoDirectory(el.getAttribute('data-proj')); });
 document.querySelectorAll('#periods .chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('#periods .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');cavPeriod=c.dataset.period;cavFrom=null;cavTo=null;['dFrom','dTo','mFrom','mTo'].forEach(id=>{const e=document.getElementById(id); if(e) e.value='';});cavMode=(cavPeriod==='this_week'&&!isRes(fSeg))?'release':'master';cavOffset=0;searchCaveats();});
 // RES-1: user-selected date range (From / To) — works for every segment.
@@ -7054,7 +7070,7 @@ function paDive(s){
   if(s.seg==='ci'){
     if(o.pi==null||!PINS[o.pi]) return;
     var pin=PINS[o.pi]; PA_DIVE_UNTIL=Date.now()+15000;
-    if(splitMode!=='map'){ _preDetailSplit=splitMode; setSplit('map'); }
+    if(splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); }
     renderBuildingPanel(pin); document.getElementById('detail').classList.add('show');
     if(map&&pin.lat!=null){ if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[pin.lng,pin.lat]},properties:{}}]});
       map.flyTo({center:[pin.lng,pin.lat],zoom:Math.max(map.getZoom(),15.5),speed:1.4}); }
