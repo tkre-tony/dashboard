@@ -544,6 +544,10 @@ button.ppr-link{background:none;border:0;padding:0;font:inherit;font-size:14px;f
 .mc-rk small{display:block;color:var(--mut);font-size:11px}
 .mc-bar{height:6px;background:var(--srf2);border-radius:3px;margin-top:4px;overflow:hidden}.mc-bar i{display:block;height:100%;background:var(--g1);border-radius:3px}
 @media (max-width:640px){.mc-tools{margin:-2px 30px 8px 0;justify-content:flex-start}.mc-rk .hm{display:none}}
+.gm-b{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;border-radius:4px;padding:2px 7px;color:#fff;vertical-align:1px}
+.gm-b.Platinum{background:#5b6472}.gm-b.GoldPlus{background:#9a6b14}.gm-b.Gold{background:#C8912A}.gm-b.Certified{background:#2e8a5f}
+.gm-e{display:inline-block;font-size:10.5px;font-weight:700;border:1px solid #2e8a5f;color:#2e8a5f;border-radius:4px;padding:1px 6px;margin-left:6px}
+.gm-h{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:11.5px;color:var(--mut)}
 .mc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
 .mc-tiles div{background:var(--srf);border:1px solid var(--bdr);border-radius:8px;padding:9px 11px}
 .mc-tiles b{display:block;font-size:19px;color:var(--navy)}.mc-tiles small{color:var(--mut);font-size:11px}
@@ -7522,6 +7526,28 @@ function mcGo(el){ mcClose(); const k=el.getAttribute('data-k');
     paOpenProject(el.getAttribute('data-proj'), el.getAttribute('data-di')||null); return; }
   pprOpen(el); }
 
+/* v9.9.98zzzs: Green Mark box */
+let BF_GM=null, BF_GM_KEY=null;
+async function loadGm(){
+  const key=mcKey(); if(!key||BF_GM_KEY===key) return; BF_GM_KEY=key; BF_GM=null; const i=key.lastIndexOf('|');
+  try{ const r=await fetch(SUPA_REST+'/rpc/pa_project_gm',{method:'POST',headers:mcHdr(),body:JSON.stringify({p_project:key.slice(0,i),p_res:key.slice(i+1)==='1'})});
+    const j=r.ok?await r.json():null; if(BF_GM_KEY!==key) return;
+    if(j&&Array.isArray(j.rows)){ j._k=key; BF_GM=j; const e=document.getElementById('bfT-gm'); if(e) e.innerHTML=gmSectionInner(); }
+  }catch(e){}
+}
+function gmMY(d){ if(!d) return ''; const x=new Date(d+'T00:00:00'); return isNaN(x)?d:_MON[x.getMonth()]+' '+x.getFullYear(); }
+function gmSectionInner(){
+  const J=BF_GM; if(!J||J._k!==mcKey()||!J.rows.length) return '';
+  const EN={SLE:'Super Low Energy',ZE:'Zero Energy',PE:'Positive Energy'};
+  const rows=J.rows.map(r=>{
+    const st=r.ok?`valid to ${gmMY(r.x)}`:`last certified ${gmMY(r.d)}`;
+    const g=Number(r.gfa)>0?`GFA ${Number(r.gfa).toLocaleString()} m² (${Math.round(r.gfa*10.7639).toLocaleString()} sq ft)`:'';
+    const f=[st,g,r.fm?'facility manager '+esc(r.fm):''].filter(Boolean).join(' · ');
+    const h=(r.h||[]).filter(x=>x.b).map(x=>`${esc(x.r||'')} ${x.d?String(x.d).slice(0,4):''}`).join(' → ');
+    return `<div class="mc-row"><div class="mc-k">${J.rows.length>1?esc(r.nm||'Building'):'Rating'}</div><div class="mc-v"><span class="gm-b ${esc(r.r)}">Green Mark ${esc(r.r)}</span>${r.s&&EN[r.s]?`<span class="gm-e">${EN[r.s]}</span>`:''}<div class="mc-f">${f}</div>${h&&h.includes('→')?`<div class="gm-h">History: ${h}</div>`:''}</div></div>`;
+  }).join('');
+  return `<div class="bf-sec"><div class="bf-h">Green Mark <span class="bf-cnt">BCA Green Mark register${J.asof?' \u00b7 last updated '+fmtSD(J.asof):''}</span></div><div class="mc-box">${rows}<div class="mc-src">Matched by postal code. GFA is gross floor area from whole-building certificates, not net lettable area. Source: Green Mark Buildings (BCA), data.gov.sg, under the Singapore Open Data Licence v1.0.</div></div></div>`;
+}
 function renderBuildingFull(){
   const el=document.getElementById('detailFull'); if(!el||!CUR_PIN) return;
   const p=CUR_PIN, hcol=TYPE_COLORS[p.t]||'#888';
@@ -7571,6 +7597,7 @@ function renderBuildingFull(){
     ${bfExploreHTML({dist:dcOk(),site:!!galTab('site'),dchart:!!galTab('dchart'),dev:dsOk(),rent:!!_rrH,loc:!!_locH})}
     ${bfOverviewHTML()}
     <div id="bfT-mcst">${mcSectionInner()}</div>
+    <div id="bfT-gm">${gmSectionInner()}</div>
     <div id="bfT-loc">${_locH}</div>
     ${bfNearbyHTML()}
     ${bfStatsHTML()}
@@ -7617,6 +7644,7 @@ function renderBuildingFull(){
   loadDevSales();
   loadPeers();   /* v9.9.98zzzh */
   loadMcst();   /* v9.9.98zzzn */
+  loadGm();   /* v9.9.98zzzs */
 }
 
 function apply(){
