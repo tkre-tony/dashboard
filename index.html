@@ -3167,12 +3167,19 @@ async function loadBuildingTxns(name){
   if(BLD_TXN_KEY===name && BLD_TXNS){ BLD_SHOWN=BLD_PAGE; renderBldTxns(); return; }
   BLD_TXNS=null; BLD_TXN_KEY=name; BLD_SHOWN=BLD_PAGE; BLD_PAIRS={};
   try{
+    let rows=null;   /* v9.9.99g: every caveat of the building (the edge function stops at 200 rows) */
+    try{ const r=await fetch(SUPA_REST+'/rpc/pa_ci_caveats',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+        body:JSON.stringify({p_project:String(name||'').toUpperCase()})});
+      if(r.ok){ const a=await r.json(); if(Array.isArray(a)&&a.length) rows=a; } }catch(e){}
+    if(seq!==_bldSeq) return;
+    if(!rows){
     const body={q:name, date_from:'1995-01-01', limit:2000, offset:0, sort:'desc'};
     const res=await fetch(SUPA_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(body)});
     const j=await res.json();
     if(seq!==_bldSeq) return;                       // superseded by a newer open
     if(!j.ok) throw new Error(j.error||('HTTP '+res.status));
-    BLD_TXNS=(j.rows||[]).map(rowToCaveat);
+    rows=j.rows||[]; }
+    BLD_TXNS=rows.map(rowToCaveat);
     renderBldTxns();
     if(BF_OPEN) renderBuildingFull();
     loadBuildingPairs(seq);

@@ -19,6 +19,7 @@
 # Every page goes through tools/html_balance_check.js before anything is written. Unit numbers are masked (#ff-XX).
 # No app JS: buttons are plain links into the live app (/?p=<slug>[&seg=ec]&go=..), which opens the full page.
 import csv, html, json, os, re, subprocess, sys, datetime
+csv.field_size_limit(1 << 30)   # v4.1: the C&I cv column holds every caveat of a building
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://propertyatlas.sg'
@@ -520,7 +521,10 @@ def page_ci(R, others, asof, IC, MRT):
         K.append((f'{round(ng / npr * 100)}%', 'Resales at a gain'))
         if S.get('gain_med'): K.append((f'{"+" if num(S["gain_med"]) > 0 else ""}{num(S["gain_med"]):.0f}%', 'Median gain on resale'))
         if num(S.get('hold_med')) and num(S['hold_med']) > 0: K.append((f'{num(S["hold_med"]):.1f} yrs', 'Median holding period'))
-    H.append('<div class="bf-sec"><div class="bf-h">Transaction stats <span class="bf-cnt">URA caveats · price only, before costs and stamp duties' +
+    if R.get('_stats'): H.append(R['_stats'] + '\n')   # v4.1: the app's own block (KPIs, holding period, entry price)
+    if R.get('_vol'): H.append('<div class="bf-sec"><div class="bf-h">Transaction Volume <span class="bf-cnt">URA caveats per month · '
+                               f'<a href="{esc(dg("cav"))}">annual view and periods on the live page</a></span></div>' + R['_vol'] + '</div>\n')
+    if not R.get('_stats'): H.append('<div class="bf-sec"><div class="bf-h">Transaction stats <span class="bf-cnt">URA caveats · price only, before costs and stamp duties' +
              (f' · {ival(S["n_lease"]):,} lease-extension resale{"" if ival(S["n_lease"]) == 1 else "s"} left out of the gains (new lease, not like-for-like)' if ival(S.get('n_lease')) else '') + '</span></div>'
              f'<div class="bf-kpi">{"".join(f"<div><b>{a}</b><small>{b}</small></div>" for a, b in K)}</div></div>\n')
     # Rents and market around the building (official series, by street and district)
@@ -581,6 +585,23 @@ def index_ci(rows, asof):
 
 CI_LINK = ('<!--pa-ci-link--><p class="bf-about-p" style="margin-top:8px"><b><a href="/project/' + CI_INDEX + '/">Commercial &amp; industrial building pages →</a></b> '
            'offices, retail, factories, warehouses and business parks.</p>')
+
+def app_sections(cis):
+    """v4.1 (S472): the live page's own stats block and volume chart, from tools/app_sections.js (needs acorn)."""
+    todo = [r for r in cis if r.get('cv')]
+    if not todo: return
+    K = ['id', 'sale_date', 'transacted_price', 'unit_price_psf', 'area_sqft', 'address', 'type_of_sale', 'type_of_area', 'property_type', 'tenure']
+    inp, outp = '/tmp/_pp_app_in.jsonl', '/tmp/_pp_app_out.jsonl'
+    with open(inp, 'w', encoding='utf-8') as f:
+        for i, r in enumerate(todo):
+            rows = [dict(zip(K, x), project_name=r['project_name'], postal_district=r['di']) for x in json.loads(r['cv'])]
+            pv = {k: {'buy_date': v[0], 'buy_price': v[1]} for k, v in json.loads(r['pv']).items()} if r.get('pv') else {}
+            f.write(json.dumps({'k': i, 'res': False, 'rows': rows, 'pairs': pv}) + '\n')
+    x = subprocess.run(['node', os.path.join(ROOT, 'tools/app_sections.js'), os.path.join(ROOT, 'index.html'), inp, outp], capture_output=True, text=True)
+    if x.returncode: sys.exit('FATAL: tools/app_sections.js failed: ' + x.stderr[-600:])
+    for line in open(outp, encoding='utf-8'):
+        o = json.loads(line); r = todo[o['k']]; r['_stats'] = o['stats'] or ''; r['_vol'] = o['vol'] or ''
+    print(x.stderr.strip())
 
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; dry = '--dry' in sys.argv
@@ -643,6 +664,7 @@ def main():
     for r in rows:
         P = bro.get(id(r))
         r['units'] = (ival(r.get('bro_units')) if P and ival(r.get('bro_units')) else 0) or ival(r.get('ut'))
+    app_sections(cis)
     def nearest(r, pool):
         la, ln = num(r.get('lat')), num(r.get('lng'))
         if la and ln:
