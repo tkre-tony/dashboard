@@ -365,7 +365,7 @@ def main():
     for r in rows:
         r['di'] = ival(r.get('di')) or None; r['name_n'] = ival(r.get('name_n')) or 1
         r['seg'] = seg(r.get('ptype')); r['cav'] = ival(r.get('caveats')); r['psf12'] = num(r.get('psf12'))
-    rows = [r for r in rows if r['cav'] >= 5]
+    rows = [r for r in rows if r['cav'] >= 5 and not re.fullmatch(r'(N\.?\s*A\.?|NIL|NONE|-+|\.+)', r['project_name'].strip(), re.I)]   # URA 'N.A.' = no project name
     # brochure: the row with the brochure's name (latest caveats if the name is in two districts)
     bro = {}
     for k, P in J.items():
