@@ -3196,6 +3196,20 @@ async function loadBuildingTxns(name){
     if(el)el.innerHTML='<div class="note" style="padding:12px 4px;color:var(--mut)">Could not load caveats \u2014 retry.</div>'; }
 }
 function znGpr(g){ if(!g) return ''; if(g==='EVA') return 'GPR evaluated'; if(g==='SDP') return 'GPR per detailed plan'; if(g==='LND') return 'landed'; return 'GPR '+g; }
+/* v9.9.99q (S473): zone chip in the URA Master Plan legend colour (PA_LU) */
+function znCol(z){
+  const k=String(z||'').trim().toLowerCase(); if(!k||typeof PA_LU==='undefined') return null;
+  const ab={'b1':'business 1','b2':'business 2','b1-white':'business 1 - white','b2-white':'business 2 - white','business park-white':'business park - white'};
+  const name=ab[k]||k; const r=PA_LU.find(x=>String(x[0]).toLowerCase()===name);
+  return r&&r[1]?{c:r[1],w:/ - white$/.test(name)}:null;
+}
+function znInk(hex){ const n=parseInt(String(hex).slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255;
+  return (0.299*r+0.587*g+0.114*b)>150?'#1d2433':'#ffffff'; }
+function znSty(z,mixed){
+  if(mixed){ const a=znCol('b1'), b=znCol('b2'); if(a&&b) return `background:linear-gradient(90deg,${a.c} 50%,${b.c} 50%);color:#fff;border-color:rgba(0,0,0,.25);text-shadow:0 0 2px rgba(0,0,0,.55)`; }
+  const c=znCol(z); if(!c) return '';
+  return `background:${c.c};color:${znInk(c.c)};border-color:rgba(0,0,0,${c.w?'.4':'.22'})`+(c.w?';box-shadow:inset 0 0 0 1.5px #ffffff':'');   // '- White' zones: white inner ring
+}
 function bldZoning(rows){ /* v9.9.99l: most common zone across the building's caveats */
   const m={}; rows.forEach(c=>{ if(c.zn){ const k=c.zn+'|'+c.gpr; m[k]=(m[k]||0)+1; } });
   const top=Object.keys(m).sort((a,b)=>m[b]-m[a])[0]; if(!top) return null;
@@ -3213,13 +3227,13 @@ function renderBldTxns(){
     const area=c.area?Number(c.area).toLocaleString()+' sf':'\u2014';
     const meta=[c.tos,c.toa].filter(Boolean).join(' \u00b7 ');
     return `<div class="txrow" style="border-left-color:${col}">
-      <div class="l1"><span>${c.sd}${(bz&&c.zn&&c.zn!==bz.zn)?` <span class="znchip">${esc(c.zn)}</span>`:''}</span><span class="px">${fmtPrice(c.pr)}</span></div>
+      <div class="l1"><span>${c.sd}${(bz&&c.zn&&c.zn!==bz.zn)?` <span class="znchip" style="${znSty(c.zn)}">${esc(c.zn)}</span>`:''}</span><span class="px">${fmtPrice(c.pr)}</span></div>
       <div class="l2"><span>${addr||meta||'\u2014'}</span><span>${psfv} \u00b7 ${area}</span></div>
       ${addr&&meta?`<div class="l2"><span style="opacity:.85">${meta}</span><span></span></div>`:''}
     </div>`;
   }).join('');
   const more=(rows.length>BLD_SHOWN)?`<button class="txmore" onclick="showMoreBldTxns()">Show more (${(rows.length-BLD_SHOWN).toLocaleString()} more)</button>`:'';
-  const zl=bz?`<div class="znline" title="URA Master Plan 2025 (amended to 27 Nov 2026), by map point">Zoning (MP2025): <span class="znchip">${esc(bz.mixed?'B1 & B2':bz.zn)}</span>${znGpr(bz.gpr)?' \u00b7 '+esc(znGpr(bz.gpr)):''}</div>`:'';
+  const zl=bz?`<div class="znline" title="URA Master Plan 2025 (amended to 27 Nov 2026), by map point">Zoning (MP2025): <span class="znchip" style="${znSty(bz.zn,bz.mixed)}">${esc(bz.mixed?'B1 & B2':bz.zn)}</span>${znGpr(bz.gpr)?' \u00b7 '+esc(znGpr(bz.gpr)):''}</div>`:'';
   el.innerHTML=`<div class="panehd">${rows.length.toLocaleString()} caveat${rows.length===1?'':'s'} \u00b7 since 1995</div>${zl}${body}${more}`;
 }
 
@@ -3676,7 +3690,7 @@ function znChip(c){
   if(typeof isRes==='function'&&isRes(fSeg)) return '';
   const z=ZN_BY_PC[znPc(c)]; if(!z||!z.z) return '';
   const g=z.g?(z.g==='EVA'?'GPR evaluated':z.g==='SDP'?'GPR per detailed plan':'GPR '+z.g):'';
-  return '<div style="margin-top:3px"><span class="znchip" title="URA Master Plan 2025 zoning'+(g?' \u00b7 '+esc(g):'')+'">'+esc(z.m?'B1 & B2':z.z)+'</span></div>';
+  return '<div style="margin-top:3px"><span class="znchip" style="'+znSty(z.z,z.m)+'" title="URA Master Plan 2025 zoning'+(g?' \u00b7 '+esc(g):'')+'">'+esc(z.m?'B1 & B2':z.z)+'</span></div>';
 }
 async function znLoad(items){
   if(ZN_BUSY||(typeof isRes==='function'&&isRes(fSeg))) return;
@@ -4372,7 +4386,7 @@ async function bfMiniPlot(pts,tries){
   const empty={type:'FeatureCollection',features:[]};
   if(!m.getSource('bf-plot')){
     m.addSource('bf-plot',{type:'geojson',data:empty});
-    m.addLayer({id:'bf-plot-fill',type:'fill',source:'bf-plot',paint:{'fill-color':['get','c'],'fill-opacity':0.16}});
+    m.addLayer({id:'bf-plot-fill',type:'fill',source:'bf-plot',paint:{'fill-color':['get','c'],'fill-opacity':0.42}});
     m.addLayer({id:'bf-plot-line',type:'line',source:'bf-plot',paint:{'line-color':'#15233f','line-width':2,'line-dasharray':[2,1.4],'line-opacity':0.85}});
   }
   const seen={}, feats=[];
@@ -8471,7 +8485,7 @@ function init(){
                  'fill-extrusion-vertical-gradient':true,'fill-extrusion-opacity':0.96}},_firstSym||undefined);
         /* v9.9.99n: selected plot (MP2025) - light fill in the zone colour + dashed navy outline */
         map.addSource('pa-plot-sel',{type:'geojson',data:_paEmpty});
-        map.addLayer({id:'pa-plot-sel-fill',type:'fill',source:'pa-plot-sel',minzoom:13,paint:{'fill-color':['get','c'],'fill-opacity':0.16}},'pa-bldg-sel-fill');
+        map.addLayer({id:'pa-plot-sel-fill',type:'fill',source:'pa-plot-sel',minzoom:13,paint:{'fill-color':['get','c'],'fill-opacity':0.42}},'pa-bldg-sel-fill');
         map.addLayer({id:'pa-plot-sel-line',type:'line',source:'pa-plot-sel',minzoom:13,
           paint:{'line-color':'#15233f','line-width':['interpolate',['linear'],['zoom'],13,1.2,17,2.4],'line-dasharray':[2,1.4],'line-opacity':0.85}},'pa-bldg-sel-fill');
         map.on('idle',function(){ if(_paSelLL&&!_paSelDone) paBldgSel(); });
