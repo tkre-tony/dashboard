@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-# PropertyAtlas — static project pages for search, styled as the app's project page (S471, 7 Dec 2026; v3).
+# PropertyAtlas — static project pages for search, styled as the app's project page (S471, 7 Dec 2026; v3; v4 S472 C&I).
 #
 #   python3 tools/project_pages.py <stats_batch1.csv> [<stats_batch2.csv> ...] [--dry]
+#
+# v4 (S472): also takes C&I CSVs (claude/S472_ci_project_seo_stats.sql, column seg = 'ci') -> one page per C&I building,
+#     /project/commercial-industrial/ index, seg 'ci' in slugs.json. Residential and C&I CSVs can be given together or
+#     apart: a family with no CSV this run keeps its live pages, slugs.json entries and sitemap lines untouched.
 #
 # v3: a page for EVERY condo / apartment / EC project with 5+ caveats (claude/S471_project_seo_stats_v3.sql,
 #     one CSV per batch), not only brochure projects. Brochure projects keep their About, gallery and site plan.
@@ -110,18 +114,20 @@ def chrome():  # the app's top bar, mobile menu and lens bar, as links
         '  <div class="buckets">\n    <a href="/" class="bucket on">Market</a>\n    <a href="/" class="bucket">Entities</a>\n'
         '    <a href="/newsroom/" class="bucket">Newsroom</a>\n    <a href="/listings/" class="bucket">Listings</a>\n  </div>\n'
         '  <div class="pagenav">\n    <a href="/?tour=1" class="pa-tour-link" title="Replay the site tour"><span class="pa-tour-long">Take the tour</span><span class="pa-tour-short">Tour</span></a>\n'
+        '    <a href="/project/" title="Every project page: condo, EC, commercial and industrial">Projects</a>\n'
         '    <a href="/terms.html">Terms</a>\n    <a href="/privacy.html">Privacy</a>\n    <a href="/about.html" class="hi">About</a>\n    <a href="/">Sign in</a>\n  </div>\n'
         '  <button class="pa-mnav-btn" id="pa-mnav-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="pa-mnav-drawer"'
         ' onclick="var d=document.getElementById(\'pa-mnav-drawer\'),o=d.hasAttribute(\'hidden\');if(o){d.removeAttribute(\'hidden\');d.classList.add(\'open\');}else{d.setAttribute(\'hidden\',\'\');d.classList.remove(\'open\');}this.setAttribute(\'aria-expanded\',o?\'true\':\'false\');">'
         '<span class="pa-mnav-icon" aria-hidden="true">☰</span><span class="pa-mnav-label">Menu</span><span class="pa-mnav-chev" aria-hidden="true">▾</span></button>\n</div>\n'
         '<div class="pa-mnav-drawer" id="pa-mnav-drawer" hidden>\n  <a href="/" class="pa-mnav-item on">Market</a>\n  <a href="/" class="pa-mnav-item">Entities</a>\n'
         '  <a href="/newsroom/" class="pa-mnav-item">Newsroom</a>\n  <a href="/listings/" class="pa-mnav-item">Listings</a>\n  <div class="pa-mnav-sep"></div>\n'
-        '  <a href="/?tour=1" class="pa-mnav-item pa-mnav-sub">Take the tour</a>\n  <a href="/about.html" class="pa-mnav-item pa-mnav-sub">About</a>\n'
+        '  <a href="/?tour=1" class="pa-mnav-item pa-mnav-sub">Take the tour</a>\n  <a href="/project/" class="pa-mnav-item pa-mnav-sub">Projects</a>\n'
+        '  <a href="/about.html" class="pa-mnav-item pa-mnav-sub">About</a>\n'
         '  <a href="/terms.html" class="pa-mnav-item pa-mnav-sub">Terms</a>\n  <a href="/privacy.html" class="pa-mnav-item pa-mnav-sub">Privacy</a>\n'
         '  <a href="/" class="pa-mnav-item pa-mnav-sub">Sign in</a>\n</div>\n'
         '<div class="lensbar">\n  <a class="lens-tab on" href="/">Latest caveats</a>\n  <a class="lens-tab" href="/">Directory</a>\n'
         '  <a class="lens-tab" href="/">Market pulse</a>\n  <a class="lens-tab" href="/">Market analysis</a>\n'
-        '  <a class="lens-tab" href="/?rec=1">Records</a>\n  <a class="lens-tab" href="/?dw=1">Deal Watch</a>\n  <div class="spacer"></div>\n</div>\n')
+        '  <a class="lens-tab" href="/?rec=1">Records<span class="lens-new">NEW</span></a>\n  <a class="lens-tab" href="/?dw=1">Deal Watch<span class="lens-new">NEW</span></a>\n  <div class="spacer"></div>\n</div>\n')
 
 GAL_JS = ('<script>function galScroll(b,d){var e=b.parentNode.querySelector(".bf-gal");'
           'if(e)e.scrollBy({left:d*e.clientWidth*0.8,behavior:"smooth"});}</script>\n')
@@ -344,68 +350,338 @@ def index_page(rows, asof):
             f'<div class="badges"><span class="badge">{len(rows):,} projects</span><span class="badge">Condo · Apartment · EC</span></div></div></div>\n<div class="bf-body">\n'
             '<div class="bf-sec bf-about"><div class="bf-h">About these pages</div><p class="bf-about-p">Every Singapore condominium, apartment and executive condominium project with five or more URA caveats on PropertyAtlas: '
             'caveat prices, resale gains, price history and the nearest MRT. Projects with the developer’s sales brochure also carry the unit mix, gallery and brochure facts. '
-            'Each page links to the live project page on the map, with every caveat and the distribution chart.</p>'
+            'Each page links to the live project page on the map, with every caveat and the distribution chart.</p>' + CI_LINK +
             f'<div class="badges" style="flex-wrap:wrap;gap:6px;margin-top:10px">{nav}</div></div>\n' + secs +
             f'<p class="pa-asof">Data as of {sd(asof)}. URA caveats; URA REALIS project directory; developers’ sales brochures. © PropertyAtlas</p>\n</div>\n</div>\n</body>\n</html>\n')
 
+
+# ---------------------------------------------------------------------------------------------------------------
+# v4 (S472): C&I building pages — claude/S472_ci_project_seo_stats.sql (rows carry seg = 'ci')
+# ---------------------------------------------------------------------------------------------------------------
+CI_DISP = {'Multiple-user Factory': 'Multi-User Factory', 'Single-user Factory': 'Single-User Factory', 'Shop House': 'Shophouse'}
+CI_COLORS = {'Office': '#0000CD', 'Retail': '#0000CD', 'Shophouse': '#B5683E'}   # every industrial type: #7030A0 (app TYPE_COLORS)
+CI_NOUN = {'Office': 'office', 'Retail': 'retail', 'Multi-User Factory': 'multiple-user factory', 'Single-User Factory': 'single-user factory',
+           'Warehouse': 'warehouse', 'Business Park': 'business park', 'Shophouse': 'shophouse'}
+CI_INDEX = 'commercial-industrial'          # /project/commercial-industrial/ (reserved: never a building slug)
+def ci_t(t): return CI_DISP.get(t, t or '—')
+def ci_col(t): t = ci_t(t); return CI_COLORS.get(t, '#7030A0')
+def ci_kind(t): t = ci_t(t); return 'commercial' if t in ('Office', 'Retail', 'Shophouse') else 'industrial'
+def ptitle(x):  # the app's pinsTitle(): lower, then capitalise every run of letters (A'POSH BIZHUB -> A'Posh Bizhub)
+    return re.sub(r'[^\W\d_]+', lambda m: m.group(0)[:1].upper() + m.group(0)[1:], str(x or '').lower())
+def lease(tenure, today):
+    """-> (label, end_year or None, years_left or None, freehold?)"""
+    t = (tenure or '').strip()
+    if not t: return ('', None, None, False)
+    if re.match(r'freehold', t, re.I): return ('Freehold', None, None, True)
+    m = re.match(r'(\d+)\s*yrs?\s*(?:lease\s*)?from\s*(?:(\d{1,2})/(\d{1,2})/)?(\d{4})', t, re.I)
+    if not m: return (t, None, None, False)
+    term, y = int(m.group(1)), int(m.group(4))
+    if term >= 900: return (t, None, None, True)
+    end = y + term; left = end - today.year - (1 if m.group(2) and (int(m.group(3)), int(m.group(2))) > (today.month, today.day) else 0)
+    return (t, end, max(left, 0), False)
+def ci_where(c, nos=False):
+    a = c.get('a') or ''; u = ival(c.get('u'))
+    return re.sub(r'#(\w+)-Xx\b', r'#\1-XX', tc(a)) + (f' ({u} units)' if u > 1 else '')
+def qd(s):  # '2026Q3' -> '3Q 2026'; a date -> 'as at 30 Sep 2026'
+    m = re.fullmatch(r'(\d{4})\s*-?Q([1-4])', str(s or '').strip(), re.I)
+    if m: return f'{m.group(2)}Q {m.group(1)}'
+    try: return 'as at ' + sd(s)
+    except Exception: return str(s or '')
+def ym(s):  # '2026-10-01' -> 'Oct 2026'
+    try: d = datetime.date.fromisoformat(str(s)[:10]); return f'{d:%b %Y}'
+    except Exception: return str(s or '')
+
+def page_ci(R, others, asof, IC, MRT):
+    name = R['project_name']; S = R; slug = R['slug']; di = R['di']
+    nm = ptitle(name); canon = f'{SITE}/project/{slug}/'
+    today = datetime.date.fromisoformat(str(asof)[:10])
+    cav = R['cav']; pt = ci_t(S.get('ptype')); hcol = ci_col(pt); kind = ci_kind(pt)
+    ns, nl, nmu = ival(S.get('n_strata')), ival(S.get('n_land')), ival(S.get('n_multi'))
+    strata = ns >= nl
+    yrs = json.loads(S['yrs']) if S.get('yrs') else []
+    lat = json.loads(S['latest']) if S.get('latest') else []
+    hi = json.loads(S['hi']) if S.get('hi') else None; lo = json.loads(S['lo']) if S.get('lo') else None
+    qhi = json.loads(S['qhi']) if S.get('qhi') else None
+    street = tc(S.get('street') or '') or tc(re.sub(r'^[0-9]+[A-Z]?(\s*[,/&-]\s*[0-9]+[A-Z]?)*\s+', '', (S.get('addrs') or '').split(' · ')[0]))
+    sts = []
+    for x in (S.get('addrs') or '').split(' · '):
+        st = tc(re.sub(r'^[0-9]+[A-Z]?(\s*[,/&-]\s*[0-9]+[A-Z]?)*\s+', '', x.strip()))
+        if st and st not in sts: sts.append(st)
+    if street and street not in sts: sts.insert(0, street)
+    deep = '/?p=' + slug + '&seg=ci'; dg = lambda go: deep + f'&go={go}'
+    psf12, n12, npsf12 = num(S.get('psf12')), ival(S.get('n12')), ival(S.get('n_psf12'))
+    psf36, lpsf = num(S.get('psf36')), num(S.get('land_psf'))
+    ten, end, left, fh = lease(S.get('tenure'), today)
+    lots = ival(S.get('lots')); gm = S.get('gm_rating') or ''
+    noun = CI_NOUN.get(pt, pt.lower())
+    where = (tc(S['parea']) + ', ' if S.get('parea') else '') + (f'D{di:02d}' if di else 'Singapore')
+    # title ~60 chars: name first, then the searched words
+    t_ = f'{nm}' + (f' (D{di:02d})' if R['name_n'] > 1 and di else '') + f': {pt} Caveat Prices, Psf & Resale Gains | PropertyAtlas'
+    desc = (f'{nm}, {street} ({where}): ' + ('strata ' if strata else 'whole-building ') + f'{noun}' +
+            (', freehold' if fh else f', {left} yrs left on the lease' if left is not None else '') +
+            f'. {cav:,} URA caveats since {ym(S.get("first_sale"))}' +
+            (f'; median S${psf12:,.0f} psf in the last 12 months' if psf12 and npsf12 >= 3 else '') + '. Latest caveats, highest and lowest psf, resale gains.')
+    if len(desc) > 165: desc = desc[:162].rsplit(' ', 1)[0] + '…'
+    ldp = {'@context': 'https://schema.org', '@type': 'Place', 'name': nm, 'url': canon, 'description': desc,
+           'address': {'@type': 'PostalAddress', 'streetAddress': street, 'addressLocality': 'Singapore', 'addressCountry': 'SG'}}
+    if S.get('postal'): ldp['address']['postalCode'] = S['postal']
+    la, ln = num(S.get('lat')), num(S.get('lng'))
+    if la and ln: ldp['geo'] = {'@type': 'GeoCoordinates', 'latitude': la, 'longitude': ln}
+    ld = [ldp, {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+              {'@type': 'ListItem', 'position': 1, 'name': 'PropertyAtlas', 'item': SITE + '/'},
+              {'@type': 'ListItem', 'position': 2, 'name': 'Commercial & industrial', 'item': f'{SITE}/project/{CI_INDEX}/'},
+              {'@type': 'ListItem', 'position': 3, 'name': nm, 'item': canon}]}]
+    H = [page_head(t_, desc, canon, None, ld), chrome(), '<div class="detailfull show pa-static">\n']
+    badges = (f'<span class="badge" style="background:{hcol}22;color:{hcol}">{esc(pt)}</span>' +
+              (f'<span class="badge">{esc(tc(S["region"]).replace(" Region", ""))}</span>' if S.get('region') else '') +
+              (f'<span class="badge">{esc(tc(S["parea"]))}</span>' if S.get('parea') else '') +
+              (f'<span class="badge dist">D{di}</span>' if di else ''))
+    H.append(f'<div class="bf-top"><a class="bf-back" href="/">‹ Back to map</a>\n    <div class="bf-title"><h1 style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.1">{esc(nm)}</h1>\n'
+             f'      <div class="badges">{badges}</div>\n    </div><div class="cta-bar"><a class="cta-main" href="{esc(dg("value"))}">What’s my unit worth?</a>'
+             f'<a href="{esc(dg("sell"))}">Sell</a><a href="{esc(dg("buy"))}">Buy</a><a href="{esc(dg("lease"))}">Lease</a>'
+             f'<a class="cta-bro" href="{esc(deep)}">Open the live building page</a></div></div>\n<div class="bf-body">\n')
+    # About: a PropertyAtlas summary written only from the data on this page
+    near_mrt = None
+    if la and ln:
+        ms = sorted(((dist_m(la, ln, r[2], r[1]), r) for r in MRT), key=lambda x: x[0])
+        if ms and ms[0][0] <= 5000: near_mrt = (ms[0][1][0], ms[0][0], ms[0][1][3])
+    ab = [f'{nm} is a {"strata " if strata else ""}{noun} {"development" if strata else "property"} on {street}' + (f' in {tc(S["parea"])}' if S.get('parea') else '') + (f' (District {di})' if di else '') +
+          ('' if not ten else ', on freehold land' if fh else f', on a {ten.split(" from")[0].replace("yrs", "year").replace("yr", "year")} lease ending {end} ({left} years left)' if end else f', tenure {ten}') + '.']
+    if (S.get('types') or '').count('·'):
+        ab.append('Its caveats cover ' + ', '.join(f'{ci_t(" ".join(x.split()[:-1])).lower()} ({x.split()[-1]})' for x in S['types'].split(' · ')) + '.')
+    ab.append(f'URA has recorded {cav:,} caveat{"" if cav == 1 else "s"} here since {ym(S.get("first_sale"))}' + (f', {n12:,} of them in the last 12 months' if n12 else ', none in the last 12 months') +
+              (f'; strata units sold for a median S${psf12:,.0f} psf over that year' if psf12 and npsf12 >= 3 else f'; the median over the last three years is S${psf36:,.0f} psf' if psf36 else '') + '.')
+    if lots: ab.append(f'The BCA strata register lists {lots:,} strata unit{"" if lots == 1 else "s"}' + (f', managed by {tc(S["agent"])}' if S.get('agent') and not S['agent'].startswith('Self') else ' (self-managed by the MCST)' if (S.get('agent') or '').startswith('Self') else '') + '.')
+    if gm: ab.append(f'It holds a BCA Green Mark {esc(gm)} award' + (f' ({S["gm_year"]})' if S.get('gm_year') else '') + '.')
+    if near_mrt: ab.append(f'The nearest MRT station is {near_mrt[0]}, about {fmt_m(near_mrt[1])} away in a straight line.')
+    H.append('<div class="bf-sec bf-about"><div class="bf-h">About this building <span class="bf-cnt">PropertyAtlas summary · from URA caveats, BCA registers and LTA stations</span></div>'
+             f'<p class="bf-about-p">{esc(" ".join(ab))}</p></div>\n')
+    # Good to know
+    T = []
+    def gk(ok, big, lbl, tip):
+        T.append(f'<div class="gk{" ok" if ok is True else " no" if ok is False else ""}" title="{esc(tip)}"><b><span class="gk-i" aria-hidden="true">'
+                 f'{"✓" if ok is True else "✕" if ok is False else "•"}</span>{big}</b><small>{esc(lbl)}</small></div>')
+    if la and ln:
+        if near_mrt:
+            m = near_mrt[1]
+            gk(m <= 1000, '&lt; 500 m' if m <= 500 else '&lt; 1 km' if m <= 1000 else fmt_m(m), f'{near_mrt[0]} MRT',
+               f'Straight-line distance from the building to {near_mrt[0]} MRT ({near_mrt[2]}): {fmt_m(m)}. Walking distance is longer.')
+        else: gk(False, '&gt; 5 km', 'No MRT nearby', 'No MRT or LRT station within 5 km (straight line).')
+    if fh: gk(True, 'Freehold', 'Tenure', ten)
+    elif end:
+        gk(True if left >= 30 else False if left < 15 else None, f'{left} yrs', f'Lease left · ends {end}',
+           f'{ten}: the lease ends in {end}. Banks and buyers price industrial and commercial leases by the years left.')
+    gk(None, f'{n12:,}', 'Caveat' + ('' if n12 == 1 else 's') + ' in the last 12 months', 'URA caveats lodged in the last 12 months.')
+    npr, ng = ival(S.get('n_pairs')), ival(S.get('n_gain'))
+    if npr >= 5:
+        pc = round(ng / npr * 100)
+        gk(pc >= 50, f'{pc}%', f'Resales at a gain · {npr:,}', f'{ng:,} of {npr:,} resales sold above the same unit’s previous caveat price (price only, before costs and stamp duties).')
+    if lots: gk(None, f'{lots:,}', 'Strata units (BCA)', 'Strata lots in the BCA MCST register for this development.')
+    if gm: gk(True, esc(gm), 'Green Mark', f'BCA Green Mark {gm}' + (f', awarded {S["gm_year"]}' if S.get('gm_year') else '') + (f' ({S["gm_version"]})' if S.get('gm_version') else '') + '.')
+    if len(T) >= 2:
+        H.append('<div class="bf-sec"><div class="bf-h">Good to know <span class="bf-cnt">PropertyAtlas, from URA caveats, BCA registers and LTA stations · hover for details</span></div>'
+                 f'<div class="bf-gk">{"".join(T)}</div></div>\n')
+    # Explore
+    X = []
+    def tile(ic, ttl, d, n='', hot=False, go=''):
+        X.append(f'<a class="bfx-t{" hot" if hot else ""}" href="{esc(dg(go) if go else deep)}">{IC[ic]}<span><b>{ttl}</b><small>{d}</small>' + (f'<i>{n}</i>' if n else '') + '</span></a>')
+    tile('cav', 'Every Caveat', 'Each sale with price, psf and the previous price where we have it', f'{cav:,} caveat{"" if cav == 1 else "s"}', True, 'cav')
+    tile('est', 'What’s my unit worth?', 'Ask us for a view on your unit, from the caveats here and nearby', '', False, 'value')
+    if la and ln: tile('loc', 'Location', 'On the map, with MRT stations nearby', go='loc')
+    H.append(f'<div class="bf-sec"><div class="bf-h">Explore this building</div><div class="bfx">{"".join(X)}</div></div>\n')
+    # Overview
+    O = []
+    def ov(k, v):
+        if v not in (None, ''): O.append(f'<div><span class="k">{k}</span><span class="v">{v}</span></div>')
+    ov('Street', esc(' · '.join(sts[:2])) + (f' <small>+{len(sts) - 2}</small>' if len(sts) > 2 else ''))
+    ov('Property type', esc(pt) + (f' <small>{esc(" · ".join(ci_t(" ".join(x.split()[:-1])) + " " + x.split()[-1] for x in S["types"].split(" · ")))} caveats</small>' if (S.get('types') or '').count('·') else ''))
+    ov('Title', ('Strata units' if strata else 'Whole building (land)') + (f' <small>{ns:,} strata · {nl:,} land caveats</small>' if ns and nl else ''))
+    if ten: ov('Tenure', esc(ten) + (f' <small>ends {end} · {left} yrs left</small>' if end else ''))
+    if lots: ov('Strata units', f'{lots:,} <small>BCA MCST register</small>')
+    if S.get('agent'): ov('Managing agent', esc(tc(S['agent'])) + (' <small>BCA register</small>'))
+    if gm: ov('Green Mark', esc(gm) + (f' <small>{esc(S.get("gm_version") or "")}{" · " if S.get("gm_version") else ""}{S.get("gm_year") or ""}</small>'))
+    if near_mrt: ov('Nearest MRT', f'{esc(near_mrt[0])} <small>{fmt_m(near_mrt[1])} straight line</small>')
+    ov('Postal sector', esc(S.get('psector')))
+    ov('Caveats', f'{cav:,} <small>{sd(S.get("first_sale"))} – {sd(S.get("last_sale"))}</small>')
+    sale = [(ival(S.get('n_new')), 'New Sale'), (ival(S.get('n_sub')), 'Sub Sale'), (ival(S.get('n_resale')), 'Resale')]
+    ov('Caveats by sale type', ' · '.join(f'{n:,} {l}' for n, l in sale if n))
+    if strata and ival(S.get('sf_lo')): ov('Unit sizes in caveats', f'{ival(S["sf_lo"]):,} – {ival(S["sf_hi"]):,} sqft')
+    if psf12 and npsf12: ov('Median psf, last 12 months', f'S${psf12:,.0f} <small>{npsf12:,} strata caveat{"" if npsf12 == 1 else "s"}</small>')
+    if hi and lo and ns > 1:
+        ov('Highest psf', f'S${hi["psf"]:,.0f} <small>{esc(ci_where(hi))} · {(hi["sf"] or 0):,.0f} sqft · {sd(hi["d"])}</small>')
+        ov('Lowest psf', f'S${lo["psf"]:,.0f} <small>{esc(ci_where(lo))} · {(lo["sf"] or 0):,.0f} sqft · {sd(lo["d"])}</small>')
+    if qhi and cav > 1: ov('Highest price', f'{money(qhi["p"])} <small>{esc(ci_where(qhi))} · {sd(qhi["d"])}</small>')
+    if lpsf and nl: ov('Land psf, median', f'S${lpsf:,.0f} <small>{nl:,} land caveat{"" if nl == 1 else "s"} · land area basis, not comparable with strata psf</small>')
+    H.append('<div class="bf-sec"><div class="bf-h">Overview <span class="bf-cnt">From URA caveats and BCA registers · psf on strata caveats unless marked land</span></div>'
+             f'<div class="bf-ov">{"".join(O)}</div></div>\n')
+    K = [(money(S.get('total_value')), 'Total transacted'), (f'{cav:,}', 'Caveats'), (sd(S.get('first_sale')), 'First caveat'), (sd(S.get('last_sale')), 'Latest caveat')]
+    nres = ival(S.get('n_resale')); K.append((f'{nres:,}', 'Resale caveats') if nres else ('—', 'No resales yet'))
+    if npr >= 5:
+        K.append((f'{round(ng / npr * 100)}%', 'Resales at a gain'))
+        if S.get('gain_med'): K.append((f'{"+" if num(S["gain_med"]) > 0 else ""}{num(S["gain_med"]):.0f}%', 'Median gain on resale'))
+        if num(S.get('hold_med')) and num(S['hold_med']) > 0: K.append((f'{num(S["hold_med"]):.1f} yrs', 'Median holding period'))
+    H.append('<div class="bf-sec"><div class="bf-h">Transaction stats <span class="bf-cnt">URA caveats · price only, before costs and stamp duties' +
+             (f' · {ival(S["n_lease"]):,} lease-extension resale{"" if ival(S["n_lease"]) == 1 else "s"} left out of the gains (new lease, not like-for-like)' if ival(S.get('n_lease')) else '') + '</span></div>'
+             f'<div class="bf-kpi">{"".join(f"<div><b>{a}</b><small>{b}</small></div>" for a, b in K)}</div></div>\n')
+    # Rents and market around the building (official series, by street and district)
+    RT = []
+    if num(S.get('st_rent')): RT.append((f'S${num(S["st_rent"]):,.2f}', f'Median {S["rs"]} rent on {tc(S["street"])}, psf pm', f'URA REALIS rental contracts, {ym(S["st_month"])} · {ival(S["st_leases"]):,} lease{"" if ival(S["st_leases"]) == 1 else "s"}'))
+    if num(S.get('di_rent')): RT.append((f'S${num(S["di_rent"]):,.2f}', f'Median {S["rs"]} rent in D{di:02d}, psf pm' if di else f'Median {S["rs"]} rent in the district, psf pm', f'URA REALIS rental contracts, {ym(S["di_month"])} · {ival(S["di_leases"]):,} leases'))
+    if num(S.get('jtc_psm')): RT.append((f'S${num(S["jtc_psm"]) / 10.7639:,.2f}', f'Median industrial rent on {tc(S["street"])}, psf pm', f'JTC J-Space, {qd(S["jtc_q"]).replace("as at ", "")} · S${num(S["jtc_psm"]):,.2f} psm pm'))
+    if num(S.get('vac')): RT.append((f'{num(S["vac"]):.1f}%', f'Private {S["rs"]} vacancy in D{di:02d}' if di else f'Private {S["rs"]} vacancy', f'URA, {qd(S["vac_asat"])}'))
+    rent0 = num(S.get('st_rent')) or num(S.get('di_rent')) or (num(S.get('jtc_psm')) / 10.7639 if num(S.get('jtc_psm')) else None)
+    if rent0 and psf12 and npsf12 >= 3 and strata:
+        RT.append((f'{rent0 * 12 / psf12 * 100:.1f}%', 'Indicative gross yield', f'Median rent above × 12 ÷ this building’s median psf in the last 12 months (S${psf12:,.0f}). Street or district rent, not this building’s own.'))
+    if RT:
+        H.append('<div class="bf-sec"><div class="bf-h">Rents around this building <span class="bf-cnt">official rents by street and district · URA and JTC publish none by building</span></div>'
+                 '<div class="bf-kpi">' + ''.join(f'<div title="{esc(t)}"><b>{a}</b><small>{esc(b)}<br><span style="opacity:.75">{esc(t)}</span></small></div>' for a, b, t in RT) + '</div></div>\n')
+    if yrs:
+        hm = any(y.get('m') for y in yrs)   # land-only buildings: no strata psf column
+        rows = ''.join(f'<tr><td>{y["y"]}</td><td class="n">{y["n"]:,}</td>' + ('<td class="n">' + (f'S${y["m"]:,.0f}' if y.get('m') else '—') + '</td>' if hm else '') + f'<td class="n">{money(y.get("v"))}</td></tr>' for y in yrs)
+        H.append('<div class="bf-sec"><div class="bf-h">' + ('Prices by year <span class="bf-cnt">URA caveats · median psf on strata caveats</span>' if hm else 'Caveats by year <span class="bf-cnt">URA caveats · land sales, so no strata psf</span>') + '</div>'
+                 '<div class="bf-box"><table class="bf-tb"><thead><tr><th>Year</th><th class="n">Caveats</th>' + ('<th class="n">Median psf</th>' if hm else '') + '<th class="n">Value</th></tr></thead>'
+                 f'<tbody>{rows}</tbody></table></div></div>\n')
+    if lat:
+        rows = ''.join(f'<tr><td class="mono nowrap">{sd(c["d"])}</td><td class="mono">{"D" + str(di) if di else "—"}</td><td class="proj">{esc(nm)}</td>'
+                       f'<td class="addr">{esc(ci_where(c))}</td><td class="sub">{esc(c["s"])}</td><td><span class="tpill" style="background:{ci_col(c["t"])}22;color:{ci_col(c["t"])}">{esc(ci_t(c["t"]))}</span></td>'
+                       f'<td class="sub">{esc(c.get("toa") or "—")}</td><td class="mono num">S${(c["p"] or 0):,.0f}</td><td class="mono num">{(c["sf"] or 0):,.0f}</td>'
+                       f'<td class="mono num">' + (f'S${c["psf"]:,.0f}' if c.get('psf') else '—') + ('<small> land</small>' if c.get('toa') == 'Land' else '') + '</td></tr>' for c in lat)
+        H.append(f'<div class="bf-sec"><div class="bf-h">Latest caveats <span class="bf-cnt">{len(lat)} of {cav:,} · unit numbers masked · <a href="{esc(dg("cav"))}">all caveats on the live page</a></span></div>'
+                 '<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Date</th><th>Dist.</th><th>Project</th><th>Address</th><th>Sale Type</th><th>Type</th><th>Area Type</th>'
+                 f'<th class="num">Price</th><th class="num">Area</th><th class="num">PSF</th></tr></thead><tbody>{rows}</tbody></table></div></div>\n')
+    if others:
+        H.append(f'<div class="bf-sec"><div class="bf-h">Nearby building pages <span class="bf-cnt"><a href="/project/{CI_INDEX}/">all commercial &amp; industrial</a></span></div><div class="pa-proj">' +
+                 ''.join(f'<a href="/project/{o["slug"]}/">{esc(ptitle(o["project_name"]))}<small>{esc(ci_t(o.get("ptype")))} · ' + (f'D{o["di"]:02d} · ' if o.get('di') else '') +
+                         f'{o["cav"]:,} caveats</small></a>' for o in others) + '</div></div>\n')
+    H.append(f'<p class="pa-asof">Data as of {sd(asof)}: URA caveats lodged to that date, aborted caveats excluded; strata units and managing agent from the BCA MCST register; '
+             'Green Mark from the BCA register; rents from URA REALIS and JTC. Figures are for information only and are not a valuation. © PropertyAtlas</p>\n</div>\n</div>\n</body>\n</html>\n')
+    return ''.join(H)
+
+def index_ci(rows, asof):
+    canon = f'{SITE}/project/{CI_INDEX}/'
+    t_ = 'Singapore Commercial & Industrial Buildings: Caveat Prices & Psf | PropertyAtlas'
+    desc = f'{len(rows):,} Singapore office, retail, factory, warehouse and business park buildings with URA caveat prices, psf, resale gains and lease left, updated with each caveat release.'
+    ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': t_, 'url': canon, 'description': desc}]
+    by = {}
+    for r in sorted(rows, key=lambda r: (r['di'] or 99, r['project_name'])): by.setdefault(r['di'] or 0, []).append(r)
+    cnt = {}
+    for r in rows: k = ci_t(r.get('ptype')); cnt[k] = cnt.get(k, 0) + 1
+    secs = ''.join(f'<div class="bf-sec" id="d{d}"><div class="bf-h">{"District " + str(d) if d else "District not stated"} <span class="bf-cnt">{len(v):,} building{"" if len(v) == 1 else "s"}</span></div><div class="pa-proj">' +
+                   ''.join(f'<a href="/project/{r["slug"]}/">{esc(ptitle(r["project_name"]))}<small>{esc(ci_t(r.get("ptype")))} · {r["cav"]:,} caveats'
+                           + (f' · S${int(r["psf12"]):,} psf' if r['psf12'] and ival(r.get('n_psf12')) >= 3 else '') + '</small></a>' for r in v) + '</div></div>\n' for d, v in by.items())
+    nav = ''.join(f'<a class="badge" style="text-decoration:none" href="#d{d}">D{d}</a>' for d in by if d)
+    return (page_head(t_, desc, canon, None, ld) + chrome() + '<div class="detailfull show pa-static">\n'
+            '<div class="bf-top"><a class="bf-back" href="/">‹ Back to map</a><div class="bf-title"><h1 style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.1">Commercial &amp; industrial buildings</h1>'
+            f'<div class="badges"><span class="badge">{len(rows):,} buildings</span>' + ''.join(f'<span class="badge">{esc(k)} {v:,}</span>' for k, v in sorted(cnt.items(), key=lambda x: -x[1])) + '</div></div></div>\n<div class="bf-body">\n'
+            '<div class="bf-sec bf-about"><div class="bf-h">About these pages</div><p class="bf-about-p">Every named Singapore office, retail, factory, warehouse and business park building with five or more URA caveats on PropertyAtlas: '
+            'caveat prices, strata psf (land psf kept apart), resale gains, the years left on the lease, the BCA strata register and Green Mark, and official rents for the street. '
+            'Each page links to the live building page on the map, with every caveat. Shophouses are listed by street on the map. <a href="/project/">Condo, apartment and EC project pages</a></p>'
+            f'<div class="badges" style="flex-wrap:wrap;gap:6px;margin-top:10px">{nav}</div></div>\n' + secs +
+            f'<p class="pa-asof">Data as of {sd(asof)}. URA caveats; BCA MCST and Green Mark registers; URA REALIS and JTC rents. © PropertyAtlas</p>\n</div>\n</div>\n</body>\n</html>\n')
+
+CI_LINK = ('<!--pa-ci-link--><p class="bf-about-p" style="margin-top:8px"><b><a href="/project/' + CI_INDEX + '/">Commercial &amp; industrial building pages →</a></b> '
+           'offices, retail, factories, warehouses and business parks.</p>')
+
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; dry = '--dry' in sys.argv
-    if not a: sys.exit('usage: project_pages.py <stats_batch1.csv> [<stats_batch2.csv> ...] [--dry]')
+    if not a: sys.exit('usage: project_pages.py <stats_batch*.csv> ... [--dry]   (residential and/or C&I CSVs; a family not given is kept as live)')
     A = from_app(); J, IC = A['P'], A['ic']
     MRT = [r for r in A['mrt'] if r[1] is not None and r[2] is not None]; SCH = [x for x in A['sch'] if x[2] is not None and x[3] is not None]
     css = '\n'.join(A['css']); css_out = '/* PropertyAtlas app CSS, copied from index.html by tools/project_pages.py — do not edit by hand */\n' + css + '\n' + gal_a_rules(css) + '\n' + OVERRIDES
-    rows, seen = [], set()
+    rows, cis, seen = [], [], set()
     for f in a:
         for r in csv.DictReader(open(f, encoding='utf-8-sig')):
             r = {k: ('' if v == 'null' else v) for k, v in r.items()}
-            key = (r['project_name'], ival(r.get('di')))
+            isci = r.get('seg') == 'ci'
+            key = (isci, r['project_name'], ival(r.get('di')))
             if key in seen: continue
-            seen.add(key); rows.append(r)
-    asof = max((r['asof'] for r in rows if r.get('asof')), default=str(datetime.date.today()))
+            seen.add(key); (cis if isci else rows).append(r)
+    asof = max((r['asof'] for r in rows + cis if r.get('asof')), default=str(datetime.date.today()))
+    NA = lambda n: re.fullmatch(r'(N\.?\s*A\.?|NIL|NONE|-+|\.+)', n.strip(), re.I)   # URA 'N.A.' = no project name
     for r in rows:
         r['di'] = ival(r.get('di')) or None; r['name_n'] = ival(r.get('name_n')) or 1
         r['seg'] = seg(r.get('ptype')); r['cav'] = ival(r.get('caveats')); r['psf12'] = num(r.get('psf12'))
-    rows = [r for r in rows if r['cav'] >= 5 and not re.fullmatch(r'(N\.?\s*A\.?|NIL|NONE|-+|\.+)', r['project_name'].strip(), re.I)]   # URA 'N.A.' = no project name
+    for r in cis:
+        r['di'] = ival(r.get('di')) or None; r['name_n'] = ival(r.get('name_n')) or 1
+        r['seg'] = 'ci'; r['cav'] = ival(r.get('caveats')); r['psf12'] = num(r.get('psf12'))
+    rows = [r for r in rows if r['cav'] >= 5 and not NA(r['project_name'])]
+    cis = [r for r in cis if r['cav'] >= 5 and not NA(r['project_name']) and 'CONSERVATION AREA' not in r['project_name'].upper()
+           and ci_t(r.get('ptype')) != 'Shophouse']
+    # the live slugs.json: a family with no CSV this run keeps its live slugs, pages and sitemap lines
+    sj = os.path.join(ROOT, 'project/slugs.json')
+    old = json.load(open(sj, encoding='utf-8')) if os.path.exists(sj) else {}
+    keep_res = {k: v for k, v in old.items() if v[1] != 'ci'} if not rows else {}
+    keep_ci = {k: v for k, v in old.items() if v[1] == 'ci'} if not cis else {}
+    if not rows and not keep_res: sys.exit('no residential CSV and no live slugs.json to keep them from')
     # brochure: the row with the brochure's name (latest caveats if the name is in two districts)
     bro = {}
     for k, P in J.items():
         if not P['dir']: continue
         c = [r for r in rows if r['project_name'] == k]
         if c: bro[id(max(c, key=lambda r: r.get('last_sale') or ''))] = P
-    # short names: brochure dir; else the name; same name in two districts adds -d<district>
-    used = {}
+    # short names. Residential first (unchanged from v3, so live URLs never move): brochure dir; else the name;
+    # same name in two districts adds -d<district>. Then C&I: the name; -d<district> likewise; a name a condo
+    # already uses gets -commercial / -industrial. 'commercial-industrial' is the C&I index.
+    used = {CI_INDEX: None}
+    for k in keep_res: used[k] = None
     for r in sorted(rows, key=lambda r: (id(r) not in bro, r['project_name'], r['di'] or 0)):
         P = bro.get(id(r))
         s = P['dir'] if P else slugify(r['project_name']) + (f'-d{r["di"]}' if r['name_n'] > 1 and r['di'] else '')
         base, i = s, 2
         while s in used: s = f'{base}-{i}'; i += 1
         used[s] = r; r['slug'] = s
+    for k in keep_ci: used[k] = None
+    oldci = {(v[0], v[2]): k for k, v in old.items() if v[1] == 'ci'}   # a C&I building keeps its live slug
+    for r in sorted(cis, key=lambda r: (r['project_name'], r['di'] or 0)):
+        s = oldci.get((r['project_name'], r['di']))
+        if not s or s in used:
+            s = slugify(r['project_name']) + (f'-d{r["di"]}' if r['name_n'] > 1 and r['di'] else '')
+            if s in used: s += '-' + ci_kind(r.get('ptype'))
+        base, i = s, 2
+        while s in used: s = f'{base}-{i}'; i += 1
+        used[s] = r; r['slug'] = s
     for r in rows:
         P = bro.get(id(r))
         r['units'] = (ival(r.get('bro_units')) if P and ival(r.get('bro_units')) else 0) or ival(r.get('ut'))
-    pages = {}
-    for r in rows:
+    def nearest(r, pool):
         la, ln = num(r.get('lat')), num(r.get('lng'))
         if la and ln:
-            near = sorted((o for o in rows if o is not r and num(o.get('lat')) and num(o.get('lng'))),
+            return sorted((o for o in pool if o is not r and num(o.get('lat')) and num(o.get('lng'))),
                           key=lambda o: dist_m(la, ln, num(o['lat']), num(o['lng'])))[:8]
-        else:
-            near = [o for o in rows if o['di'] == r['di'] and o is not r][:8]
-        pages[f'project/{r["slug"]}/index.html'] = page(r, bro.get(id(r)), near, asof, IC, MRT, SCH)
-    pages['project/index.html'] = index_page(rows, asof)
+        return [o for o in pool if o['di'] == r['di'] and o is not r][:8]
+    pages = {}
+    for r in rows: pages[f'project/{r["slug"]}/index.html'] = page(r, bro.get(id(r)), nearest(r, rows), asof, IC, MRT, SCH)
+    for r in cis: pages[f'project/{r["slug"]}/index.html'] = page_ci(r, nearest(r, cis), asof, IC, MRT)
+    if rows: pages['project/index.html'] = index_page(rows, asof)
+    else:   # keep the live residential index; add the C&I link once
+        ip = os.path.join(ROOT, 'project/index.html'); ix = open(ip, encoding='utf-8').read()
+        if '<!--pa-ci-link-->' not in ix and cis:
+            k = '<div class="badges" style="flex-wrap:wrap;gap:6px;margin-top:10px">'
+            assert ix.count(k) == 1, 'project/index.html: anchor for the C&I link not found once'
+            pages['project/index.html'] = ix.replace(k, CI_LINK + k)
+    if cis: pages[f'project/{CI_INDEX}/index.html'] = index_ci(cis, asof)
     tmp = '/tmp/_pp_gate.html'; bad = 0
     for p, body in pages.items():
         open(tmp, 'w', encoding='utf-8').write(body)
         r = subprocess.run(['node', os.path.join(ROOT, 'tools/html_balance_check.js'), tmp], capture_output=True, text=True)
         if r.returncode or 'CLEAN' not in r.stdout: bad += 1; print('[FAIL]', p, r.stdout[-300:])
-        if '\r' in body or '${' in body: bad += 1; print('[FAIL] CR or template text in', p)
+        if '\r' in body or '${' in body or re.search(r'#\d+[A-Z]?-(?!XX)[0-9A-Z]+', re.sub(r'<script type="application/ld\+json">.*?</script>', '', body)):
+            bad += 1; print('[FAIL] CR, template text or an unmasked unit number in', p)
     if bad: sys.exit(f'{bad} page(s) failed the gate; nothing written')
-    slugs = {r['slug']: [r['project_name'], r['seg'], r['di']] for r in sorted(rows, key=lambda r: r['slug'])}
+    slugs = {**keep_res, **keep_ci, **{r['slug']: [r['project_name'], r['seg'], r['di']] for r in rows + cis}}
+    slugs = dict(sorted(slugs.items()))
     sm_path = os.path.join(ROOT, 'sitemap.xml'); sm = open(sm_path, encoding='utf-8').read()
-    keep = [u for u in re.findall(r'<url>[\s\S]*?</url>', sm) if '/project/' not in u]
-    proj = [f'<url><loc>{SITE}/project/</loc><lastmod>{asof}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>'] + \
-           [f'<url><loc>{SITE}/project/{r["slug"]}/</loc><lastmod>{(r.get("last_sale") or asof)[:10]}</lastmod><changefreq>weekly</changefreq><priority>{"0.7" if id(r) in bro else "0.6"}</priority></url>'
-            for r in sorted(rows, key=lambda r: r['slug'])]
+    urls = re.findall(r'<url>[\s\S]*?</url>', sm)
+    keep = [u for u in urls if '/project/' not in u]
+    kept = [u.strip() for u in urls if (m := re.search(r'/project/([^/<]+)/</loc>', u)) and (m.group(1) in keep_res or m.group(1) in keep_ci)]
+    lm = lambda r: (r.get('last_sale') or asof)[:10]
+    proj = ([f'<url><loc>{SITE}/project/</loc><lastmod>{asof}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>'] +
+            [f'<url><loc>{SITE}/project/{CI_INDEX}/</loc><lastmod>{asof}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>'
+             if cis or keep_ci else ''] +
+            [f'<url><loc>{SITE}/project/{r["slug"]}/</loc><lastmod>{lm(r)}</lastmod><changefreq>weekly</changefreq><priority>{"0.7" if id(r) in bro or r["seg"] == "ci" else "0.6"}</priority></url>'
+             for r in rows + cis] + kept)
+    proj = [u for u in proj if u]
+    proj = proj[:2] + sorted(proj[2:], key=lambda u: re.search(r'/project/([^/<]+)/', u).group(1)) if cis or keep_ci else proj[:1] + sorted(proj[1:], key=lambda u: re.search(r'/project/([^/<]+)/', u).group(1))
     new_sm = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               ''.join('  ' + u.strip() + '\n' for u in keep[:5]) + ''.join('  ' + u + '\n' for u in proj) +
               ''.join('  ' + u.strip() + '\n' for u in keep[5:]) + '</urlset>\n')
@@ -415,9 +691,11 @@ def main():
         for p, body in pages.items():
             fp = os.path.join(ROOT, p); os.makedirs(os.path.dirname(fp), exist_ok=True)
             open(fp, 'w', encoding='utf-8', newline='\n').write(body)
-        open(os.path.join(ROOT, 'project/slugs.json'), 'w', encoding='utf-8', newline='\n').write(json.dumps(slugs, ensure_ascii=False, separators=(',', ':')))
+        open(sj, 'w', encoding='utf-8', newline='\n').write(json.dumps(slugs, ensure_ascii=False, separators=(',', ':')))
         open(sm_path, 'w', encoding='utf-8', newline='\n').write(new_sm)
-    print(f'pages {len(rows):,} ({len(bro)} brochure) + index · slugs.json {len(slugs):,} · css {len(css_out):,} bytes · sitemap urls {len(keep)} kept + {len(proj)} project' + (' · DRY' if dry else ''))
+    print(f'residential: {len(rows):,} pages ({len(bro)} brochure)' + (f' · kept live {len(keep_res):,}' if keep_res else '') +
+          f' · C&I: {len(cis):,} pages' + (f' · kept live {len(keep_ci):,}' if keep_ci else '') +
+          f' · files written {len(pages):,} · slugs.json {len(slugs):,} · sitemap urls {len(keep)} kept + {len(proj)} project' + (' · DRY' if dry else ''))
 
 if __name__ == '__main__':
     main()

@@ -1054,7 +1054,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   </div>
   <div class="pagenav">
     <a href="/?tour=1" class="pa-tour-link" title="Replay the site tour"><span class="pa-tour-long">Take the tour</span><span class="pa-tour-short">Tour</span></a>
-    <a href="/project/" title="Every condo, apartment and EC project page">Projects</a>
+    <a href="/project/" title="Every project page: condo, EC, commercial and industrial">Projects</a>
     <a href="/terms.html">Terms</a>
     <a href="/privacy.html">Privacy</a>
     <a href="/about.html" class="hi">About</a>
@@ -3114,7 +3114,9 @@ function paGoProj(x){   /* v9.9.98zzzz: shared by recently viewed and ?project= 
   if(lens!=='caveats') setLens('caveats');
   PA_DIVE_UNTIL=Date.now()+15000;
   if(x.s==='ci'){ acGoSeg('ci'); let n=0;
-    (function go(){ const pin=PINS.find(q=>q.n===x.n&&!q.res); if(!pin){ if(++n<30) setTimeout(go,200); return; }
+    const xn=String(x.n||'').toUpperCase();   /* v9.9.99f: pins are title-cased; deep links arrive upper-case */
+    (function go(){ let pin=null; PINS.forEach(q=>{ if(!q.res&&String(q.n||'').toUpperCase()===xn&&(!pin||(q.d||0)>(pin.d||0))) pin=q; });
+      if(!pin){ if(++n<30) setTimeout(go,200); return; }
       if(splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); }
       renderBuildingPanel(pin); document.getElementById('detail').classList.add('show');
       if(map&&pin.lat!=null){ if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[pin.lng,pin.lat]},properties:{}}]});
@@ -3206,26 +3208,27 @@ function paBaseUrl(){ try{ const q=new URLSearchParams(location.search||''); ['p
 let PA_SLUGS=null, PA_SLUG_N=null, PA_SLUGS_P=null;   /* v9.9.99d: /project/slugs.json {slug:[name,seg,district]} */
 function paSlugsLoad(){ if(PA_SLUGS_P) return PA_SLUGS_P;
   PA_SLUGS_P=fetch('/project/slugs.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||typeof j!=='object') return;
-    const N={}; Object.keys(j).forEach(k=>{ const x=j[k]; if(Array.isArray(x)&&x[0]) (N[x[0]]=N[x[0]]||[]).push([k,x[2]==null?null:Number(x[2])]); });
+    const N={}; Object.keys(j).forEach(k=>{ const x=j[k]; if(Array.isArray(x)&&x[0]){ const u=String(x[0]).toUpperCase(); (N[u]=N[u]||[]).push([k,x[2]==null?null:Number(x[2]),x[1]==='ci'?'ci':'res']); } });   /* v9.9.99f: + segment */
     PA_SLUGS=j; PA_SLUG_N=N; }).catch(()=>{});
   return PA_SLUGS_P; }
-function paSlugOf(n,di){ try{ if(PA_SLUG_N){ const L=PA_SLUG_N[n]; if(L&&L.length){ const d=di==null?null:(parseInt(String(di).replace(/\D/g,''),10)||null);
+function paSlugOf(n,di,fam){ try{ if(PA_SLUG_N){ let L=PA_SLUG_N[String(n||'').toUpperCase()]; if(L&&fam) L=L.filter(x=>x[2]===fam);   /* v9.9.99f: fam 'res' | 'ci' */
+    if(L&&L.length){ const d=di==null?null:(parseInt(String(di).replace(/\D/g,''),10)||null);
       const m=L.find(x=>x[1]===d); if(m) return m[0]; if(L.length===1) return L[0][0]; } }
-    const g=PA_PROJ_GAL[n]; return (g&&g.dir)||null; }catch(e){ return null; } }   /* v9.9.99c: /project/<dir>/ short name */
+    if(fam==='ci') return null; const g=PA_PROJ_GAL[n]; return (g&&g.dir)||null; }catch(e){ return null; } }   /* v9.9.99c: /project/<dir>/ short name */
 function paSlugName(sl){ sl=String(sl||'').toLowerCase().trim(); if(!sl) return ''; try{ const k=Object.keys(PA_PROJ_GAL).find(k=>PA_PROJ_GAL[k].dir===sl); if(k) return k; }catch(e){} return sl.replace(/-/g,' '); }
 function paProjUrl(p){ try{ if(!p||!p.n) return null;
   const sg=(p.res&&isRes(fSeg))?fSeg:'ci', di=p.di!=null?(parseInt(String(p.di).replace(/\D/g,''),10)||null):null;
-  const sl=(sg==='nonlanded'||sg==='ec')?paSlugOf(p.n,di):null;
-  if(sl) return location.pathname+'?p='+sl+(sg==='ec'?'&seg=ec':'');   /* v9.9.99c */
+  const sl=(sg==='nonlanded'||sg==='ec')?paSlugOf(p.n,di,'res'):(sg==='ci'?paSlugOf(p.n,di,'ci'):null);
+  if(sl) return location.pathname+'?p='+sl+(sg==='ec'?'&seg=ec':sg==='ci'?'&seg=ci':'');   /* v9.9.99c, v9.9.99f: C&I */
   return location.pathname+'?project='+encodeURIComponent(p.n)+'&seg='+sg+(di?'&d='+di:''); }catch(e){ return null; } }
 let PA_CANON0=null;
 function paCanon(p){ try{ const l=document.querySelector('link[rel="canonical"]'); if(!l) return; if(PA_CANON0===null) PA_CANON0=l.getAttribute('href');
-  const sl=(p&&p.n&&p.res)?paSlugOf(p.n,p.di):null; l.setAttribute('href', sl?'https://propertyatlas.sg/project/'+sl+'/':PA_CANON0); }catch(e){} }
+  const sl=(p&&p.n)?paSlugOf(p.n,p.di,p.res?'res':'ci'):null; l.setAttribute('href', sl?'https://propertyatlas.sg/project/'+sl+'/':PA_CANON0); }catch(e){} }
 function paProjTitle(p){ paCanon(p); try{ document.title=(p&&p.n)?String(p.n).toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g,(m,a,b)=>a+b.toUpperCase())+' | PropertyAtlas':PA_TITLE0; }catch(e){} }
 function openBuildingFull(){ if(!CUR_PIN) return; BF_OPEN=true; BF_PAGE=0; BF_LIST='cav'; BF_DU=null;
   try{ const u=paProjUrl(CUR_PIN); if(!(history.state&&history.state.paBF)){ history.pushState({paBF:1},'',u||location.href); BF_PUSHED=true; } else if(u) history.replaceState(history.state,'',u); }catch(e){}
   paProjTitle(CUR_PIN);   // v9.9.79d: Back closes this page; v9.9.98o: remember our own push
-  if(!PA_SLUGS&&CUR_PIN.res){ const pin=CUR_PIN; paSlugsLoad().then(()=>{ try{ if(!BF_OPEN||CUR_PIN!==pin||!(history.state&&history.state.paBF)) return;   /* v9.9.99d */
+  if(!PA_SLUGS){ const pin=CUR_PIN;   /* v9.9.99f: C&I too */ paSlugsLoad().then(()=>{ try{ if(!BF_OPEN||CUR_PIN!==pin||!(history.state&&history.state.paBF)) return;   /* v9.9.99d */
     const u=paProjUrl(pin); if(u) history.replaceState(history.state,'',u); paCanon(pin); }catch(e){} }); }
   const df=document.getElementById('detailFull'); df.classList.add('show'); df.scrollTop=0; df.scrollLeft=0; document.documentElement.classList.add('pa-bf-open'); renderBuildingFull(); }   // v9.9.98v: open at the top
 let BF_PUSHED=false, BF_SKIPPOP=false;   // v9.9.98o: BF_PUSHED = this page load pushed the {paBF} entry
