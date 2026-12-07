@@ -2179,6 +2179,7 @@ function renderCaveats(){   // current page render; server paginates; fQ/fTenure
   const page=Math.min(pages,Math.floor(cavOffset/cavPageSize)+1);
   if(splitMode==='list') caveatTableHTML(items); else caveatListHTML(items);
   umxLoad(items.slice(0,CAV_RENDER_CAP));   // v9.9.91
+  znLoad(items.slice(0,CAV_RENDER_CAP));    // v9.9.99m
   const lbl=(cavMode==='release')?('Latest release '+cavWeekLabel):periodLabel(cavPeriod);
   document.getElementById('list').insertAdjacentHTML('afterbegin','<div class="list-banner">'+cavPagerHTML(page,pages)+acAlsoInHTML()+'</div>'+(nearOn()?'<div class="near-strip">'+nearStripHTML()+'</div>':''));
   if(map&&map.getSource('cav')) map.getSource('cav').setData((isRes(fSeg)&&LANDED_PINS.length)?caveatGeojson(LANDED_PINS.map((c,i)=>({c,i,lp:(c.bld?2:1)}))):(isRes(fSeg)&&fSeg!=='landed')?caveatGeojson([]):caveatGeojson(items));
@@ -2769,7 +2770,7 @@ function caveatListHTML(items){
       ${c.nomap?('<div class="str" style="color:#B5683E;margin-top:2px">📍 '+(isRes(fSeg)?landedNoMapNote(c):'Location not shown — building redeveloped or no postal on record')+'</div>'):''}
       ${c.note?('<div class="str" style="color:var(--mut);margin-top:2px">\u21b3 '+esc(maskNote(c.note))+'</div>'):''}
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
-        <span class="pill" style="background:${col}22;color:${col}">${c.t}</span>
+        <span class="pill" style="background:${col}22;color:${col}">${c.t}</span>${znChip(c).replace('<div style="margin-top:3px">','').replace('</div>','')}
         ${c.tos?`<span class="pill" style="background:var(--srf2);color:var(--mut)">${c.tos}</span>`:''}
         ${c.toa?`<span class="pill" style="background:var(--srf2);color:var(--mut)">${c.toa}</span>`:''}
         ${(c.nu>1)?`<span class="pill" style="background:#B5683E22;color:#B5683E;font-weight:700">Bulk · ${c.nu} units</span>`:''}
@@ -2906,7 +2907,7 @@ function caveatTableHTML(items){
       `<td class="proj">${projCell}${c.nomap?(' <span class="nopin" title="'+(isRes(fSeg)?landedNoMapNote(c):'Location not shown — building redeveloped or no postal on record')+'">📍</span>'):''}</td>`+
       `<td class="addr">${addrCell}${umxCell(c)}${c.note?('<div style="color:var(--mut);font-size:10px">\u21b3 '+esc(maskNote(c.note))+'</div>'):''}</td>`+
       `<td class="sub">${esc(c.tos)||'—'}${(c.nu>1)?('<div style="color:#B5683E;font-size:10px;font-weight:700">Bulk · '+c.nu+' units</div>'):''}</td>`+
-      `<td><span class="tpill" style="background:${col}22;color:${col}">${dispType(c.t)}</span></td>`+
+      `<td><span class="tpill" style="background:${col}22;color:${col}">${dispType(c.t)}</span>${znChip(c)}</td>`+
       `<td class="sub">${esc(c.toa)||'—'}</td>`+
       `<td class="mono num">${price}${badgeHTML(c,'price')}${pnlBadge}${bPrice}</td>`+
       `<td class="mono num">${area}</td>`+
@@ -3667,6 +3668,29 @@ function umxCell(c){
   const b=umxFor(c); if(!b) return '';
   if(b.pf&&isMember()) return `<div class="bed-lbl"><button type="button" class="fp-lnk" data-pf="${esc(b.pf)}" data-t="${esc(b.lbl)}" title="View the floor plan from the developer’s sales brochure" onclick="event.stopPropagation();fpOpenEl(this)">${esc(b.lbl)}<span class="fp-ic">plan</span></button></div>`;
   return `<div class="bed-lbl" title="Bedroom type and unit type from the developer’s sales brochure">${esc(b.lbl)}</div>`;
+}
+/* v9.9.99m (S473): MP2025 zoning chip for C&I caveats, looked up per postal code */
+const ZN_BY_PC={}; let ZN_BUSY=false;
+function znPc(c){ return (c&&c.pc)?String(c.pc).trim().padStart(6,'0'):''; }
+function znChip(c){
+  if(typeof isRes==='function'&&isRes(fSeg)) return '';
+  const z=ZN_BY_PC[znPc(c)]; if(!z||!z.z) return '';
+  const g=z.g?(z.g==='EVA'?'GPR evaluated':z.g==='SDP'?'GPR per detailed plan':'GPR '+z.g):'';
+  return '<div style="margin-top:3px"><span class="znchip" title="URA Master Plan 2025 zoning'+(g?' \u00b7 '+esc(g):'')+'">'+esc(z.m?'B1 & B2':z.z)+'</span></div>';
+}
+async function znLoad(items){
+  if(ZN_BUSY||(typeof isRes==='function'&&isRes(fSeg))) return;
+  const need=[...new Set((items||[]).map(x=>znPc(x.c)).filter(k=>k&&!(k in ZN_BY_PC)))].slice(0,500); if(!need.length) return;
+  ZN_BUSY=true; const seq=cavSeq; let got=false;
+  try{
+    const r=await fetch(SUPA_REST+'/rpc/pa_ci_zones',{method:'POST',
+      headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+      body:JSON.stringify({p_postals:need})});
+    const j=r.ok?await r.json():{};
+    need.forEach(k=>{ const v=j&&j[k]; ZN_BY_PC[k]=v||null; if(v) got=true; });
+  }catch(e){ need.forEach(k=>{ ZN_BY_PC[k]=null; }); }
+  ZN_BUSY=false;
+  if(got&&seq===cavSeq) renderCaveats();
 }
 async function umxLoad(items){
   if(UMX_BUSY) return;
