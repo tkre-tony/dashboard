@@ -6955,6 +6955,7 @@ function pprTn(t){ t=String(t||''); if(/freehold/i.test(t)) return 'Freehold'; c
 function pprRange(a){ const x=bfMoney(Math.min(...a)), y=bfMoney(Math.max(...a)); return x===y?x:x+' \u2013 '+y; }
 const PPR_BS=['Under 500','500\u2013699','700\u2013899','900\u20131,099','1,100\u20131,299','1,300\u20131,599','1,600 +'];
 function pprPsf(v){ return v==null?'—':'S$'+Math.round(v).toLocaleString()+' psf'; }
+let PPR_RETRY=0;   /* v9.9.98zzzw: retry a failed comparison call (up to 2 times) */
 async function loadPeers(){
   if(!pprOk()) return; const nm=rrProject(), di=pprDi(); if(!nm) return;
   const key=nm+'|'+di+'|'+BF_PEER_W; if(BF_PEER_KEY===key) return;
@@ -6967,8 +6968,9 @@ async function loadPeers(){
       body:JSON.stringify({p_project:nm,p_district:di,p_lat:c?c.lat:null,p_lng:c?c.lng:null,p_ec:pprEc(),p_months:BF_PEER_W})});
     const j=res.ok?await res.json():null;
     if(BF_PEER_KEY!==k2) return;
-    if(j&&typeof j==='object'){ BF_PEER=j; if(BF_OPEN) pprRedraw(); }
-  }catch(e){ /* the comparison stays hidden */ }
+    if(j&&typeof j==='object'){ BF_PEER=j; PPR_RETRY=0; if(BF_OPEN) pprRedraw(); return; }
+    throw 0;
+  }catch(e){ if(BF_PEER_KEY===k2){ BF_PEER_KEY=null; if(PPR_RETRY<2){ PPR_RETRY++; setTimeout(()=>{ if(BF_OPEN) loadPeers(); },1500*PPR_RETRY); } else PPR_RETRY=0; } }
 }
 function pprOpen(el){ const n=el.getAttribute('data-proj'), d=el.getAttribute('data-di');
   try{ if(typeof closeBuildingFull==='function') closeBuildingFull(); }catch(e){}
