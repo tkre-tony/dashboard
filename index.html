@@ -598,6 +598,9 @@ html.mc-open{overflow:hidden}
 .bf-loc-info .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:700}
 .bf-loc-info .val{color:var(--txt)}
 .bf-loc-info .mrt b{font-family:'DM Mono',monospace;color:var(--navy)}
+.bf-loc-btns{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bf-loc-dir{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:7px;padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none}
+.bf-loc-dir:hover{background:#eef1f7}
 .bf-loc-open{margin-top:auto;align-self:flex-start;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
 .bf-mk{width:14px;height:14px;border-radius:50%;background:#C8932E;border:2px solid #fff;box-shadow:0 0 0 1px #9A6B12}
 .bf-mrt{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#15233f;white-space:nowrap}
@@ -4375,7 +4378,8 @@ function bfLocationHTML(){
     (addrTxt?`<div><div class="lbl">Address</div><div class="val">${addrTxt}</div></div>`:'')+
     (area?`<div><div class="lbl">Area</div><div class="val">${area}</div></div>`:'')+
     `<div><div class="lbl">Nearest MRT (straight line to the nearest exit)</div>${mrtTxt}</div>`+
-    `<button class="bf-loc-open" onclick="bfOpenOnMap()">Open on full map →</button></div></div></div>`;
+    `<div class="bf-loc-btns"><button class="bf-loc-open" onclick="bfOpenOnMap()">Open on full map →</button>`+
+    `<a class="bf-loc-dir" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat.toFixed(6)},${c.lng.toFixed(6)}">Get directions ↗</a></div></div></div></div>`;
 }
 /* v9.9.99o (S473): Location mini map outlines the MP2025 plot(s) under the pins */
 let BF_PLOT_SEQ=0;
