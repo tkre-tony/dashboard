@@ -4363,6 +4363,26 @@ function bfLocationHTML(){
     `<div><div class="lbl">Nearest MRT (straight line to the nearest exit)</div>${mrtTxt}</div>`+
     `<button class="bf-loc-open" onclick="bfOpenOnMap()">Open on full map →</button></div></div></div>`;
 }
+/* v9.9.99o (S473): Location mini map outlines the MP2025 plot(s) under the pins */
+let BF_PLOT_SEQ=0;
+async function bfMiniPlot(pts,tries){
+  if(!BF_MINI) return;
+  if(typeof window.paPlotFind!=='function'){ if((tries||0)<20) setTimeout(()=>bfMiniPlot(pts,(tries||0)+1),500); return; }   // main map still starting
+  const seq=++BF_PLOT_SEQ, m=BF_MINI;
+  const empty={type:'FeatureCollection',features:[]};
+  if(!m.getSource('bf-plot')){
+    m.addSource('bf-plot',{type:'geojson',data:empty});
+    m.addLayer({id:'bf-plot-fill',type:'fill',source:'bf-plot',paint:{'fill-color':['get','c'],'fill-opacity':0.16}});
+    m.addLayer({id:'bf-plot-line',type:'line',source:'bf-plot',paint:{'line-color':'#15233f','line-width':2,'line-dasharray':[2,1.4],'line-opacity':0.85}});
+  }
+  const seen={}, feats=[];
+  for(const p of pts.slice(0,8)){
+    let h=null; try{ h=await window.paPlotFind(p.lng,p.lat); }catch(e){}
+    if(!h) continue; const k=h.a+'|'+h.p[0][0][0].join(','); if(seen[k]) continue; seen[k]=1; feats.push(window.paPlotFeature(h));
+  }
+  if(seq!==BF_PLOT_SEQ||m!==BF_MINI) return;
+  m.getSource('bf-plot').setData({type:'FeatureCollection',features:feats});
+}
 function bfMiniMount(){
   const slot=document.getElementById('bfMiniSlot'); if(!slot||typeof maplibregl==='undefined') return;
   const pts=bfPts(); if(!pts.length) return;
@@ -4380,6 +4400,7 @@ function bfMiniMount(){
     if(pts.length>1||nr){ const b=new maplibregl.LngLatBounds(); pts.forEach(x=>b.extend([x.lng,x.lat])); if(nr) b.extend([nr.lng,nr.lat]);
       BF_MINI.fitBounds(b,{padding:{top:40,bottom:30,left:40,right:110},maxZoom:16.5,duration:0}); }
     else BF_MINI.jumpTo({center:[pts[0].lng,pts[0].lat],zoom:16});
+    bfMiniPlot(pts);
   };
   if(!BF_MINI){
     const c0=bfCentre(pts);
@@ -8385,18 +8406,22 @@ function init(){
   async function paPlotCell(cx,cy){ var k=cx+'_'+cy; if(k in PA_PLOT_CELL) return PA_PLOT_CELL[k];
     var v=[]; try{ var r=await fetch('/assets/plots/'+k+'.json'); v=r.ok?await r.json():[]; }catch(e){ v=[]; }
     PA_PLOT_CELL[k]=v; return v; }
+  async function paPlotFind(x,y){
+    var recs=await paPlotCell(Math.floor(x/0.01),Math.floor(y/0.01)), hit=null, i, best=45;
+    for(i=0;i<recs.length;i++){ if(paPlotIn(x,y,recs[i])){ hit=recs[i]; break; } }
+    if(!hit){ for(i=0;i<recs.length;i++){ var d=paPlotDist(x,y,recs[i]); if(d<best){ best=d; hit=recs[i]; } } }
+    return hit;
+  }
+  window.paPlotFind=paPlotFind;
+  window.paPlotFeature=function(hit){ var lu=(typeof PA_LU!=='undefined'&&PA_LU[hit.u])||['',''];
+    return {type:'Feature',geometry:{type:'MultiPolygon',coordinates:hit.p},properties:{c:lu[1]||'#9aa3b5',n:lu[0]||'',g:hit.g||'',a:hit.a||0}}; };
   async function paPlotSel(){
     var src=map.getSource('pa-plot-sel'); if(!src) return; var seq=++_paPlotSeq;
     if(!_paSelLL){ src.setData(_paEmpty); return; }
-    var x=_paSelLL[0], y=_paSelLL[1], recs=await paPlotCell(Math.floor(x/0.01),Math.floor(y/0.01));
+    var hit=await paPlotFind(_paSelLL[0],_paSelLL[1]);
     if(seq!==_paPlotSeq) return;
-    var hit=null, i, best=45;
-    for(i=0;i<recs.length;i++){ if(paPlotIn(x,y,recs[i])){ hit=recs[i]; break; } }
-    if(!hit){ for(i=0;i<recs.length;i++){ var d=paPlotDist(x,y,recs[i]); if(d<best){ best=d; hit=recs[i]; } } }
     if(!hit){ src.setData(_paEmpty); return; }
-    var lu=(typeof PA_LU!=='undefined'&&PA_LU[hit.u])||['',''];
-    src.setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'MultiPolygon',coordinates:hit.p},
-      properties:{c:lu[1]||'#9aa3b5',n:lu[0]||'',g:hit.g||'',a:hit.a||0}}]});
+    src.setData({type:'FeatureCollection',features:[window.paPlotFeature(hit)]});
   }
   window.paPlotSel=paPlotSel;
 
