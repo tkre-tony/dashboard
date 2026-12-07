@@ -3124,7 +3124,7 @@ function paGoProj(x){   /* v9.9.98zzzz: shared by recently viewed and ?project= 
   openResProject(x.n,x.d).then(function(){ if(CUR_PIN&&CUR_PIN.res&&CUR_PIN.n===x.n) openBuildingFull(); });
 }
 setTimeout(rvRender,0);
-(function(){ try{ const n=(new URLSearchParams(location.search).get('project')||'').trim(); if(!n||!document.body) return;   /* v9.9.99a: opening screen */
+(function(){ try{ const _q=new URLSearchParams(location.search), n=(_q.get('project')||(_q.get('p')||'').replace(/-/g,' ')).trim(); if(!n||!document.body) return;   /* v9.9.99a: opening screen */
   const st=document.createElement('style'); st.textContent='#pa-deep{position:fixed;inset:0;z-index:5000;background:var(--srf);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}'+
     '#pa-deep b{font-family:var(--serif);font-size:24px;color:var(--navy)}#pa-deep small{color:var(--mut);font-size:13px}'+
     '#pa-deep i{width:34px;height:34px;border-radius:50%;border:3px solid var(--bdr);border-top-color:var(--gold);animation:paDeepSp .8s linear infinite}@keyframes paDeepSp{to{transform:rotate(360deg)}}';
@@ -3132,7 +3132,7 @@ setTimeout(rvRender,0);
   const o=document.createElement('div'); o.id='pa-deep'; o.setAttribute('role','status'); o.innerHTML='<i></i><b></b><small>Opening the project page\u2026</small>';
   o.querySelector('b').textContent=n.toUpperCase(); document.body.appendChild(o); setTimeout(paDeepDone,15000); }catch(e){} })();
 function paDeepDone(){ const o=document.getElementById('pa-deep'); if(o) o.remove(); }
-window.addEventListener('load',()=>{ try{ const q=new URLSearchParams(location.search), n=(q.get('project')||'').toUpperCase().trim(); if(!n) return;   /* v9.9.98zzzz, v9.9.99a */
+window.addEventListener('load',()=>{ try{ const q=new URLSearchParams(location.search), n=(q.get('project')||paSlugName(q.get('p'))||'').toUpperCase().trim(); if(!n) return;   /* v9.9.98zzzz, v9.9.99a */
   const sg=q.get('seg'), d=parseInt(q.get('d')||'',10)||null, go=(q.get('go')||'').toLowerCase();
   try{ history.replaceState(null,'',paBaseUrl()); }catch(e){}   /* v9.9.99b: Back from the page goes to the map */
   setTimeout(()=>{ try{ paGoProj({n:n, s:['ci','landed','nonlanded','ec'].includes(sg)?sg:'nonlanded', d:d}); }catch(e){ paDeepDone(); return; } paDeepWait(go); },300); }catch(e){ paDeepDone(); } });
@@ -3195,11 +3195,18 @@ function showMoreBldTxns(){ BLD_SHOWN+=50; renderBldTxns(); }
 
 // ===== Full-width building detail view (S140 inc2): basic chart + full caveat table =====
 const PA_TITLE0=document.title;   /* v9.9.99b: the open project page has its own address */
-function paBaseUrl(){ try{ const q=new URLSearchParams(location.search||''); ['project','seg','d','go'].forEach(k=>q.delete(k)); const t=q.toString(); return location.pathname+(t?'?'+t:'')+location.hash; }catch(e){ return location.pathname; } }
+function paBaseUrl(){ try{ const q=new URLSearchParams(location.search||''); ['project','p','seg','d','go'].forEach(k=>q.delete(k)); const t=q.toString(); return location.pathname+(t?'?'+t:'')+location.hash; }catch(e){ return location.pathname; } }
+function paSlugOf(n){ try{ const g=PA_PROJ_GAL[n]; return (g&&g.dir)||null; }catch(e){ return null; } }   /* v9.9.99c: /project/<dir>/ short name */
+function paSlugName(sl){ sl=String(sl||'').toLowerCase().trim(); if(!sl) return ''; try{ const k=Object.keys(PA_PROJ_GAL).find(k=>PA_PROJ_GAL[k].dir===sl); if(k) return k; }catch(e){} return sl.replace(/-/g,' '); }
 function paProjUrl(p){ try{ if(!p||!p.n) return null;
   const sg=(p.res&&isRes(fSeg))?fSeg:'ci', di=p.di!=null?(parseInt(String(p.di).replace(/\D/g,''),10)||null):null;
+  const sl=(sg==='nonlanded'||sg==='ec')?paSlugOf(p.n):null;
+  if(sl) return location.pathname+'?p='+sl+(sg==='ec'?'&seg=ec':'');   /* v9.9.99c */
   return location.pathname+'?project='+encodeURIComponent(p.n)+'&seg='+sg+(di?'&d='+di:''); }catch(e){ return null; } }
-function paProjTitle(p){ try{ document.title=(p&&p.n)?String(p.n).toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g,(m,a,b)=>a+b.toUpperCase())+' | PropertyAtlas':PA_TITLE0; }catch(e){} }
+let PA_CANON0=null;
+function paCanon(p){ try{ const l=document.querySelector('link[rel="canonical"]'); if(!l) return; if(PA_CANON0===null) PA_CANON0=l.getAttribute('href');
+  const sl=(p&&p.n&&p.res)?paSlugOf(p.n):null; l.setAttribute('href', sl?'https://propertyatlas.sg/project/'+sl+'/':PA_CANON0); }catch(e){} }
+function paProjTitle(p){ paCanon(p); try{ document.title=(p&&p.n)?String(p.n).toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g,(m,a,b)=>a+b.toUpperCase())+' | PropertyAtlas':PA_TITLE0; }catch(e){} }
 function openBuildingFull(){ if(!CUR_PIN) return; BF_OPEN=true; BF_PAGE=0; BF_LIST='cav'; BF_DU=null;
   try{ const u=paProjUrl(CUR_PIN); if(!(history.state&&history.state.paBF)){ history.pushState({paBF:1},'',u||location.href); BF_PUSHED=true; } else if(u) history.replaceState(history.state,'',u); }catch(e){}
   paProjTitle(CUR_PIN);   // v9.9.79d: Back closes this page; v9.9.98o: remember our own push
