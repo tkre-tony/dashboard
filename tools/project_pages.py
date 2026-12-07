@@ -136,6 +136,7 @@ def page(name, P, S, others, asof, IC):
     blocks = sorted({b for b in (re.match(r'^(\d+[A-Z]?)\s', x.strip()) for x in (S.get('addrs') or '').split(' · ')) if b for b in [b.group(1)]},
                     key=lambda b: (int(re.sub(r'\D', '', b) or 0), b))
     deep = '/?project=' + name.replace(' ', '%20') + f'&seg={seg(ptype)}' + (f'&d={di}' if di else '')
+    dg = lambda go: deep + f'&go={go}'   # v9.9.99a: the app lands on that form or section
     img = f'{SITE}/assets/proj/{slug}/{P["im"][0][0]}.jpg' if P['im'] else None
     psf12 = num(S.get('psf12')); n12 = ival(S.get('n12'))
     street = ' / '.join(sts[:2])
@@ -157,8 +158,8 @@ def page(name, P, S, others, asof, IC):
               (f'<span class="badge">{esc(tc(S["parea"]))}</span>' if S.get('parea') else '') +
               (f'<span class="badge dist">D{di}</span>' if di else ''))
     H.append(f'<div class="bf-top"><a class="bf-back" href="/">‹ Back to map</a>\n    <div class="bf-title"><h1 style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.1">{esc(name)}</h1>\n'
-             f'      <div class="badges">{badges}</div>\n    </div><div class="cta-bar"><a class="cta-main" href="{esc(deep)}">What’s my unit worth?</a>'
-             f'<a href="{esc(deep)}">Sell</a><a href="{esc(deep)}">Buy</a><a href="{esc(deep)}">Lease</a>'
+             f'      <div class="badges">{badges}</div>\n    </div><div class="cta-bar"><a class="cta-main" href="{esc(dg('value'))}">What’s my unit worth?</a>'
+             f'<a href="{esc(dg('sell'))}">Sell</a><a href="{esc(dg('buy'))}">Buy</a><a href="{esc(dg('lease'))}">Lease</a>'
              f'<a class="cta-bro" href="{esc(deep)}">Open the live project page</a></div></div>\n<div class="bf-body">\n')
     # About (bfAboutHTML)
     sp = ''.join(f'<span><b>{esc(a)}</b>{esc(b)}</span>' for a, b in P['specs'])
@@ -192,16 +193,16 @@ def page(name, P, S, others, asof, IC):
              f'<div class="bf-gk">{"".join(T)}</div></div>\n')
     # Explore this project (bfExploreHTML) → each tile opens the live page
     X = []
-    def tile(ic, ttl, d, n='', hot=False):
-        X.append(f'<a class="bfx-t{" hot" if hot else ""}" href="{esc(deep)}">{IC[ic]}<span><b>{ttl}</b><small>{d}</small>' + (f'<i>{n}</i>' if n else '') + '</span></a>')
-    tile('est', 'What’s my unit worth?', 'Ask us, or see the resales in this project on the live page', '', ival(S.get('n_resale')) >= 5)
-    tile('dist', 'Distribution Chart', 'Every unit, floor by floor, and which have sold')
+    def tile(ic, ttl, d, n='', hot=False, go=''):
+        X.append(f'<a class="bfx-t{" hot" if hot else ""}" href="{esc(dg(go) if go else deep)}">{IC[ic]}<span><b>{ttl}</b><small>{d}</small>' + (f'<i>{n}</i>' if n else '') + '</span></a>')
+    tile('est', 'What’s my unit worth?', 'Ask us, or see the resales in this project on the live page', '', ival(S.get('n_resale')) >= 5, 'value')
+    tile('dist', 'Distribution Chart', 'Every unit, floor by floor, and which have sold', go='dist')
     if (P['tabs'] or {}).get('site') or (P['tabs'] or {}).get('dchart'):
-        tile('plan', 'Site Plan &amp; Floor Plans', 'Tap a stack to open its floor plan')
-    tile('dev', 'Developer Sales', 'Units sold each month and the median psf')
-    tile('ppr', 'Prices &amp; Peers', 'By bedroom and size, against the district and the nearest projects')
-    tile('cav', 'Every Caveat', 'Each sale with price, psf and gain or loss', f'{cav:,} caveat{"" if cav == 1 else "s"}')
-    tile('loc', 'Location', 'On the map, with MRT stations and schools nearby')
+        tile('plan', 'Site Plan &amp; Floor Plans', 'Tap a stack to open its floor plan', go='site' if (P['tabs'] or {}).get('site') else '')
+    tile('dev', 'Developer Sales', 'Units sold each month and the median psf', go='dev')
+    tile('ppr', 'Prices &amp; Peers', 'By bedroom and size, against the district and the nearest projects', go='ppr')
+    tile('cav', 'Every Caveat', 'Each sale with price, psf and gain or loss', f'{cav:,} caveat{"" if cav == 1 else "s"}', go='cav')
+    tile('loc', 'Location', 'On the map, with MRT stations and schools nearby', go='loc')
     H.append(f'<div class="bf-sec"><div class="bf-h">Explore this project</div><div class="bfx">{"".join(X)}</div></div>\n')
     # Overview (bfOverviewHTML)
     O = []
@@ -252,7 +253,7 @@ def page(name, P, S, others, asof, IC):
         rows = ''.join(f'<tr><td class="mono nowrap">{sd(c["d"])}</td><td class="mono">{"D" + str(di) if di else "—"}</td><td class="proj">{esc(name)}</td>'
                        f'<td class="addr">{esc(c["a"])}</td><td class="sub">{esc(c["s"])}</td><td><span class="tpill" style="background:{col}22;color:{col}">{esc(PT_DISP.get(ptype, ptype))}</span></td>'
                        f'<td class="mono num">S${(c["p"] or 0):,.0f}</td><td class="mono num">{(c["sf"] or 0):,.0f}</td><td class="mono num">S${(c["psf"] or 0):,.0f}</td></tr>' for c in lat)
-        H.append(f'<div class="bf-sec"><div class="bf-h">Latest caveats <span class="bf-cnt">{len(lat)} of {cav:,} · unit numbers masked · <a href="{esc(deep)}">all caveats on the live page</a></span></div>'
+        H.append(f'<div class="bf-sec"><div class="bf-h">Latest caveats <span class="bf-cnt">{len(lat)} of {cav:,} · unit numbers masked · <a href="{esc(dg('cav'))}">all caveats on the live page</a></span></div>'
                  '<div class="bf-tablewrap"><table class="mptbl"><thead><tr><th>Date</th><th>Dist.</th><th>Project</th><th>Address</th><th>Sale Type</th><th>Type</th>'
                  f'<th class="num">Price</th><th class="num">Area</th><th class="num">PSF</th></tr></thead><tbody>{rows}</tbody></table></div></div>\n')
     # Site plan
@@ -260,7 +261,7 @@ def page(name, P, S, others, asof, IC):
     if site:
         H.append(f'<div class="bf-sec"><div class="bf-h">Site plan <span class="bf-cnt">From the developer’s sales brochure · {esc(P["cr"])}</span></div>'
                  f'<figure class="bf-plan" style="margin:0"><a href="/assets/proj/{slug}/{site[0]}.jpg"><img src="/assets/proj/{slug}/{site[0]}.jpg" alt="{esc(nm)} site plan" loading="lazy"></a>'
-                 f'<figcaption>{esc(site[1])} · the numbered facilities and tappable stacks are on the <a href="{esc(deep)}">live project page</a></figcaption></figure></div>\n')
+                 f'<figcaption>{esc(site[1])} · the numbered facilities and tappable stacks are on the <a href="{esc(dg('site'))}">live project page</a></figcaption></figure></div>\n')
     # Other project pages
     if others:
         H.append('<div class="bf-sec"><div class="bf-h">More project pages <span class="bf-cnt"><a href="/project/">all projects</a></span></div><div class="pa-proj">' +

@@ -3124,9 +3124,26 @@ function paGoProj(x){   /* v9.9.98zzzz: shared by recently viewed and ?project= 
   openResProject(x.n,x.d).then(function(){ if(CUR_PIN&&CUR_PIN.res&&CUR_PIN.n===x.n) openBuildingFull(); });
 }
 setTimeout(rvRender,0);
-window.addEventListener('load',()=>{ try{ const q=new URLSearchParams(location.search), n=(q.get('project')||'').toUpperCase().trim(); if(!n) return;   /* v9.9.98zzzz */
-  const sg=q.get('seg'), d=parseInt(q.get('d')||'',10)||null;
-  setTimeout(()=>{ try{ paGoProj({n:n, s:['ci','landed','nonlanded','ec'].includes(sg)?sg:'nonlanded', d:d}); }catch(e){} },1200); }catch(e){} });
+(function(){ try{ const n=(new URLSearchParams(location.search).get('project')||'').trim(); if(!n||!document.body) return;   /* v9.9.99a: opening screen */
+  const st=document.createElement('style'); st.textContent='#pa-deep{position:fixed;inset:0;z-index:5000;background:var(--srf);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}'+
+    '#pa-deep b{font-family:var(--serif);font-size:24px;color:var(--navy)}#pa-deep small{color:var(--mut);font-size:13px}'+
+    '#pa-deep i{width:34px;height:34px;border-radius:50%;border:3px solid var(--bdr);border-top-color:var(--gold);animation:paDeepSp .8s linear infinite}@keyframes paDeepSp{to{transform:rotate(360deg)}}';
+  document.head.appendChild(st);
+  const o=document.createElement('div'); o.id='pa-deep'; o.setAttribute('role','status'); o.innerHTML='<i></i><b></b><small>Opening the project page\u2026</small>';
+  o.querySelector('b').textContent=n.toUpperCase(); document.body.appendChild(o); setTimeout(paDeepDone,15000); }catch(e){} })();
+function paDeepDone(){ const o=document.getElementById('pa-deep'); if(o) o.remove(); }
+window.addEventListener('load',()=>{ try{ const q=new URLSearchParams(location.search), n=(q.get('project')||'').toUpperCase().trim(); if(!n) return;   /* v9.9.98zzzz, v9.9.99a */
+  const sg=q.get('seg'), d=parseInt(q.get('d')||'',10)||null, go=(q.get('go')||'').toLowerCase();
+  setTimeout(()=>{ try{ paGoProj({n:n, s:['ci','landed','nonlanded','ec'].includes(sg)?sg:'nonlanded', d:d}); }catch(e){ paDeepDone(); return; } paDeepWait(go); },300); }catch(e){ paDeepDone(); } });
+function paDeepWait(go){ let t=0; const iv=setInterval(()=>{ t++;   /* v9.9.99a: wait for the full page, then hand over */
+  if(BF_OPEN&&Array.isArray(BLD_TXNS)){ clearInterval(iv); paDeepDone(); paDeepGo(go); } else if(t>60){ clearInterval(iv); paDeepDone(); } },250); }
+function paDeepGo(go){ if(!go) return;
+  if(['value','sell','buy','lease'].includes(go)){ setTimeout(()=>{ try{ if(BF_OPEN) ctaOpen(go); }catch(e){} },1200); return; }
+  const M={dist:['dist','bfT-cav',()=>dcOk()], site:['site','bfT-cav',()=>!!galTab('site')], dev:['dev','bfT-cav',()=>dsOk()], cav:['cav','bfT-cav',()=>true],
+    ppr:[null,'bfT-ppr',()=>!!document.getElementById('bfT-ppr')], loc:[null,'bfT-loc',()=>true], rent:[null,'bfT-rent',()=>true]};
+  const m=M[go]; if(!m) return; let t=0;
+  const iv=setInterval(()=>{ t++; let ok=false; try{ ok=!!m[2](); }catch(e){}
+    if(ok||t>24){ clearInterval(iv); try{ if(BF_OPEN) bfGo(ok?m[0]:'cav', ok?m[1]:'bfT-cav'); }catch(e){} } },250); }
 function setDetailTab(t){
   if(t!=='caveats'&&t!=='proj')return;
   detailTab=t;
