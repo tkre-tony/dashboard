@@ -83,11 +83,13 @@ a.bfx-t{color:inherit}
 .pa-static .pa-proj a small{display:block;color:var(--mut);font-weight:400}
 .pa-static .pa-proj a:hover{border-color:var(--gold)}
 .pa-static .bf-top{flex-wrap:wrap}
+.pa-static .pa-dsum{flex-basis:100%;margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--mut)}
+.pa-static .pa-dsum a{color:var(--g1);font-weight:600}
 .pa-static .pa-dnav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
 .pa-static .pa-dnav a{font:600 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:5px 8px;border-radius:6px;background:var(--bg2,#f1ece0);color:var(--navy);text-decoration:none}
 .pa-static .pa-dnav a:hover{background:var(--gold);color:#fff}
-.pa-static .bf-sec[id^="d"]{scroll-margin-top:230px}
-@media(max-width:760px){.pa-static .pa-dnav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pa-static .bf-sec[id^="d"]{scroll-margin-top:250px}}
+.pa-static .bf-sec[id^="d"]{scroll-margin-top:260px}
+@media(max-width:760px){.pa-static .pa-dsum{display:none}.pa-static .pa-dnav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pa-static .bf-sec[id^="d"]{scroll-margin-top:250px}}
 """
 
 def gal_a_rules(css):  # duplicate '.bf-gal button' / '.cta-bar button' rules for <a>
@@ -355,7 +357,7 @@ def index_page(rows, asof):
     return (page_head(t_, desc, canon, None, ld) + chrome() + '<div class="detailfull show pa-static">\n'
             '<div class="bf-top"><a class="bf-back" href="/">‹ Back to map</a><div class="bf-title"><h1 style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.1">Project pages</h1>'
             f'<div class="badges"><span class="badge">{len(rows):,} projects</span><span class="badge">Condo · Apartment · EC</span></div></div>'
-            f'<div class="pa-dnav">{nav}</div></div>\n<div class="bf-body">\n'
+            + RES_SUM + f'<div class="pa-dnav">{nav}</div></div>\n<div class="bf-body">\n'
             '<div class="bf-sec bf-about"><div class="bf-h">About these pages</div><p class="bf-about-p">Every Singapore condominium, apartment and executive condominium project with five or more URA caveats on PropertyAtlas: '
             'caveat prices, resale gains, price history and the nearest MRT. Projects with the developer’s sales brochure also carry the unit mix, gallery and brochure facts. '
             'Each page links to the live project page on the map, with every caveat and the distribution chart.</p>' + CI_LINK + '</div>\n' + secs +
@@ -590,12 +592,16 @@ def index_ci(rows, asof):
     return (page_head(t_, desc, canon, None, ld) + chrome() + '<div class="detailfull show pa-static">\n'
             '<div class="bf-top"><a class="bf-back" href="/">‹ Back to map</a><div class="bf-title"><h1 style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.1">Commercial &amp; industrial buildings</h1>'
             f'<div class="badges"><span class="badge">{len(rows):,} buildings</span>' + ''.join(f'<span class="badge">{esc(k)} {v:,}</span>' for k, v in sorted(cnt.items(), key=lambda x: -x[1])) + '</div></div>'
-            f'<div class="pa-dnav">{nav}</div></div>\n<div class="bf-body">\n'
+            + CI_SUM + f'<div class="pa-dnav">{nav}</div></div>\n<div class="bf-body">\n'
             '<div class="bf-sec bf-about"><div class="bf-h">About these pages</div><p class="bf-about-p">Every named Singapore office, retail, factory, warehouse and business park building with five or more URA caveats on PropertyAtlas: '
             'caveat prices, strata psf (land psf kept apart), resale gains, the years left on the lease, the BCA strata register and Green Mark, and official rents for the street. '
             'Each page links to the live building page on the map, with every caveat. Shophouses are listed by street on the map. <a href="/project/">Condo, apartment and EC project pages</a></p></div>\n' + secs +
             f'<p class="pa-asof">Data as of {sd(asof)}. URA caveats; BCA MCST and Green Mark registers; URA REALIS and JTC rents. © PropertyAtlas</p>\n</div>\n</div>\n</body>\n</html>\n')
 
+RES_SUM = ('<p class="pa-dsum">Every condo, apartment and EC project with 5+ URA caveats · caveat prices, resale gains, price history, nearest MRT · '
+           '<a href="/project/commercial-industrial/">Commercial &amp; industrial buildings →</a></p>')
+CI_SUM = ('<p class="pa-dsum">Every named office, retail, factory, warehouse and business park building with 5+ URA caveats · caveat prices, '
+          'resale gains, lease left, official rents · <a href="/project/">Condo, apartment and EC projects →</a></p>')
 CI_LINK = ('<!--pa-ci-link--><p class="bf-about-p" style="margin-top:8px"><b><a href="/project/' + CI_INDEX + '/">Commercial &amp; industrial building pages →</a></b> '
            'offices, retail, factories, warehouses and business parks.</p>')
 
@@ -701,6 +707,8 @@ def main():
             t = 'Condo · Apartment · EC</span></div></div></div>'
             assert ix.count(t) == 1, 'project/index.html: header anchor not found once'
             ix = ix.replace(t, 'Condo · Apartment · EC</span></div></div>' + f'<div class="pa-dnav">{nav}</div></div>')
+        if 'pa-dsum' not in ix and '<div class="pa-dnav">' in ix:
+            ix = ix.replace('<div class="pa-dnav">', RES_SUM + '<div class="pa-dnav">', 1)
         a, b = ix.find('<div class="topbar">'), ix.find('<div class="detailfull show pa-static">')
         if 0 <= a < b: ix = ix[:a] + chrome() + ix[b:]
         if ix != ix0: pages['project/index.html'] = ix

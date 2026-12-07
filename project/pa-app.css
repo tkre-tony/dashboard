@@ -1002,8 +1002,10 @@ a.bfx-t{color:inherit}
 .pa-static .pa-proj a small{display:block;color:var(--mut);font-weight:400}
 .pa-static .pa-proj a:hover{border-color:var(--gold)}
 .pa-static .bf-top{flex-wrap:wrap}
+.pa-static .pa-dsum{flex-basis:100%;margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--mut)}
+.pa-static .pa-dsum a{color:var(--g1);font-weight:600}
 .pa-static .pa-dnav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
 .pa-static .pa-dnav a{font:600 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:5px 8px;border-radius:6px;background:var(--bg2,#f1ece0);color:var(--navy);text-decoration:none}
 .pa-static .pa-dnav a:hover{background:var(--gold);color:#fff}
-.pa-static .bf-sec[id^="d"]{scroll-margin-top:230px}
-@media(max-width:760px){.pa-static .pa-dnav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pa-static .bf-sec[id^="d"]{scroll-margin-top:250px}}
+.pa-static .bf-sec[id^="d"]{scroll-margin-top:260px}
+@media(max-width:760px){.pa-static .pa-dsum{display:none}.pa-static .pa-dnav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pa-static .bf-sec[id^="d"]{scroll-margin-top:250px}}
