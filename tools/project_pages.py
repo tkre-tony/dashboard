@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# PropertyAtlas — static project pages for search, styled as the app's project page (S471, 7 Dec 2026; v3; v4 S472 C&I).
+# PropertyAtlas — static project pages for search, styled as the app's project page (S471, 7 Dec 2026; v3; v4 S472 C&I; v4.2 S473 month-only pre-Sep 1995 dates;
+# v4.3 S473 nearest MRT measured to the nearest station exit, from PA_MRT_EXITS in index.html v9.9.99k).
 #
 #   python3 tools/project_pages.py <stats_batch1.csv> [<stats_batch2.csv> ...] [--dry]
 #
@@ -40,7 +41,8 @@ const css=[...s.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).filte
 const arr=k=>{const i=s.indexOf(k);if(i<0)throw new Error('missing '+k);const a=s.indexOf('[',i);let d=0,j=a;
   for(;j<s.length;j++){const ch=s[j];if(ch==='[')d++;else if(ch===']'){d--;if(!d)break;}}return JSON.parse(s.slice(a,j+1));};
 const mrt=arr('const MRT_ROWS='), sch=arr('var PA_SCHOOLS=');
-process.stdout.write(JSON.stringify({P:out,ic,css,mrt,sch}));"""
+const ek='const PA_MRT_EXITS=', ei=s.indexOf(ek), ex=ei<0?{}:JSON.parse(s.slice(ei+ek.length, s.indexOf(';',ei)));
+process.stdout.write(JSON.stringify({P:out,ic,css,mrt,sch,ex}));"""
     r = subprocess.run(['node', '-e', js, os.path.join(ROOT, 'index.html')], capture_output=True, text=True)
     if r.returncode: sys.exit('FATAL: could not read the app objects from index.html: ' + r.stderr[:300])
     return json.loads(r.stdout)
@@ -58,9 +60,11 @@ def ival(v): return int(float(v)) if num(v) is not None else 0
 def money(v):  # bfMoney
     v = num(v) or 0; a = abs(v); s = '−' if v < 0 else ''
     return s + (f'S${a/1e9:.2f}B' if a >= 1e9 else f'S${a/1e6:.1f}M' if a >= 1e6 else f'S${round(a/1e3):,}K')
-def sd(s):  # fmtSD: 07 Mar 2025
+def sd(s):  # fmtSD: 07 Mar 2025; v4.2 (S473): a 1st-of-month date before Sep 1995 is month-only in REALIS -> 'Jan 1995'
     if not s: return '—'
-    d = datetime.date.fromisoformat(str(s)[:10]); return f'{d.day:02d} {d:%b %Y}'
+    d = datetime.date.fromisoformat(str(s)[:10])
+    if d.day == 1 and d < datetime.date(1995, 9, 1): return f'{d:%b %Y}'
+    return f'{d.day:02d} {d:%b %Y}'
 def seg(ptype): return 'ec' if (ptype or '').lower().startswith('executive') else 'nonlanded'
 
 OVERRIDES = """
@@ -146,6 +150,12 @@ def dist_m(a, b, c, d):  # bfDistM
     R = 6371000; r = math.pi / 180; x = (c - a) * r; y = (d - b) * r
     h = math.sin(x / 2) ** 2 + math.cos(a * r) * math.cos(c * r) * math.sin(y / 2) ** 2
     return 2 * R * math.asin(math.sqrt(h))
+def mrt_d(la, ln, r):  # bfMrtNear (v9.9.99k): distance to the station's nearest exit; r[4] = [[exit, lng, lat], ...]
+    m, ex = dist_m(la, ln, r[2], r[1]), None
+    for e in (r[4] if len(r) > 4 else []):
+        d = dist_m(la, ln, e[2], e[1])
+        if ex is None or d < m: m, ex = d, e[0]
+    return m, ex
 def fmt_m(m): return f'{round(m / 10) * 10:,.0f} m' if m < 1000 else f'{m / 1000:.1f} km'   # bfFmtM
 
 def slugify(n):
@@ -223,11 +233,11 @@ def page(R, P, others, asof, IC, MRT, SCH):
                  f'{"✓" if ok is True else "✕" if ok is False else "•"}</span>{big}</b><small>{esc(lbl)}</small></div>')
     la, ln = num(S.get('lat')), num(S.get('lng')); near_mrt = None
     if la and ln:
-        ms = sorted(((dist_m(la, ln, r[2], r[1]), r) for r in MRT), key=lambda x: x[0])
+        ms = sorted(((*mrt_d(la, ln, r), r) for r in MRT), key=lambda x: x[0])
         if ms and ms[0][0] <= 5000:
-            m, r = ms[0]; near_mrt = (r[0], m)
-            gk(m <= 1000, '&lt; 500 m' if m <= 500 else '&lt; 1 km' if m <= 1000 else fmt_m(m), f'{r[0]} MRT',
-               f'Straight-line distance from the project centre to {r[0]} MRT ({r[3]}): {fmt_m(m)}. Walking distance is longer.')
+            m, ex, r = ms[0]; near_mrt = (r[0], m, ex)
+            gk(m <= 1000, '&lt; 500 m' if m <= 500 else '&lt; 1 km' if m <= 1000 else fmt_m(m), f'{r[0]} MRT' + (f' · Exit {ex}' if ex else ''),
+               f'Straight-line distance from the project centre to the nearest exit of {r[0]} MRT' + (f' (Exit {ex})' if ex else '') + f', {r[3]}: {fmt_m(m)}. Walking distance is longer.')
         else:
             gk(False, '&gt; 5 km', 'No MRT nearby', 'No MRT or LRT station within 5 km (straight line).')
         ps = [x for x in SCH if 'P' in (x[1] or '') and dist_m(la, ln, x[3], x[2]) <= 1000]
@@ -288,7 +298,7 @@ def page(R, P, others, asof, IC, MRT, SCH):
     ov('Tenure', esc(S.get('tenure')))
     if cd: ov('Completion', esc(sd(cd[:10]) if re.match(r'^\d{4}-\d{2}-\d{2}', cd) else cd))
     ov('Unit sizes', f'{min(los):,} – {max(his):,} sqft' if los else None)
-    if near_mrt: ov('Nearest MRT', f'{esc(near_mrt[0])} <small>{fmt_m(near_mrt[1])} straight line</small>')
+    if near_mrt: ov('Nearest MRT', f'{esc(near_mrt[0])}' + (f' Exit {esc(near_mrt[2])}' if near_mrt[2] else '') + f' <small>{fmt_m(near_mrt[1])} straight line to the nearest exit</small>')
     ov('Postal sector', esc(S.get('psector')))
     if cav: ov('Caveats', f'{cav:,} <small>{sd(S.get("first_sale"))} – {sd(S.get("last_sale"))}</small>')
     sale = [(ival(S.get('n_new')), 'New Sale'), (ival(S.get('n_sub')), 'Sub Sale'), (nres, 'Resale')]
@@ -459,8 +469,8 @@ def page_ci(R, others, asof, IC, MRT):
     # About: a PropertyAtlas summary written only from the data on this page
     near_mrt = None
     if la and ln:
-        ms = sorted(((dist_m(la, ln, r[2], r[1]), r) for r in MRT), key=lambda x: x[0])
-        if ms and ms[0][0] <= 5000: near_mrt = (ms[0][1][0], ms[0][0], ms[0][1][3])
+        ms = sorted(((*mrt_d(la, ln, r), r) for r in MRT), key=lambda x: x[0])
+        if ms and ms[0][0] <= 5000: near_mrt = (ms[0][2][0], ms[0][0], ms[0][1], ms[0][2][3])
     ab = [f'{nm} is a {"strata " if strata else ""}{noun} {"development" if strata else "property"} on {street}' + (f' in {tc(S["parea"])}' if S.get('parea') else '') + (f' (District {di})' if di else '') +
           ('' if not ten else ', on freehold land' if fh else f', on a {ten.split(" from")[0].replace("yrs", "year").replace("yr", "year")} lease ending {end} ({left} years left)' if end else f', tenure {ten}') + '.']
     if (S.get('types') or '').count('·'):
@@ -469,7 +479,7 @@ def page_ci(R, others, asof, IC, MRT):
               (f'; strata units sold for a median S${psf12:,.0f} psf over that year' if psf12 and npsf12 >= 3 else f'; the median over the last three years is S${psf36:,.0f} psf' if psf36 else '') + '.')
     if lots: ab.append(f'The BCA strata register lists {lots:,} strata unit{"" if lots == 1 else "s"}' + (f', managed by {tc(S["agent"])}' if S.get('agent') and not S['agent'].startswith('Self') else ' (self-managed by the MCST)' if (S.get('agent') or '').startswith('Self') else '') + '.')
     if gm: ab.append(f'It holds a BCA Green Mark {esc(gm)} award' + (f' ({S["gm_year"]})' if S.get('gm_year') else '') + '.')
-    if near_mrt: ab.append(f'The nearest MRT station is {near_mrt[0]}, about {fmt_m(near_mrt[1])} away in a straight line.')
+    if near_mrt: ab.append(f'The nearest MRT station is {near_mrt[0]}, about {fmt_m(near_mrt[1])} in a straight line to its nearest exit' + (f' (Exit {near_mrt[2]})' if near_mrt[2] else '') + '.')
     H.append('<div class="bf-sec bf-about"><div class="bf-h">About this building <span class="bf-cnt">PropertyAtlas summary · from URA caveats, BCA registers and LTA stations</span></div>'
              f'<p class="bf-about-p">{esc(" ".join(ab))}</p></div>\n')
     # Good to know
@@ -480,8 +490,8 @@ def page_ci(R, others, asof, IC, MRT):
     if la and ln:
         if near_mrt:
             m = near_mrt[1]
-            gk(m <= 1000, '&lt; 500 m' if m <= 500 else '&lt; 1 km' if m <= 1000 else fmt_m(m), f'{near_mrt[0]} MRT',
-               f'Straight-line distance from the building to {near_mrt[0]} MRT ({near_mrt[2]}): {fmt_m(m)}. Walking distance is longer.')
+            gk(m <= 1000, '&lt; 500 m' if m <= 500 else '&lt; 1 km' if m <= 1000 else fmt_m(m), f'{near_mrt[0]} MRT' + (f' · Exit {near_mrt[2]}' if near_mrt[2] else ''),
+               f'Straight-line distance from the building to the nearest exit of {near_mrt[0]} MRT' + (f' (Exit {near_mrt[2]})' if near_mrt[2] else '') + f', {near_mrt[3]}: {fmt_m(m)}. Walking distance is longer.')
         else: gk(False, '&gt; 5 km', 'No MRT nearby', 'No MRT or LRT station within 5 km (straight line).')
     if fh: gk(True, 'Freehold', 'Tenure', ten)
     elif end:
@@ -516,7 +526,7 @@ def page_ci(R, others, asof, IC, MRT):
     if lots: ov('Strata units', f'{lots:,} <small>BCA MCST register</small>')
     if S.get('agent'): ov('Managing agent', esc(tc(S['agent'])) + (' <small>BCA register</small>'))
     if gm: ov('Green Mark', esc(gm) + (f' <small>{esc(S.get("gm_version") or "")}{" · " if S.get("gm_version") else ""}{S.get("gm_year") or ""}</small>'))
-    if near_mrt: ov('Nearest MRT', f'{esc(near_mrt[0])} <small>{fmt_m(near_mrt[1])} straight line</small>')
+    if near_mrt: ov('Nearest MRT', f'{esc(near_mrt[0])}' + (f' Exit {esc(near_mrt[2])}' if near_mrt[2] else '') + f' <small>{fmt_m(near_mrt[1])} straight line to the nearest exit</small>')
     ov('Postal sector', esc(S.get('psector')))
     ov('Caveats', f'{cav:,} <small>{sd(S.get("first_sale"))} – {sd(S.get("last_sale"))}</small>')
     sale = [(ival(S.get('n_new')), 'New Sale'), (ival(S.get('n_sub')), 'Sub Sale'), (ival(S.get('n_resale')), 'Resale')]
@@ -626,7 +636,7 @@ def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]; dry = '--dry' in sys.argv
     if not a: sys.exit('usage: project_pages.py <stats_batch*.csv> ... [--dry]   (residential and/or C&I CSVs; a family not given is kept as live)')
     A = from_app(); J, IC = A['P'], A['ic']
-    MRT = [r for r in A['mrt'] if r[1] is not None and r[2] is not None]; SCH = [x for x in A['sch'] if x[2] is not None and x[3] is not None]
+    MRT = [r[:4] + [A.get('ex', {}).get(r[0], [])] for r in A['mrt'] if r[1] is not None and r[2] is not None]; SCH = [x for x in A['sch'] if x[2] is not None and x[3] is not None]
     css = '\n'.join(A['css']); css_out = '/* PropertyAtlas app CSS, copied from index.html by tools/project_pages.py — do not edit by hand */\n' + css + '\n' + gal_a_rules(css) + '\n' + OVERRIDES
     rows, cis, seen = [], [], set()
     for f in a:
