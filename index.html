@@ -445,6 +445,8 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .txrow{background:var(--srf2);border-radius:7px;padding:7px 8px;border-left:3px solid var(--bdr);margin-bottom:5px}
 .txrow .l1{display:flex;justify-content:space-between;gap:6px;font-weight:600;font-size:11.5px}
 .txrow .l2{display:flex;justify-content:space-between;gap:6px;color:var(--mut);font-size:10px;margin-top:2px}
+.znline{font-size:11px;color:var(--mut);padding:0 4px 7px}
+.znchip{display:inline-block;font-size:9.5px;font-weight:700;line-height:1;padding:2px 6px;border-radius:9px;background:rgba(82,201,138,.14);color:#1f7a4d;border:1px solid rgba(82,201,138,.45);vertical-align:1px}
 .txrow .px{font-family:'DM Mono',monospace;color:var(--g1)}
 .txmore{width:100%;padding:7px;border:1px dashed var(--bdr);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;font-size:11px;margin-top:6px}
 .panehd{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:2px 0 7px;font-weight:700}
@@ -1527,7 +1529,8 @@ function rowToCaveat(r){
     rg:r.planning_region||'', ar:r.planning_area||'', di:r.postal_district||null,
     addr:r.address||'', tn:r.tenure||'', tos:r.type_of_sale||'', toa:r.type_of_area||'', rel:r.release_date,
     pc:((r.postal_code!=null&&r.postal_code!=='')?String(r.postal_code):null),
-    nu:(r.number_of_units!=null?Number(r.number_of_units):null), note:r.side_note||'' };
+    nu:(r.number_of_units!=null?Number(r.number_of_units):null), note:r.side_note||'',
+    zn:r.zone||'', gpr:(r.gpr!=null?String(r.gpr):''), znm:!!r.zone_mixed };   /* v9.9.99l MP2025 zoning */
 }
 let CAVEATS = [];          // current result set (live)
 let PAIR_BY_SELL = {};     // sell_id -> BOUGHT pair from pnl_pairs_mv (progressive enhancement)
@@ -3191,11 +3194,17 @@ async function loadBuildingTxns(name){
   }catch(e){ if(seq!==_bldSeq) return; const el=document.getElementById('bldTx');
     if(el)el.innerHTML='<div class="note" style="padding:12px 4px;color:var(--mut)">Could not load caveats \u2014 retry.</div>'; }
 }
+function znGpr(g){ if(!g) return ''; if(g==='EVA') return 'GPR evaluated'; if(g==='SDP') return 'GPR per detailed plan'; if(g==='LND') return 'landed'; return 'GPR '+g; }
+function bldZoning(rows){ /* v9.9.99l: most common zone across the building's caveats */
+  const m={}; rows.forEach(c=>{ if(c.zn){ const k=c.zn+'|'+c.gpr; m[k]=(m[k]||0)+1; } });
+  const top=Object.keys(m).sort((a,b)=>m[b]-m[a])[0]; if(!top) return null;
+  const [zn,gpr]=top.split('|'); return {zn, gpr, mixed:rows.some(c=>c.znm)}; }
 function renderBldTxns(){
   const el=document.getElementById('bldTx'); if(!el) return;
   const rows=BLD_TXNS||[];
   if(!rows.length){ el.innerHTML='<div class="note" style="padding:12px 4px;color:var(--mut)">No caveats on record.</div>'; return; }
   const show=rows.slice(0,BLD_SHOWN);
+  const bz=bldZoning(rows);
   const body=show.map(c=>{
     const col=TYPE_COLORS[c.t]||'#888';
     const addr=sameAddr(c.n,c.addr)?'':esc(maskAddress(c.addr));
@@ -3203,13 +3212,14 @@ function renderBldTxns(){
     const area=c.area?Number(c.area).toLocaleString()+' sf':'\u2014';
     const meta=[c.tos,c.toa].filter(Boolean).join(' \u00b7 ');
     return `<div class="txrow" style="border-left-color:${col}">
-      <div class="l1"><span>${c.sd}</span><span class="px">${fmtPrice(c.pr)}</span></div>
+      <div class="l1"><span>${c.sd}${(bz&&c.zn&&c.zn!==bz.zn)?` <span class="znchip">${esc(c.zn)}</span>`:''}</span><span class="px">${fmtPrice(c.pr)}</span></div>
       <div class="l2"><span>${addr||meta||'\u2014'}</span><span>${psfv} \u00b7 ${area}</span></div>
       ${addr&&meta?`<div class="l2"><span style="opacity:.85">${meta}</span><span></span></div>`:''}
     </div>`;
   }).join('');
   const more=(rows.length>BLD_SHOWN)?`<button class="txmore" onclick="showMoreBldTxns()">Show more (${(rows.length-BLD_SHOWN).toLocaleString()} more)</button>`:'';
-  el.innerHTML=`<div class="panehd">${rows.length.toLocaleString()} caveat${rows.length===1?'':'s'} \u00b7 since 1995</div>${body}${more}`;
+  const zl=bz?`<div class="znline" title="URA Master Plan 2025 (amended to 27 Nov 2026), by map point">Zoning (MP2025): <span class="znchip">${esc(bz.mixed?'B1 & B2':bz.zn)}</span>${znGpr(bz.gpr)?' \u00b7 '+esc(znGpr(bz.gpr)):''}</div>`:'';
+  el.innerHTML=`<div class="panehd">${rows.length.toLocaleString()} caveat${rows.length===1?'':'s'} \u00b7 since 1995</div>${zl}${body}${more}`;
 }
 
 function showMoreBldTxns(){ BLD_SHOWN+=50; renderBldTxns(); }
