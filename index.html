@@ -7093,7 +7093,7 @@ function bfGoodHTML(){
   if(pr.length>=5){ const g=pr.filter(c=>Number(c.pr)>Number(BLD_PAIRS[c.id].buy_price)).length, pc=Math.round(g/pr.length*100);
     add(pc>=50, pc+'%', 'Resales at a gain \u00b7 '+pr.length.toLocaleString(), g.toLocaleString()+' of '+pr.length.toLocaleString()+' resales sold above the same unit\u2019s previous caveat price (price only, before costs and stamp duties).'); }
   if(T.length<2) return '';
-  return `<div class="bf-sec"><div class="bf-h">Good to know <span class="bf-cnt">PropertyAtlas, from URA caveats, LTA stations and MOE schools \u00b7 hover for details</span></div><div class="bf-gk">${T.join('')}</div></div>`;
+  return `<div class="bf-sec"><div class="bf-h">Good to know <span class="bf-cnt">PropertyAtlas, from URA caveats, LTA stations${res?' and MOE schools':''} \u00b7 hover for details</span></div><div class="bf-gk">${T.join('')}</div></div>`;
 }
 /* v9.9.98k (S462): Realsmart-gap sections, from data already on the page */
 function bfMoney(v){ v=Number(v)||0; const a=Math.abs(v), s=v<0?'\u2212':''; return s+(a>=1e9?'S$'+(a/1e9).toFixed(2)+'B':a>=1e6?'S$'+(a/1e6).toFixed(1)+'M':'S$'+Math.round(a/1e3).toLocaleString()+'K'); }
@@ -7401,7 +7401,7 @@ function bfOverviewHTML(){
     add('Lowest psf',line(lo));
   }
   if(out.length<3) return '';
-  return `<div class="bf-sec"><div class="bf-h">Overview <span class="bf-cnt">From URA caveats, URA developer sales and the URA REALIS project directory</span></div><div class="bf-ov">${out.join('')}</div></div>`;
+  return `<div class="bf-sec"><div class="bf-h">Overview <span class="bf-cnt">From URA caveats${p.res?', URA developer sales and the URA REALIS project directory':''}</span></div><div class="bf-ov">${out.join('')}</div></div>`;
 }
 function bfOpenOnMap(){
   const pts=bfPts(); closeBuildingFull();
