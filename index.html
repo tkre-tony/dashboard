@@ -4382,6 +4382,13 @@ async function bfMiniPlot(pts,tries){
   }
   if(seq!==BF_PLOT_SEQ||m!==BF_MINI) return;
   m.getSource('bf-plot').setData({type:'FeatureCollection',features:feats});
+  if(feats.length){   // v9.9.99p: frame the whole plot + pins + nearest MRT
+    const b=new maplibregl.LngLatBounds();
+    feats.forEach(f=>f.geometry.coordinates.forEach(pl=>pl[0].forEach(c=>b.extend(c))));
+    pts.forEach(x=>b.extend([x.lng,x.lat]));
+    const nr=bfMrtNear(bfCentre(pts),1,1500)[0]; if(nr) b.extend([nr.lng,nr.lat]);
+    m.fitBounds(b,{padding:{top:45,bottom:40,left:45,right:70},maxZoom:17,duration:0});
+  }
 }
 function bfMiniMount(){
   const slot=document.getElementById('bfMiniSlot'); if(!slot||typeof maplibregl==='undefined') return;
