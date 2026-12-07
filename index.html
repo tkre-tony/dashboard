@@ -3107,7 +3107,8 @@ function rvRender(){
     a.map((x,i)=>`<button type="button" class="pa-rv-c" title="Recently viewed \u00b7 open ${esc(x.n)} (${esc(AC_SEG_LABEL[x.s]||'')})" onclick="rvOpen(${i})">${PA_RV_IC}${esc(maskAddress(x.n))}</button>`).join('')+
     `</div><button type="button" class="pa-rv-ar" aria-label="Scroll right" onclick="rvScroll(1)">\u203a</button><button type="button" class="pa-rv-x" title="Clear recently viewed" aria-label="Clear recently viewed" onclick="rvClear()">\u00d7</button>`;
 }
-function rvOpen(i){ const x=rvGet()[i]; if(!x) return;
+function rvOpen(i){ const x=rvGet()[i]; if(x) paGoProj(x); }
+function paGoProj(x){   /* v9.9.98zzzz: shared by recently viewed and ?project= links */
   if(lens!=='caveats') setLens('caveats');
   PA_DIVE_UNTIL=Date.now()+15000;
   if(x.s==='ci'){ acGoSeg('ci'); let n=0;
@@ -3123,6 +3124,9 @@ function rvOpen(i){ const x=rvGet()[i]; if(!x) return;
   openResProject(x.n,x.d).then(function(){ if(CUR_PIN&&CUR_PIN.res&&CUR_PIN.n===x.n) openBuildingFull(); });
 }
 setTimeout(rvRender,0);
+window.addEventListener('load',()=>{ try{ const q=new URLSearchParams(location.search), n=(q.get('project')||'').toUpperCase().trim(); if(!n) return;   /* v9.9.98zzzz */
+  const sg=q.get('seg'), d=parseInt(q.get('d')||'',10)||null;
+  setTimeout(()=>{ try{ paGoProj({n:n, s:['ci','landed','nonlanded','ec'].includes(sg)?sg:'nonlanded', d:d}); }catch(e){} },1200); }catch(e){} });
 function setDetailTab(t){
   if(t!=='caveats'&&t!=='proj')return;
   detailTab=t;
@@ -9436,6 +9440,7 @@ window.PA_TOUR_CLOSURE = {
   /* ---- trigger gate ---- */
   var force = false;
   try { force = new URLSearchParams(window.location.search||'').get('tour') === '1'; } catch(e){}
+  try { if (!force && /[?&]project=/.test(window.location.search||'')) return; } catch(e){}   /* v9.9.98zzzz: arrived for one project */
   try { if (!force && localStorage.getItem(KEY) === 'done') return; } catch(e){ return; }
   if (document.documentElement.classList.contains('article-takeover') ||
       document.body.classList.contains('article-takeover')) return;  /* newsroom article view: never */
