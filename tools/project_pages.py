@@ -82,6 +82,12 @@ a.bfx-t{color:inherit}
 .pa-static .pa-proj a{display:block;background:#fff;border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;color:var(--navy);font-weight:600;text-decoration:none}
 .pa-static .pa-proj a small{display:block;color:var(--mut);font-weight:400}
 .pa-static .pa-proj a:hover{border-color:var(--gold)}
+.pa-static .bf-top{flex-wrap:wrap}
+.pa-static .pa-dnav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
+.pa-static .pa-dnav a{font:600 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;padding:5px 8px;border-radius:6px;background:var(--bg2,#f1ece0);color:var(--navy);text-decoration:none}
+.pa-static .pa-dnav a:hover{background:var(--gold);color:#fff}
+.pa-static .bf-sec[id^="d"]{scroll-margin-top:230px}
+@media(max-width:760px){.pa-static .pa-dnav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.pa-static .bf-sec[id^="d"]{scroll-margin-top:250px}}
 """
 
 def gal_a_rules(css):  # duplicate '.bf-gal button' / '.cta-bar button' rules for <a>
@@ -367,8 +373,15 @@ CI_INDEX = 'commercial-industrial'          # /project/commercial-industrial/ (r
 def ci_t(t): return CI_DISP.get(t, t or '—')
 def ci_col(t): t = ci_t(t); return CI_COLORS.get(t, '#7030A0')
 def ci_kind(t): t = ci_t(t); return 'commercial' if t in ('Office', 'Retail', 'Shophouse') else 'industrial'
-def ptitle(x):  # the app's pinsTitle(): lower, then capitalise every run of letters (A'POSH BIZHUB -> A'Posh Bizhub)
-    return re.sub(r'[^\W\d_]+', lambda m: m.group(0)[:1].upper() + m.group(0)[1:], str(x or '').lower())
+CI_UP = {'AMK', 'ICB', 'UIC', 'UOB', 'CSI', 'AZ', 'II', 'III', 'IV', 'UB', 'YS'}
+def ptitle(x):  # the app's pinsTitle() (v9.9.99h): People's not People'S; GB, GSH, KB, AMK, II in capitals
+    s = str(x or '').lower()
+    def f(m):
+        w, i = m.group(0), m.start()
+        if i and s[i - 1] == "'" and len(w) == 1: return w
+        if w.upper() in CI_UP or (2 <= len(w) <= 4 and not re.search('[aeiouy]', w)): return w.upper()
+        return w[:1].upper() + w[1:]
+    return re.sub(r'[^\W\d_]+', f, s)
 def lease(tenure, today):
     """-> (label, end_year or None, years_left or None, freehold?)"""
     t = (tenure or '').strip()
@@ -378,7 +391,7 @@ def lease(tenure, today):
     if not m: return (t, None, None, False)
     term, y = int(m.group(1)), int(m.group(4))
     if term >= 900: return (t, None, None, True)
-    end = y + term; left = end - today.year - (1 if m.group(2) and (int(m.group(3)), int(m.group(2))) > (today.month, today.day) else 0)
+    end = y + term; left = end - today.year - (1 if m.group(2) and (int(m.group(3)), int(m.group(2))) < (today.month, today.day) else 0)   # whole years left, as the app counts
     return (t, end, max(left, 0), False)
 def ci_where(c, nos=False):
     a = c.get('a') or ''; u = ival(c.get('u'))
@@ -573,14 +586,14 @@ def index_ci(rows, asof):
     secs = ''.join(f'<div class="bf-sec" id="d{d}"><div class="bf-h">{"District " + str(d) if d else "District not stated"} <span class="bf-cnt">{len(v):,} building{"" if len(v) == 1 else "s"}</span></div><div class="pa-proj">' +
                    ''.join(f'<a href="/project/{r["slug"]}/">{esc(ptitle(r["project_name"]))}<small>{esc(ci_t(r.get("ptype")))} · {r["cav"]:,} caveats'
                            + (f' · S${int(r["psf12"]):,} psf' if r['psf12'] and ival(r.get('n_psf12')) >= 3 else '') + '</small></a>' for r in v) + '</div></div>\n' for d, v in by.items())
-    nav = ''.join(f'<a class="badge" style="text-decoration:none" href="#d{d}">D{d}</a>' for d in by if d)
+    nav = ''.join(f'<a href="#d{d}">D{d}</a>' for d in by if d)
     return (page_head(t_, desc, canon, None, ld) + chrome() + '<div class="detailfull show pa-static">\n'
             '<div class="bf-top"><a class="bf-back" href="/">‹ Back to map</a><div class="bf-title"><h1 style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.1">Commercial &amp; industrial buildings</h1>'
-            f'<div class="badges"><span class="badge">{len(rows):,} buildings</span>' + ''.join(f'<span class="badge">{esc(k)} {v:,}</span>' for k, v in sorted(cnt.items(), key=lambda x: -x[1])) + '</div></div></div>\n<div class="bf-body">\n'
+            f'<div class="badges"><span class="badge">{len(rows):,} buildings</span>' + ''.join(f'<span class="badge">{esc(k)} {v:,}</span>' for k, v in sorted(cnt.items(), key=lambda x: -x[1])) + '</div></div>'
+            f'<div class="pa-dnav">{nav}</div></div>\n<div class="bf-body">\n'
             '<div class="bf-sec bf-about"><div class="bf-h">About these pages</div><p class="bf-about-p">Every named Singapore office, retail, factory, warehouse and business park building with five or more URA caveats on PropertyAtlas: '
             'caveat prices, strata psf (land psf kept apart), resale gains, the years left on the lease, the BCA strata register and Green Mark, and official rents for the street. '
-            'Each page links to the live building page on the map, with every caveat. Shophouses are listed by street on the map. <a href="/project/">Condo, apartment and EC project pages</a></p>'
-            f'<div class="badges" style="flex-wrap:wrap;gap:6px;margin-top:10px">{nav}</div></div>\n' + secs +
+            'Each page links to the live building page on the map, with every caveat. Shophouses are listed by street on the map. <a href="/project/">Condo, apartment and EC project pages</a></p></div>\n' + secs +
             f'<p class="pa-asof">Data as of {sd(asof)}. URA caveats; BCA MCST and Green Mark registers; URA REALIS and JTC rents. © PropertyAtlas</p>\n</div>\n</div>\n</body>\n</html>\n')
 
 CI_LINK = ('<!--pa-ci-link--><p class="bf-about-p" style="margin-top:8px"><b><a href="/project/' + CI_INDEX + '/">Commercial &amp; industrial building pages →</a></b> '

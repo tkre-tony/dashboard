@@ -1433,8 +1433,12 @@ const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIs
    within 0.00001 deg. Retires the 1.6 MB inline bake and the same-day re-bake chore. */
 const PINS_RPC_URL      = SUPA_REST + '/rpc/get_directory_pins';
 const PINS_FALLBACK_URL = '/assets/directory_pins_fallback.json';
+const PINS_UP={AMK:1,ICB:1,UIC:1,UOB:1,CSI:1,AZ:1,II:1,III:1,IV:1,UB:1,YS:1};   /* v9.9.99h */
 function pinsTitle(x){
-  return String(x==null?'':x).toLowerCase().replace(/\p{L}+/gu,function(w){return w.charAt(0).toUpperCase()+w.slice(1);});
+  const s=String(x==null?'':x).toLowerCase();
+  return s.replace(/\p{L}+/gu,function(w,i){ if(i&&s[i-1]==="'"&&w.length===1) return w;
+    const u=w.toUpperCase(); if(PINS_UP[u]||(w.length>=2&&w.length<=4&&!/[aeiouy]/.test(w))) return u;
+    return w.charAt(0).toUpperCase()+w.slice(1); });
 }
 function pinsFromRows(rows){
   var out=[];
