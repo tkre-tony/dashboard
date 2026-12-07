@@ -350,15 +350,15 @@ def index_page(rows, asof):
     secs = ''.join(f'<div class="bf-sec"><div class="bf-h">{"District " + str(d) if d else "District not stated"} <span class="bf-cnt">{len(v):,} project{"" if len(v) == 1 else "s"}</span></div><div class="pa-proj">' +
                    ''.join(f'<a href="/project/{r["slug"]}/">{esc(title(r["project_name"]))}<small>{esc(PT_DISP.get(r["ptype"], r["ptype"]))} · {r["cav"]:,} caveats'
                            + (f' · S${int(r["psf12"]):,} psf' if r['psf12'] else '') + '</small></a>' for r in v) + '</div></div>\n' for d, v in by.items())
-    nav = ''.join(f'<a class="badge" style="text-decoration:none" href="#d{d}">D{d}</a>' for d in by if d)
+    nav = ''.join(f'<a href="#d{d}">D{d}</a>' for d in by if d)
     secs = re.sub(r'<div class="bf-sec"><div class="bf-h">District (\d+) ', r'<div class="bf-sec" id="d\1"><div class="bf-h">District \1 ', secs)
     return (page_head(t_, desc, canon, None, ld) + chrome() + '<div class="detailfull show pa-static">\n'
             '<div class="bf-top"><a class="bf-back" href="/">‹ Back to map</a><div class="bf-title"><h1 style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.1">Project pages</h1>'
-            f'<div class="badges"><span class="badge">{len(rows):,} projects</span><span class="badge">Condo · Apartment · EC</span></div></div></div>\n<div class="bf-body">\n'
+            f'<div class="badges"><span class="badge">{len(rows):,} projects</span><span class="badge">Condo · Apartment · EC</span></div></div>'
+            f'<div class="pa-dnav">{nav}</div></div>\n<div class="bf-body">\n'
             '<div class="bf-sec bf-about"><div class="bf-h">About these pages</div><p class="bf-about-p">Every Singapore condominium, apartment and executive condominium project with five or more URA caveats on PropertyAtlas: '
             'caveat prices, resale gains, price history and the nearest MRT. Projects with the developer’s sales brochure also carry the unit mix, gallery and brochure facts. '
-            'Each page links to the live project page on the map, with every caveat and the distribution chart.</p>' + CI_LINK +
-            f'<div class="badges" style="flex-wrap:wrap;gap:6px;margin-top:10px">{nav}</div></div>\n' + secs +
+            'Each page links to the live project page on the map, with every caveat and the distribution chart.</p>' + CI_LINK + '</div>\n' + secs +
             f'<p class="pa-asof">Data as of {sd(asof)}. URA caveats; URA REALIS project directory; developers’ sales brochures. © PropertyAtlas</p>\n</div>\n</div>\n</body>\n</html>\n')
 
 
@@ -688,12 +688,22 @@ def main():
     for r in rows: pages[f'project/{r["slug"]}/index.html'] = page(r, bro.get(id(r)), nearest(r, rows), asof, IC, MRT, SCH)
     for r in cis: pages[f'project/{r["slug"]}/index.html'] = page_ci(r, nearest(r, cis), asof, IC, MRT)
     if rows: pages['project/index.html'] = index_page(rows, asof)
-    else:   # keep the live residential index; add the C&I link once
-        ip = os.path.join(ROOT, 'project/index.html'); ix = open(ip, encoding='utf-8').read()
+    else:   # keep the live residential index: add the C&I link once, district bar into the sticky header, current top bar
+        ip = os.path.join(ROOT, 'project/index.html'); ix0 = ix = open(ip, encoding='utf-8').read()
+        k = '<div class="badges" style="flex-wrap:wrap;gap:6px;margin-top:10px">'
         if '<!--pa-ci-link-->' not in ix and cis:
-            k = '<div class="badges" style="flex-wrap:wrap;gap:6px;margin-top:10px">'
             assert ix.count(k) == 1, 'project/index.html: anchor for the C&I link not found once'
-            pages['project/index.html'] = ix.replace(k, CI_LINK + k)
+            ix = ix.replace(k, CI_LINK + k)
+        m = re.search(re.escape(k) + r'(.*?)</div>', ix)
+        if m and 'pa-dnav' not in ix:
+            nav = re.sub(r'<a class="badge" style="text-decoration:none" (href="#d\d+")>', r'<a \1>', m.group(1))
+            ix = ix.replace(m.group(0), '', 1)
+            t = 'Condo · Apartment · EC</span></div></div></div>'
+            assert ix.count(t) == 1, 'project/index.html: header anchor not found once'
+            ix = ix.replace(t, 'Condo · Apartment · EC</span></div></div>' + f'<div class="pa-dnav">{nav}</div></div>')
+        a, b = ix.find('<div class="topbar">'), ix.find('<div class="detailfull show pa-static">')
+        if 0 <= a < b: ix = ix[:a] + chrome() + ix[b:]
+        if ix != ix0: pages['project/index.html'] = ix
     if cis: pages[f'project/{CI_INDEX}/index.html'] = index_ci(cis, asof)
     tmp = '/tmp/_pp_gate.html'; bad = 0
     for p, body in pages.items():
