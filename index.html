@@ -76,6 +76,7 @@
 /* v9.9.34 (S404): Master Plan 2025 zoning layer */
 .mp-panel{position:absolute;left:58px;bottom:34px;z-index:520;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14);padding:9px 11px;font-size:11.5px;width:300px;max-width:calc(100% - 80px);display:none}
 .mp-panel.show{display:block}
+.poi-btn{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0;font-weight:600}.poi-panel{left:auto;right:10px;top:52px;bottom:auto;width:280px}.poi-panel .mp-h{display:flex;align-items:center;font-weight:700;margin-bottom:6px}.poi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.poi-chip{border:1px solid var(--bdr);background:var(--srf);border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer}.poi-chip.on{background:#15233f;color:#fff;border-color:#15233f}
 .mp-panel .mp-h{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--navy)}
 .mp-panel .mp-h input{flex:1}
 .mp-panel .mp-h button{border:0;background:none;cursor:pointer;color:var(--g1);font:inherit;font-size:11px;padding:0}
@@ -1113,7 +1114,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="sb-filters">
       <div class="sb-search">
         <input id="q" placeholder="Search building or address…" autocomplete="off" spellcheck="false"/>
-        <button class="btn" onclick="acAutoSeg();apply()">Search</button>
+        <button class="btn" onclick="if(!soTry()){acAutoSeg();apply();}">Search</button>
         <button class="btn sec" onclick="clearAll()">Clear</button>
         <div class="ac" id="ac"></div>
       </div>
@@ -1284,6 +1285,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <span id="legEC" style="display:none;gap:10px"><span><span class="dot" style="background:#00897B"></span> Exec Condo</span></span>
         <label class="mrt-leg"><input type="checkbox" id="mrtChk" checked onchange="toggleMRT(this.checked)"><span class="mrt-pin"></span> MRT</label>
         <label class="mrt-leg"><input type="checkbox" id="mpChk" onchange="toggleMP(this.checked)"> Zoning</label>
+        <button type="button" class="mrt-leg poi-btn" id="poiBtn" onclick="poiPanel()">Places &#9662;</button>
     </div>
     <div class="near-drawer" id="nearDrawer" role="dialog" aria-label="Near a landmark">
       <div class="nd-head"><b>Near a landmark</b><button class="nd-x" type="button" aria-label="Close" onclick="nearCloseDrawer()">&times;</button></div>
@@ -1295,6 +1297,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="nd-body" id="ndBody"></div>
       <div class="nd-foot"><button type="button" onclick="nearClear()">Clear</button><span id="ndNote">Up to 3 landmarks</span><button type="button" class="nd-done" onclick="nearCloseDrawer()">Done</button></div>
     </div>
+    <div class="mp-panel poi-panel" id="poiPanel"></div>
     <div class="mp-panel" id="mpPanel"><div class="mp-h">Zoning &middot; MP2025<input type="range" id="mpOp" min="20" max="100" value="55" aria-label="Zoning opacity" oninput="mpOpacity(this.value)"><button type="button" onclick="document.getElementById('mpPanel').classList.toggle('keys')">Key</button></div>
       <div class="mp-key" id="mpKey"></div>
       <small>URA Master Plan 2025 (data.gov.sg, Mar 2026). Click a plot for zoning and plot ratio. Confirm on <a href="https://eservice.ura.gov.sg/maps/?service=MP" target="_blank" rel="noopener">URA Space</a>.</small></div>
@@ -2343,6 +2346,31 @@ function soOpen(b){
 }
 window.soOpen=soOpen;
 setTimeout(soLoad,1200);
+/* v9.9.99v (S474): street-level places are opt-in by category, so the map stays readable */
+var POI_CAT=[
+  {k:'mall',l:'Malls',c:['mall','department_store'],on:1},
+  {k:'health',l:'Clinics & hospitals',c:['hospital','doctors','dentist','pharmacy','clinic'],on:1},
+  {k:'food',l:'Food & drink',c:['restaurant','fast_food','cafe','ice_cream','bar','beer','food_court'],on:0},
+  {k:'shop',l:'Shops',c:['shop','grocery','clothing_store','alcohol_shop'],on:0},
+  {k:'bus',l:'Bus stops',c:['bus'],on:0},
+  {k:'park',l:'Carparks',c:['parking'],on:0},
+  {k:'bank',l:'Banks',c:['bank'],on:0},
+  {k:'school',l:'Schools',c:['school','college','kindergarten'],on:0}];
+try{ var _ps=JSON.parse(localStorage.getItem('pa_poi_on')||'null'); if(_ps) POI_CAT.forEach(function(x){ x.on=_ps.indexOf(x.k)>=0?1:0; }); }catch(e){}
+function poiClasses(){ var a=[]; POI_CAT.forEach(function(x){ if(x.on) a=a.concat(x.c); }); return a; }
+function poiFilter(){ var a=poiClasses(); return a.length?['match',['get','class'],a,true,false]:['==',['get','class'],'__none__']; }
+function poiApply(){ try{ if(map&&map.getLayer('pa-poi')) map.setFilter('pa-poi',poiFilter()); }catch(e){}
+  try{ localStorage.setItem('pa_poi_on',JSON.stringify(POI_CAT.filter(function(x){return x.on;}).map(function(x){return x.k;}))); }catch(e){}
+  var n=POI_CAT.filter(function(x){return x.on;}).length, b=document.getElementById('poiBtn'); if(b) b.textContent='Places'+(n?' ('+n+')':'')+' \u25be';
+  var pn=document.getElementById('poiPanel'); if(pn) pn.innerHTML='<div class="mp-h">Places on the map<button type="button" onclick="document.getElementById(\'poiPanel\').classList.remove(\'show\')" aria-label="Close" style="margin-left:auto;border:0;background:none;font-size:16px;cursor:pointer">&times;</button></div>'+
+    '<div class="poi-chips">'+POI_CAT.map(function(x,i){ return '<button type="button" class="poi-chip'+(x.on?' on':'')+'" onclick="poiToggle('+i+')">'+x.l+'</button>'; }).join('')+'</div>'+
+    '<small>Shown from street level (zoom 16+). Tap an icon for its name. Places: OneMap/SLA, OpenStreetMap.</small>'; }
+function poiToggle(i){ POI_CAT[i].on=POI_CAT[i].on?0:1; poiApply(); }
+function poiPanel(){ var pn=document.getElementById('poiPanel'); if(!pn) return; poiApply(); pn.classList.toggle('show');
+  if(pn.classList.contains('show')&&map&&map.getZoom()<16) map.easeTo({zoom:16}); }
+/* v9.9.99v: Search / Enter on a name that only matches a single-owner building opens it (no caveats to list) */
+function soTry(){ try{ var q=(document.getElementById('q').value||'').trim(); if(!SO_READY||q.length<2) return false;
+  var it=buildSuggest(q); if(it.length&&it.every(function(x){return x.so;})){ acItems=it; pickAC(0); return true; } }catch(e){} return false; }
 let ENQ_CTX=null;
 function enqBlock(kind){
   return `<div class="enq-wrap"><button class="enq-cta" onclick="paEnqOpen(\'${kind}\')">Enquire about this building</button>
@@ -8431,7 +8459,7 @@ setTimeout(function(){ (window.requestIdleCallback||function(f){f();})(resAcPrel
 qEl.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'){if(acItems.length){e.preventDefault();acActive=(acActive+1)%acItems.length;paintAC();}}
   else if(e.key==='ArrowUp'){if(acItems.length){e.preventDefault();acActive=(acActive-1+acItems.length)%acItems.length;paintAC();}}
-  else if(e.key==='Enter'){if(acActive>=0&&acItems[acActive]){e.preventDefault();pickAC(acActive);}else{closeAC();acAutoSeg();apply();}}
+  else if(e.key==='Enter'){if(acActive>=0&&acItems[acActive]){e.preventDefault();pickAC(acActive);}else if(!soTry()){closeAC();acAutoSeg();apply();}}
   else if(e.key==='Escape'){closeAC();}
 });
 qEl.addEventListener('blur',()=>setTimeout(closeAC,120));
@@ -8583,7 +8611,7 @@ function init(){
               _sch=['school','college','kindergarten'], _hlt=['hospital','doctors','dentist','pharmacy','clinic'];
           var _all=['bus','parking','bank'].concat(_food,_shop,_sch,_hlt);
           map.addLayer({id:'pa-poi',type:'symbol',source:_bsrc,'source-layer':'poi',minzoom:16,
-            filter:['match',['get','class'],_all,true,false],
+            filter:poiFilter(),
             layout:{'icon-image':['match',['get','class'],'bus','pa-poi-bus','parking','pa-poi-park','bank','pa-poi-bank',
                        _food,'pa-poi-food',_shop,'pa-poi-shop',_sch,'pa-poi-school',_hlt,'pa-poi-health','pa-poi-shop'],
                     'icon-size':['interpolate',['linear'],['zoom'],16,0.8,19,1.05],
