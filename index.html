@@ -2392,7 +2392,7 @@ function soTry(){ try{ var q=(document.getElementById('q').value||'').trim(); if
    Data: /assets/reit_assets_map.json, precomputed from the Asset Directory (reit_assets). */
 var RA={E:[],R:[],ready:false,loading:false,sel:[],tab:'REIT',q:''};
 var RA_PAL=['#d62828','#0f9d8a','#c8961e','#2b8a3e','#e8590c','#d6336c','#111111','#0b7285'];
-function raNm(n){ n=String(n||''); if(n!==n.toUpperCase()) return n; return n.toLowerCase().replace(/\b([a-z])/g,function(c){return c.toUpperCase();}).replace(/\b(Mbc|Mbfc|Cbd|Dc|Ii|Iii|Iv|Sg|Hq|Jtc|Ubi|Kb)\b/g,function(x){return x.toUpperCase();}).replace(/\bCapita(green|spring|sky|land|mall)\b/g,function(x,y){return 'Capita'+y.charAt(0).toUpperCase()+y.slice(1);}).replace(/\bMtower\b/,'mTower').replace(/\b\w*\d\w*\b/g,function(x){return x.toUpperCase();}); }
+function raNm(n){ n=String(n||''); if(n!==n.toUpperCase()) return n; return n.toLowerCase().replace(/\b([a-z])/g,function(c){return c.toUpperCase();}).replace(/\b(Mbc|Mbfc|Cbd|Dc|Kdc|Sgp|Ii|Iii|Iv|Sg|Hq|Jtc|Ubi|Kb|Ntt|Esr|Cbp|Ibp|Bkt)\b/g,function(x){return x.toUpperCase();}).replace(/\bCapita(green|spring|sky|land|mall)\b/g,function(x,y){return 'Capita'+y.charAt(0).toUpperCase()+y.slice(1);}).replace(/\bMtower\b/,'mTower').replace(/\b\w*\d\w*\b/g,function(x){return x.toUpperCase();}); }
 function raLoad(cb){ if(RA.ready){ if(cb) cb(); return; } if(RA.loading) return; RA.loading=true;
   fetch('/assets/reit_assets_map.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
     RA.loading=false; if(!j||!j.rows) return;
@@ -2442,7 +2442,7 @@ function raEnsure(){ if(!map||!map.isStyleLoaded||!map.getStyle()) return false;
   map.on('mouseenter','ra-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0], a=RA.R[f.properties.i];
     var ln=[]; if(a.t) ln.push(esc(a.t)); if(a.nla) ln.push(Math.round(a.nla*10.7639).toLocaleString()+' sq ft NLA');
     var S=a.s||{}, l2=[]; if(a.v) l2.push('Valued S$'+a.v.toLocaleString()+'M'+(S.vd?' ('+S.vd+')':'')); if(a.o!=null&&a.o!=='') l2.push(a.o+'% occupied'+(S.od?' ('+S.od+')':''));
-    if(S.qo!=null) l2.push('latest '+S.qo+'% ('+(S.qd||'recent update')+')'); if(a.p&&a.p<100) l2.push(a.p+'% interest');
+    if(S.qo!=null&&S.qo!==a.o) l2.push('latest '+S.qo+'% ('+(S.qd||'recent update')+')'); if(a.p&&a.p<100) l2.push(a.p+'% interest');
     pop.setLngLat(f.geometry.coordinates).setHTML('<div style="min-width:180px"><b>'+esc(a.n)+'</b><br><span style="font-size:11px;color:'+raColor(a.e)+';font-weight:600">'+esc(RA.E[a.e].e)+'</span>'+
       (ln.length?'<div style="font-size:11px;color:#444;margin-top:3px">'+ln.join(' · ')+'</div>':'')+
       (l2.length?'<div style="font-size:11px;color:#444;max-width:260px">'+l2.join(' · ')+'</div>':'')+
@@ -2478,9 +2478,9 @@ function raShow(a){ if(!a) return; var E=RA.E[a.e]||{e:''}; raCloseDrawer();   /
       '<div class="kv">Owned by <b><a href="/newsroom/#asset-directory" style="color:inherit;text-decoration:underline;text-decoration-color:#c9a227">'+esc(E.e)+'</a></b>'+(a.p&&a.p<100?' <span style="color:var(--mut)">'+a.p+'% interest</span>':'')+'</div>'+
       (a.nla?'<div class="kv">Net lettable area <b>'+Math.round(a.nla).toLocaleString()+' m²</b> · ~'+Math.round(a.nla*10.7639).toLocaleString()+' sq ft</div>':'')+
       (a.v?'<div class="kv">Valuation <b>S$'+a.v.toLocaleString()+'M</b>'+raAsOf(a.s.vd,a.s.ol)+'</div>':'')+
-      (a.s.qv!=null?'<div class="kv">Latest valuation <b>S$'+a.s.qv.toLocaleString()+'M</b>'+raAsOf(a.s.qd,a.s.ql)+'</div>':'')+
+      (a.s.qv!=null&&a.s.qv!==a.v?'<div class="kv">Latest valuation <b>S$'+a.s.qv.toLocaleString()+'M</b>'+raAsOf(a.s.qd,a.s.ql)+'</div>':'')+
       (a.o!=null&&a.o!==''?'<div class="kv">Occupancy <b>'+a.o+'%</b>'+raAsOf(a.s.od,a.s.ol)+'</div>':'')+
-      (a.s.qo!=null?'<div class="kv">Latest occupancy <b>'+a.s.qo+'%</b>'+raAsOf(a.s.qd,a.s.ql)+'</div>':'')+
+      (a.s.qo!=null&&a.s.qo!==a.o?'<div class="kv">Latest occupancy <b>'+a.s.qo+'%</b>'+raAsOf(a.s.qd,a.s.ql)+'</div>':'')+
       '<div class="kv" id="ra-zone">Zoning (MP2025): …</div>'+
       '<div class="lbl" style="margin-top:8px;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)">Nearest MRT (straight line)</div>'+mrtTxt+
     '</div>'+
