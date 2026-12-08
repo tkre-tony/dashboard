@@ -1,6 +1,36 @@
 {
  "issues": [
   {
+   "id": "res-2026-12-08",
+   "kind": "res",
+   "no": 2,
+   "ver": 1,
+   "rel": "2026-12-08",
+   "title": "Release of 8 Dec 2026",
+   "label": "No. 2 · URA release of Tuesday 8 December 2026 · 9 pages",
+   "pdf": "/dealwatch/res-2026-12-08.pdf",
+   "cover": "/dealwatch/res-2026-12-08.jpg",
+   "figs": [
+    [
+     "130",
+     "caveats released"
+    ],
+    [
+     "S$369.6M",
+     "total value"
+    ],
+    [
+     "93 / 9",
+     "resales at a gain / loss"
+    ],
+    [
+     "17",
+     "new records set"
+    ]
+   ],
+   "brief": "130 private home caveats worth S$369.6M, 36% fewer than Friday's release. A detached house on Lorong N Telok Kurau set a street record at S$16.55M, Parc Palais and Meadows @ Peirce set project highs, Marina Collection logged 11 resales including the largest loss (−50% on a 2008 purchase), and 93 of 102 paired resales sold at a gain."
+  },
+  {
    "id": "res-2026-12-04",
    "kind": "res",
    "no": 1,
