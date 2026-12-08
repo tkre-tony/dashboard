@@ -2324,7 +2324,7 @@ function soOpen(b){
   var dir='https://www.google.com/maps/dir/?api=1&destination='+b.lat.toFixed(6)+','+b.lng.toFixed(6);
   document.getElementById('detail').innerHTML='<span class="x" onclick="closeDetail()">×</span>'+
     '<h3>'+esc(b.n)+'</h3>'+
-    '<div class="badges"><span class="badge">'+esc(b.c)+'</span><span class="badge" style="background:#15233f;color:#fff">Single owner</span></div>'+
+    '<div class="badges"><span class="badge">'+esc(b.c)+'</span><span class="badge" style="background:#15233f;color:#fff">Whole building</span></div>'+
     '<div class="so-box">'+ownTxt+soldTxt+
       (b.g?'<div class="kv">Gross floor area <b>'+b.g.toLocaleString()+' m²</b> · ~'+sqft.toLocaleString()+' sq ft</div>':'')+
       '<div class="kv">Building type <b>'+esc(b.t)+'</b></div>'+
@@ -2334,7 +2334,7 @@ function soOpen(b){
       '<div class="kv" id="so-zone">Zoning (MP2025): …</div>'+
       '<div class="lbl" style="margin-top:8px;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)">Nearest MRT (straight line)</div>'+mrtTxt+
     '</div>'+
-    '<div class="note" style="font-size:11.5px;color:var(--mut);margin:10px 0 4px;line-height:1.45">Held by a single owner, so there are no strata caveats here. Whole-building sales are covered in the Newsroom when announced.</div>'+
+    '<div class="note" style="font-size:11.5px;color:var(--mut);margin:10px 0 4px;line-height:1.45">Held as one whole building (not strata-titled), so there are no strata caveats here. Whole-building sales are covered in the Newsroom when announced.</div>'+
     '<a href="'+dir+'" target="_blank" rel="noopener" class="so-dir">Get directions ↗</a>'+
     '<div style="font-size:9.5px;color:var(--mut);margin:8px 0 10px;line-height:1.4">Building data: BCA Green Mark Buildings, data.gov.sg (Singapore Open Data Licence v1.0). Zoning: URA Master Plan 2025.'+((b.o&&b.o.length)||b.sd?' Ownership: PropertyAtlas Asset Directory.':'')+'</div>'+
     enqBlock('so');
@@ -2344,7 +2344,7 @@ function soOpen(b){
       var el=document.getElementById('so-zone'); if(!el||SO_CUR!==b) return;
       if(!h){ el.textContent='Zoning (MP2025): not found'; return; }
       var nm=(typeof PA_LU!=='undefined'&&PA_LU[h.u])?PA_LU[h.u][0]:'';
-      el.innerHTML='Zoning (MP2025): <span class="znchip" style="'+(typeof znSty==='function'?znSty(nm):'')+'">'+esc(nm)+'</span>'+(h.g?' · GPR '+esc(h.g):'');
+      el.innerHTML='Zoning (MP2025): <span class="znchip" style="'+(typeof znSty==='function'?znSty(nm):'')+'">'+esc(nm)+'</span>'+(h.g?' · '+esc(h.g==='EVA'?'GPR set by detailed control (EVA)':znGpr(h.g)):'');   /* v9.9.99y */
     }); }catch(e){}
 }
 window.soOpen=soOpen;
@@ -8412,7 +8412,7 @@ function renderAC(){
   if(!acItems.length){box.classList.remove('show');box.innerHTML='';return;}
   const q=document.getElementById('q').value;
   box.innerHTML=acItems.map((s,k)=>{
-    const badge=s.so?'Single owner':((s.d||0)+' deals');
+    const badge=s.so?'Whole building':((s.d||0)+' deals');
     const sub=esc(s.sub||'')+(s.area?' · '+esc(s.area):'');
     return `<div class="ac-row${k===acActive?' on':''}" data-k="${k}" onmousedown="event.preventDefault();pickAC(${k})" onmouseenter="acActive=${k};paintAC()">
       <div class="ac-main"><div class="ac-name">${acHL(s.name,q)}</div><div class="ac-sub">${sub}</div></div>
@@ -8585,7 +8585,7 @@ function init(){
         map.addLayer({id:'so-pts',type:'circle',source:'so-pts',minzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3.5,17,6],'circle-color':'#15233f','circle-opacity':0.85,'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
         soToMap();
         var _soPop=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:8});
-        map.on('mouseenter','so-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _soPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">'+(f.properties.o?esc(f.properties.o):'Single-owner building')+'</span>').addTo(map); });
+        map.on('mouseenter','so-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _soPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">'+(f.properties.o?esc(f.properties.o):'Whole building, not strata')+'</span>').addTo(map); });
         map.on('mouseleave','so-pts',function(){ map.getCanvas().style.cursor=''; _soPop.remove(); });
         map.on('click','so-pts',function(e){ soOpen(SO_BLD[e.features[0].properties.i]); });
         map.on('idle',function(){ if(_paSelLL&&!_paSelDone) paBldgSel(); });
