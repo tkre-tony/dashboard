@@ -425,6 +425,7 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 /* DETAIL PANEL */
 .detail{position:absolute;top:10px;right:10px;width:340px;max-height:calc(100% - 20px);overflow:auto;background:var(--srf);border:1px solid var(--bdr);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:15px;z-index:600;display:none}
 .detail.show{display:block}
+.so-dir{display:inline-block;margin:6px 0 2px;font-size:12px;font-weight:700;color:var(--g1);text-decoration:none;border:1px solid var(--g1);border-radius:7px;padding:6px 11px}
 .detail .x{position:absolute;top:10px;right:12px;cursor:pointer;color:var(--mut);font-size:18px;line-height:1}
 .detail h3{margin:0 8px 6px 0;font-family:var(--serif);font-size:17px;line-height:1.2}
 .badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
@@ -2290,6 +2291,58 @@ function detectSession(){
     }
   }catch(e){}
 }
+/* v9.9.99t (S474): single-owner buildings (BCA Green Mark, no strata caveats) */
+var SO_BLD=[], SO_READY=false, SO_CUR=null;
+function soLoad(){
+  fetch('/assets/single_owner.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+    if(!j||!j.rows) return;
+    SO_BLD=j.rows.map(function(r){return {n:r[0],c:r[1],t:r[2],g:r[3],r:r[4],cd:r[5],ex:r[6],dv:r[7],fm:r[8],lat:r[9],lng:r[10],pc:r[11]||[]};});
+    SO_READY=true; soToMap();
+  }).catch(function(){});
+}
+function soToMap(){
+  try{ if(!map||!map.getSource||!map.getSource('so-pts')) return;
+    map.getSource('so-pts').setData({type:'FeatureCollection',features:SO_BLD.map(function(b,i){return {type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{i:i,n:b.n}};})});
+  }catch(e){}
+}
+function soYM(ym){ if(!ym) return ''; var p=String(ym).split('-'); var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return (M[(+p[1]||1)-1]||'')+' '+p[0]; }
+function soOpen(b){
+  if(!b) return; SO_CUR=b;
+  try{ if(typeof splitMode!=='undefined'&&splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); } }catch(e){}
+  CUR_PIN=null; selIdx=null;
+  var nowYM=new Date().toISOString().slice(0,7);
+  var gm=b.r?('Green Mark '+esc(b.r)+(b.cd?' · certified '+soYM(b.cd):'')+(b.ex?(b.ex<nowYM?' · <span style="color:#b45309">expired '+soYM(b.ex)+'</span>':' · valid to '+soYM(b.ex)):'')):'';
+  var mrt=[]; try{ mrt=bfMrtNear({lat:b.lat,lng:b.lng},2,3000); }catch(e){}
+  var mrtTxt=mrt.length?mrt.map(function(x){return '<div class="kv"><b>'+bfFmtM(x.m)+'</b> to '+esc(x.name)+' MRT'+(x.exit?' Exit '+esc(x.exit):'')+'</div>';}).join(''):'<div class="kv">No MRT station within 3 km</div>';
+  var sqft=b.g?Math.round(b.g*10.7639):null;
+  var dir='https://www.google.com/maps/dir/?api=1&destination='+b.lat.toFixed(6)+','+b.lng.toFixed(6);
+  document.getElementById('detail').innerHTML='<span class="x" onclick="closeDetail()">×</span>'+
+    '<h3>'+esc(b.n)+'</h3>'+
+    '<div class="badges"><span class="badge">'+esc(b.c)+'</span><span class="badge" style="background:#15233f;color:#fff">Single owner</span></div>'+
+    '<div class="so-box">'+
+      (b.g?'<div class="kv">Gross floor area <b>'+b.g.toLocaleString()+' m²</b> · ~'+sqft.toLocaleString()+' sq ft</div>':'')+
+      '<div class="kv">Building type <b>'+esc(b.t)+'</b></div>'+
+      (gm?'<div class="kv">'+gm+'</div>':'')+
+      (b.dv?'<div class="kv">Developer / applicant <b>'+esc(b.dv)+'</b></div>':'')+
+      (b.fm?'<div class="kv">Facility manager <b>'+esc(b.fm)+'</b></div>':'')+
+      '<div class="kv" id="so-zone">Zoning (MP2025): …</div>'+
+      '<div class="lbl" style="margin-top:8px;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)">Nearest MRT (straight line)</div>'+mrtTxt+
+    '</div>'+
+    '<div class="note" style="font-size:11.5px;color:var(--mut);margin:10px 0 4px;line-height:1.45">Held by a single owner, so there are no strata caveats here. Whole-building sales are covered in the Newsroom when announced.</div>'+
+    '<a href="'+dir+'" target="_blank" rel="noopener" class="so-dir">Get directions ↗</a>'+
+    '<div style="font-size:9.5px;color:var(--mut);margin:8px 0 10px;line-height:1.4">Building data: BCA Green Mark Buildings, data.gov.sg (Singapore Open Data Licence v1.0). Zoning: URA Master Plan 2025.</div>'+
+    enqBlock('so');
+  document.getElementById('detail').classList.add('show');
+  try{ if(map&&map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{}}]}); }catch(e){}
+  try{ if(typeof window.paPlotFind==='function') window.paPlotFind(b.lng,b.lat).then(function(h){
+      var el=document.getElementById('so-zone'); if(!el||SO_CUR!==b) return;
+      if(!h){ el.textContent='Zoning (MP2025): not found'; return; }
+      var nm=(typeof PA_LU!=='undefined'&&PA_LU[h.u])?PA_LU[h.u][0]:'';
+      el.innerHTML='Zoning (MP2025): <span class="znchip" style="'+(typeof znSty==='function'?znSty(nm):'')+'">'+esc(nm)+'</span>'+(h.g?' · GPR '+esc(h.g):'');
+    }); }catch(e){}
+}
+window.soOpen=soOpen;
+setTimeout(soLoad,1200);
 let ENQ_CTX=null;
 function enqBlock(kind){
   return `<div class="enq-wrap"><button class="enq-cta" onclick="paEnqOpen(\'${kind}\')">Enquire about this building</button>
@@ -2299,6 +2352,7 @@ function paEnqOpen(kind){
   try{
     let name='',addr='',di='',ty='';
     if(kind==='pin'&&CUR_PIN){name=CUR_PIN.n||'';addr=CUR_PIN.st||'';di=CUR_PIN.di||'';ty=CUR_PIN.t||'';}
+    else if(kind==='so'&&SO_CUR){name=SO_CUR.n||'';addr=(SO_CUR.pc&&SO_CUR.pc[0])?'Singapore '+SO_CUR.pc[0]:'';ty=SO_CUR.c||'';}
     else if(kind==='cav'&&selIdx!=null&&CAVEATS[selIdx]){const c=CAVEATS[selIdx];name=c.n||'';addr=c.addr||'';di=c.di||'';ty=c.t||'';}
     ENQ_CTX={reit:'PropertyAtlas Map',addr:(name&&addr&&name!==addr)?(name+' — '+addr):(name||addr),unit:'MAP · D'+di+' · '+ty};
     document.getElementById('pa-enq-ctx').textContent=maskAddress(name||addr)+(di?' · D'+di:'');
@@ -8312,6 +8366,8 @@ function buildSuggest(raw){
     if(!ex){byName[key]={idx:i,name:f.name,sub:f.sub,area:f.area,tier:tier,count:1,d:Number(data[i].d)||0,seg:f.seg||''};}
     else{ex.count++; ex.d+=Number(data[i].d)||0; if(tier<ex.tier){ex.tier=tier;ex.idx=i;ex.sub=f.sub;ex.area=f.area;}}
   }
+  if(SO_READY&&lens==='caveats'){ SO_BLD.forEach(function(b,i){ var nl=b.n.toLowerCase(); if(!nl.includes(q)) return;   /* v9.9.99t */
+      var key='so|'+nl; if(!byName[key]) byName[key]={idx:-1,si:i,so:1,name:b.n,sub:b.c,area:'',tier:nl.startsWith(q)?0:1,count:1,d:0,seg:'so'}; }); }
   return Object.values(byName).sort((a,b)=>a.tier-b.tier||b.d-a.d||a.name.localeCompare(b.name)).slice(0,8);
 }
 function acHL(text,raw){
@@ -8325,7 +8381,7 @@ function renderAC(){
   if(!acItems.length){box.classList.remove('show');box.innerHTML='';return;}
   const q=document.getElementById('q').value;
   box.innerHTML=acItems.map((s,k)=>{
-    const badge=((s.d||0)+' deals');
+    const badge=s.so?'Single owner':((s.d||0)+' deals');
     const sub=esc(s.sub||'')+(s.area?' · '+esc(s.area):'');
     return `<div class="ac-row${k===acActive?' on':''}" data-k="${k}" onmousedown="event.preventDefault();pickAC(${k})" onmouseenter="acActive=${k};paintAC()">
       <div class="ac-main"><div class="ac-name">${acHL(s.name,q)}</div><div class="ac-sub">${sub}</div></div>
@@ -8336,6 +8392,7 @@ function renderAC(){
 function paintAC(){document.querySelectorAll('#ac .ac-row').forEach((r,k)=>r.classList.toggle('on',k===acActive));}
 function pickAC(k){
   const s=acItems[k]; if(!s)return;
+  if(s.so){ var _b=SO_BLD[s.si]; document.getElementById('q').value=s.name; closeAC(); if(_b){ soOpen(_b); if(map) map.flyTo({center:[_b.lng,_b.lat],zoom:Math.max(map.getZoom(),16),speed:1.4}); } return; }   /* v9.9.99t */
   document.getElementById('q').value=s.name.replace(/\s*#.*$/,'');
   var _seg=(lens==='caveats')?(s.seg||''):'';
   closeAC();
@@ -8492,6 +8549,14 @@ function init(){
         map.addLayer({id:'pa-plot-sel-fill',type:'fill',source:'pa-plot-sel',minzoom:13,paint:{'fill-color':['get','c'],'fill-opacity':0.42}},'pa-bldg-sel-fill');
         map.addLayer({id:'pa-plot-sel-line',type:'line',source:'pa-plot-sel',minzoom:13,
           paint:{'line-color':'#15233f','line-width':['interpolate',['linear'],['zoom'],13,1.2,17,2.4],'line-dasharray':[2,1.4],'line-opacity':0.85}},'pa-bldg-sel-fill');
+        /* v9.9.99t: single-owner buildings */
+        map.addSource('so-pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+        map.addLayer({id:'so-pts',type:'circle',source:'so-pts',minzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3.5,17,6],'circle-color':'#15233f','circle-opacity':0.85,'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
+        soToMap();
+        var _soPop=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:8});
+        map.on('mouseenter','so-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _soPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">Single-owner building</span>').addTo(map); });
+        map.on('mouseleave','so-pts',function(){ map.getCanvas().style.cursor=''; _soPop.remove(); });
+        map.on('click','so-pts',function(e){ soOpen(SO_BLD[e.features[0].properties.i]); });
         map.on('idle',function(){ if(_paSelLL&&!_paSelDone) paBldgSel(); });
         /* v9.9.57: street-level places (z16+) from the base-map tiles - bus stops, carparks, food, shops and malls,
            schools, clinics and hospitals, banks. Own icons drawn here (no sprite needed); names from z17. */
@@ -8630,19 +8695,26 @@ function init(){
     map.on('click',function(e){
       try{
         if(map.getZoom()<15||!PINS_READY||!PINS.length) return;
-        var busy=['cav-pts','dir-pts','dir-clusters','pa-poi','mrt-dot','mrt-label','mrt-exit','mrt-exit-lbl'].filter(function(id){return map.getLayer(id);});
+        var busy=['cav-pts','dir-pts','dir-clusters','pa-poi','mrt-dot','mrt-label','mrt-exit','mrt-exit-lbl','so-pts'].filter(function(id){return map.getLayer(id);});
         if(map.getLayer('mp-fill')&&map.getLayoutProperty('mp-fill','visibility')==='visible') busy.push('mp-fill');
         if(busy.length&&map.queryRenderedFeatures(e.point,{layers:busy}).length) return;
         if(map.queryRenderedFeatures(e.point).some(function(f){return f.source==='near'||f.source==='near-bldg';})) return;
         var x=e.lngLat.lng, y=e.lngLat.lat, k=Math.cos(y*Math.PI/180), dm=function(p){ var dx=(p.lng-x)*k, dy=p.lat-y; return Math.sqrt(dx*dx+dy*dy)*111320; };
         var near=[]; for(var i=0;i<PINS.length;i++){ var p=PINS[i]; if(p.lat==null||Math.abs(p.lat-y)>0.004||Math.abs(p.lng-x)>0.004) continue; near.push(p); }
-        if(!near.length) return;
         var bl=['pa-bldg-fill','pa-bldg-3d'].filter(function(id){return map.getLayer(id)&&map.getLayoutProperty(id,'visibility')!=='none';});
         var fp=bl.length?map.queryRenderedFeatures(e.point,{layers:bl}):[], inside=[];
         fp.forEach(function(f){ var g=f.geometry; if(!g) return; var ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
           ps.forEach(function(pl){ if(!pl[0]) return; near.forEach(function(p){ if(inside.indexOf(p)<0&&nearPip(p.lng,p.lat,pl[0])) inside.push(p); }); }); });
         var pick=null, best=1e9;
         (inside.length?inside:near).forEach(function(p){ var d=dm(p); if(d<best){ best=d; pick=p; } });
+        if(!inside.length&&SO_READY){   /* v9.9.99t: single-owner building under the click, or nearer than any C&I building */
+          var sIn=null, sBest=1e9, sNear=null;
+          SO_BLD.forEach(function(b){ if(Math.abs(b.lat-y)>0.004||Math.abs(b.lng-x)>0.004) return; var d=dm(b);
+            fp.forEach(function(f){ var g=f.geometry; if(!g) return; var ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+              ps.forEach(function(pl){ if(pl[0]&&nearPip(b.lng,b.lat,pl[0])&&d<sBest){ sBest=d; sIn=b; } }); });
+            if(!sIn&&d<40&&d<best&&(!sNear||d<dm(sNear))) sNear=b; });
+          if(sIn||sNear){ soOpen(sIn||sNear); return; }
+        }
         if(!pick||(!inside.length&&best>40)) return;
         if(typeof splitMode!=='undefined'&&splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); }
         renderBuildingPanel(pick); document.getElementById('detail').classList.add('show');
