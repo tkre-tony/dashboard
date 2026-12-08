@@ -1116,7 +1116,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="sb-filters">
       <div class="sb-search">
         <input id="q" placeholder="Search building or address…" autocomplete="off" spellcheck="false"/>
-        <button class="btn" onclick="if(!soTry()){acAutoSeg();apply();}">Search</button>
+        <button class="btn" onclick="if(!soTry()){acAutoSeg();apply();paSearchDive();}">Search</button>
         <button class="btn sec" onclick="clearAll()">Clear</button>
         <div class="ac" id="ac"></div>
       </div>
@@ -8777,6 +8777,11 @@ function paDive(s){
   PA_DIVE_UNTIL=Date.now()+15000;
   openResProject(name,di).then(function(){ if(CUR_PIN&&CUR_PIN.res&&CUR_PIN.n===name) openBuildingFull(); });
 }
+function paSearchDive(){ try{ if(lens!=='caveats') return;   /* v9.9.99zo */
+  var q=(document.getElementById('q').value||'').trim().toLowerCase(); if(q.length<3) return;
+  var L=buildSuggest(q).filter(function(x){ return !x.so&&String(x.name||'').toLowerCase()===q; });
+  if(L.length===1) setTimeout(function(){ try{ paDive(L[0]); }catch(e){} },250);
+}catch(e){} }
 function closeAC(){acItems=[];acActive=-1;const b=document.getElementById('ac');if(b){b.classList.remove('show');b.innerHTML='';}}
 
 const qEl=document.getElementById('q');
@@ -8788,7 +8793,7 @@ setTimeout(function(){ (window.requestIdleCallback||function(f){f();})(resAcPrel
 qEl.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'){if(acItems.length){e.preventDefault();acActive=(acActive+1)%acItems.length;paintAC();}}
   else if(e.key==='ArrowUp'){if(acItems.length){e.preventDefault();acActive=(acActive-1+acItems.length)%acItems.length;paintAC();}}
-  else if(e.key==='Enter'){if(acActive>=0&&acItems[acActive]){e.preventDefault();pickAC(acActive);}else if(!soTry()){closeAC();acAutoSeg();apply();}}
+  else if(e.key==='Enter'){if(acActive>=0&&acItems[acActive]){e.preventDefault();pickAC(acActive);}else if(!soTry()){closeAC();acAutoSeg();apply();paSearchDive();}}
   else if(e.key==='Escape'){closeAC();}
 });
 qEl.addEventListener('blur',()=>setTimeout(closeAC,120));
