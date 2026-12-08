@@ -2396,7 +2396,7 @@ function raNm(n){ n=String(n||''); if(n!==n.toUpperCase()) return n; return n.to
 function raLoad(cb){ if(RA.ready){ if(cb) cb(); return; } if(RA.loading) return; RA.loading=true;
   fetch('/assets/reit_assets_map.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
     RA.loading=false; if(!j||!j.rows) return;
-    RA.E=j.entities||[]; RA.R=j.rows.map(function(r){return {id:r[0],e:r[1],n:raNm(r[2]),t:r[3],lat:r[4],lng:r[5],p:r[6],nla:r[7],v:r[8],o:r[9]};});
+    RA.E=j.entities||[]; RA.R=j.rows.map(function(r){return {id:r[0],e:r[1],n:raNm(r[2]),t:r[3],lat:r[4],lng:r[5],p:r[6],nla:r[7],v:r[8],o:r[9],s:r[10]||{}};});   /* v9.9.99ze: s = as-at dates and source */
     RA.ready=true; if(cb) cb(); }).catch(function(){ RA.loading=false; }); }
 function raColor(ei){ var k=RA.sel.indexOf(ei); return RA_PAL[(k<0?0:k)%RA_PAL.length]; }
 function raOpenDrawer(){ var d=document.getElementById('raDrawer'); if(!d) return;
@@ -2441,10 +2441,11 @@ function raEnsure(){ if(!map||!map.isStyleLoaded||!map.getStyle()) return false;
   var pop=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:10});
   map.on('mouseenter','ra-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0], a=RA.R[f.properties.i];
     var ln=[]; if(a.t) ln.push(esc(a.t)); if(a.nla) ln.push(Math.round(a.nla*10.7639).toLocaleString()+' sq ft NLA');
-    var l2=[]; if(a.v) l2.push('Valued S$'+a.v.toLocaleString()+'M'); if(a.o!=null&&a.o!=='') l2.push(a.o+'% occupied'); if(a.p&&a.p<100) l2.push(a.p+'% interest');
+    var S=a.s||{}, l2=[]; if(a.v) l2.push('Valued S$'+a.v.toLocaleString()+'M'+(S.vd?' ('+S.vd+')':'')); if(a.o!=null&&a.o!=='') l2.push(a.o+'% occupied'+(S.od?' ('+S.od+')':''));
+    if(S.qo!=null) l2.push('latest '+S.qo+'% ('+(S.qd||'recent update')+')'); if(a.p&&a.p<100) l2.push(a.p+'% interest');
     pop.setLngLat(f.geometry.coordinates).setHTML('<div style="min-width:180px"><b>'+esc(a.n)+'</b><br><span style="font-size:11px;color:'+raColor(a.e)+';font-weight:600">'+esc(RA.E[a.e].e)+'</span>'+
       (ln.length?'<div style="font-size:11px;color:#444;margin-top:3px">'+ln.join(' · ')+'</div>':'')+
-      (l2.length?'<div style="font-size:11px;color:#444">'+l2.join(' · ')+'</div>':'')+
+      (l2.length?'<div style="font-size:11px;color:#444;max-width:260px">'+l2.join(' · ')+'</div>':'')+
       '<div style="font-size:10.5px;color:#a07d2c;margin-top:4px;font-weight:600">Click for full details</div></div>').addTo(map); });   /* v9.9.99zd */
   map.on('mouseleave','ra-pts',function(){ map.getCanvas().style.cursor=''; pop.remove(); });
   map.on('click','ra-pts',function(e){ raShow(RA.R[e.features[0].properties.i]); });
@@ -2462,6 +2463,7 @@ function raRender(fit){ if(!raEnsure()){ setTimeout(function(){ raRender(fit); }
   if(fit&&F.length){ var b=new maplibregl.LngLatBounds(); F.forEach(function(f){ b.extend(f.geometry.coordinates); });
     try{ map.fitBounds(b,{padding:{top:110,bottom:90,left:70,right:paMob()?40:420},maxZoom:15,duration:900}); }catch(e){} }
 }
+function raAsOf(d,l){ return '<div style="font-size:10.5px;color:var(--mut);margin:-1px 0 3px">'+(d?'as at '+esc(d)+(l?' · '+esc(l):''):(l?'per '+esc(l):'reporting date not recorded'))+'</div>'; }
 function raShow(a){ if(!a) return; var E=RA.E[a.e]||{e:''}; raCloseDrawer();   /* v9.9.99zd: the picker covered the panel */
   SO_CUR={n:a.n,pc:[],c:a.t}; CUR_PIN=null; selIdx=null;
   try{ if(typeof splitMode!=='undefined'&&splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); } }catch(e){}
@@ -2475,12 +2477,14 @@ function raShow(a){ if(!a) return; var E=RA.E[a.e]||{e:''}; raCloseDrawer();   /
     '<div class="so-box">'+
       '<div class="kv">Owned by <b><a href="/newsroom/#asset-directory" style="color:inherit;text-decoration:underline;text-decoration-color:#c9a227">'+esc(E.e)+'</a></b>'+(a.p&&a.p<100?' <span style="color:var(--mut)">'+a.p+'% interest</span>':'')+'</div>'+
       (a.nla?'<div class="kv">Net lettable area <b>'+Math.round(a.nla).toLocaleString()+' m²</b> · ~'+Math.round(a.nla*10.7639).toLocaleString()+' sq ft</div>':'')+
-      (a.v?'<div class="kv">Valuation <b>S$'+a.v.toLocaleString()+'M</b></div>':'')+
-      (a.o!=null&&a.o!==''?'<div class="kv">Occupancy <b>'+a.o+'%</b></div>':'')+
+      (a.v?'<div class="kv">Valuation <b>S$'+a.v.toLocaleString()+'M</b>'+raAsOf(a.s.vd,a.s.ol)+'</div>':'')+
+      (a.s.qv!=null?'<div class="kv">Latest valuation <b>S$'+a.s.qv.toLocaleString()+'M</b>'+raAsOf(a.s.qd,a.s.ql)+'</div>':'')+
+      (a.o!=null&&a.o!==''?'<div class="kv">Occupancy <b>'+a.o+'%</b>'+raAsOf(a.s.od,a.s.ol)+'</div>':'')+
+      (a.s.qo!=null?'<div class="kv">Latest occupancy <b>'+a.s.qo+'%</b>'+raAsOf(a.s.qd,a.s.ql)+'</div>':'')+
       '<div class="kv" id="ra-zone">Zoning (MP2025): …</div>'+
       '<div class="lbl" style="margin-top:8px;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)">Nearest MRT (straight line)</div>'+mrtTxt+
     '</div>'+
-    '<div class="note" style="font-size:11.5px;color:var(--mut);margin:10px 0 4px;line-height:1.45">Figures are the latest the owner has reported, as kept in the PropertyAtlas Asset Directory.</div>'+
+    '<div class="note" style="font-size:11.5px;color:var(--mut);margin:10px 0 4px;line-height:1.45">Each figure shows the date it is as at and the report it comes from, as kept in the PropertyAtlas Asset Directory.</div>'+
     '<a href="'+dir+'" target="_blank" rel="noopener" class="so-dir">Get directions ↗</a>'+
     '<div style="font-size:9.5px;color:var(--mut);margin:8px 0 10px;line-height:1.4">Ownership and figures: PropertyAtlas Asset Directory, from issuer reports. Zoning: URA Master Plan 2025.</div>'+
     enqBlock('so');
