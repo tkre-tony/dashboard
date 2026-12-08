@@ -2421,13 +2421,17 @@ function raRenderList(){ var body=document.getElementById('raBody'); if(!body) r
 }
 function raTabCounts(){ var n={REIT:0,Dev:0}; RA.E.forEach(function(e){ if(e.m>0) n[e.t]++; });
   document.querySelectorAll('#raTabs button').forEach(function(b){ var t=b.getAttribute('data-t'); b.textContent=(t==='REIT'?'REITs & trusts':'Developers')+' ('+n[t]+')'; }); }
-function raToggle(i){ var k=RA.sel.indexOf(i); if(k>=0) RA.sel.splice(k,1); else { if(RA.sel.length>=8) return; RA.sel.push(i); }
+function raToggle(i){ var k=RA.sel.indexOf(i); if(k>=0) RA.sel.splice(k,1); else { if(RA.sel.length>=8) return; RA.sel.push(i);
+    /* v9.9.99zc: picking an owner collapses the left panel so the map gets the full width; Clear brings it back */
+    try{ if(!paMob()&&typeof splitMode!=='undefined'&&splitMode!=='map'){ RA.prevSplit=splitMode; setSplit('map'); if(map) map.resize(); } }catch(e){} }
+  if(!RA.sel.length) raRestoreSplit();
   raRender(k<0); raRenderList(); }
 function raHideBg(){ try{ if(!map||!map.getLayer) return; var on=RA.sel.length>0;
   ['cav-pts','dir-pts','dir-clusters','dir-count','so-pts'].forEach(function(id){ if(!map.getLayer(id)) return;
     var v=on?'none':(id==='so-pts'?'visible':(id==='cav-pts'?(lens==='caveats'?'visible':'none'):(lens==='directory'?'visible':'none')));
     map.setLayoutProperty(id,'visibility',v); }); }catch(e){} }
-function raClear(){ RA.sel=[]; raRender(false); raRenderList(); }
+function raRestoreSplit(){ try{ if(RA.prevSplit&&!paMob()){ var m=RA.prevSplit; RA.prevSplit=null; setSplit(m); if(map) map.resize(); } }catch(e){} }
+function raClear(){ RA.sel=[]; raRestoreSplit(); raRender(false); raRenderList(); }
 function raEnsure(){ if(!map||!map.isStyleLoaded||!map.getStyle()) return false;
   if(map.getSource('ra-pts')) return true;
   map.addSource('ra-pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
