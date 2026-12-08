@@ -2349,18 +2349,18 @@ setTimeout(soLoad,1200);
 /* v9.9.99v (S474): street-level places are opt-in by category, so the map stays readable */
 var POI_CAT=[
   {k:'mall',l:'Malls',c:['mall','department_store'],on:1},
-  {k:'health',l:'Clinics & hospitals',c:['hospital','doctors','dentist','pharmacy','clinic'],on:1},
+  {k:'park',l:'Carparks',c:['parking'],on:1},
+  {k:'health',l:'Clinics & hospitals',c:['hospital','doctors','dentist','pharmacy','clinic'],on:0},
   {k:'food',l:'Food & drink',c:['restaurant','fast_food','cafe','ice_cream','bar','beer','food_court'],on:0},
   {k:'shop',l:'Shops',c:['shop','grocery','clothing_store','alcohol_shop'],on:0},
   {k:'bus',l:'Bus stops',c:['bus'],on:0},
-  {k:'park',l:'Carparks',c:['parking'],on:0},
   {k:'bank',l:'Banks',c:['bank'],on:0},
   {k:'school',l:'Schools',c:['school','college','kindergarten'],on:0}];
-try{ var _ps=JSON.parse(localStorage.getItem('pa_poi_on')||'null'); if(_ps) POI_CAT.forEach(function(x){ x.on=_ps.indexOf(x.k)>=0?1:0; }); }catch(e){}
+try{ var _ps=JSON.parse(localStorage.getItem('pa_poi_on2')||'null'); if(_ps) POI_CAT.forEach(function(x){ x.on=_ps.indexOf(x.k)>=0?1:0; }); }catch(e){}
 function poiClasses(){ var a=[]; POI_CAT.forEach(function(x){ if(x.on) a=a.concat(x.c); }); return a; }
 function poiFilter(){ var a=poiClasses(); return a.length?['match',['get','class'],a,true,false]:['==',['get','class'],'__none__']; }
 function poiApply(){ try{ if(map&&map.getLayer('pa-poi')) map.setFilter('pa-poi',poiFilter()); }catch(e){}
-  try{ localStorage.setItem('pa_poi_on',JSON.stringify(POI_CAT.filter(function(x){return x.on;}).map(function(x){return x.k;}))); }catch(e){}
+  try{ localStorage.setItem('pa_poi_on2',JSON.stringify(POI_CAT.filter(function(x){return x.on;}).map(function(x){return x.k;}))); }catch(e){}
   var n=POI_CAT.filter(function(x){return x.on;}).length, b=document.getElementById('poiBtn'); if(b) b.textContent='Places'+(n?' ('+n+')':'')+' \u25be';
   var pn=document.getElementById('poiPanel'); if(pn) pn.innerHTML='<div class="mp-h">Places on the map<button type="button" onclick="document.getElementById(\'poiPanel\').classList.remove(\'show\')" aria-label="Close" style="margin-left:auto;border:0;background:none;font-size:16px;cursor:pointer">&times;</button></div>'+
     '<div class="poi-chips">'+POI_CAT.map(function(x,i){ return '<button type="button" class="poi-chip'+(x.on?' on':'')+'" onclick="poiToggle('+i+')">'+x.l+'</button>'; }).join('')+'</div>'+
