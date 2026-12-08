@@ -2299,13 +2299,13 @@ var SO_BLD=[], SO_READY=false, SO_CUR=null;
 function soLoad(){
   fetch('/assets/single_owner.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
     if(!j||!j.rows) return;
-    SO_BLD=j.rows.map(function(r){return {n:r[0],c:r[1],t:r[2],g:r[3],r:r[4],cd:r[5],ex:r[6],dv:r[7],fm:r[8],lat:r[9],lng:r[10],pc:r[11]||[]};});
+    SO_BLD=j.rows.map(function(r){return {n:r[0],c:r[1],t:r[2],g:r[3],r:r[4],cd:r[5],ex:r[6],dv:r[7],fm:r[8],lat:r[9],lng:r[10],pc:r[11]||[],o:r[12]||[],sd:r[13]||''};});   /* v9.9.99x: owners + last sale from the Asset Directory */
     SO_READY=true; soToMap();
   }).catch(function(){});
 }
 function soToMap(){
   try{ if(!map||!map.getSource||!map.getSource('so-pts')) return;
-    map.getSource('so-pts').setData({type:'FeatureCollection',features:SO_BLD.map(function(b,i){return {type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{i:i,n:b.n}};})});
+    map.getSource('so-pts').setData({type:'FeatureCollection',features:SO_BLD.map(function(b,i){return {type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{i:i,n:b.n,o:(b.o&&b.o[0])?b.o.map(function(x){return x[0];}).join(' · '):''}};})});
   }catch(e){}
 }
 function soYM(ym){ if(!ym) return ''; var p=String(ym).split('-'); var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return (M[(+p[1]||1)-1]||'')+' '+p[0]; }
@@ -2318,22 +2318,25 @@ function soOpen(b){
   var mrt=[]; try{ mrt=bfMrtNear({lat:b.lat,lng:b.lng},2,3000); }catch(e){}
   var mrtTxt=mrt.length?mrt.map(function(x){return '<div class="kv"><b>'+bfFmtM(x.m)+'</b> to '+esc(x.name)+' MRT'+(x.exit?' Exit '+esc(x.exit):'')+'</div>';}).join(''):'<div class="kv">No MRT station within 3 km</div>';
   var sqft=b.g?Math.round(b.g*10.7639):null;
+  var own=(b.o||[]).map(function(x){ return '<a href="/newsroom/#asset-directory" style="color:inherit;text-decoration:underline;text-decoration-color:#c9a227">'+esc(x[0])+'</a>'+(x[1]?' <span style="color:var(--mut)">'+x[1]+'%</span>':''); }).join(' · ');
+  var ownTxt=own?'<div class="kv" style="margin-bottom:4px">Owned by <b>'+own+'</b></div>':'';
+  var soldTxt=b.sd?'<div class="kv" style="margin-bottom:4px;color:#8a5a00">Last sale · '+esc(b.sd)+'</div>':'';
   var dir='https://www.google.com/maps/dir/?api=1&destination='+b.lat.toFixed(6)+','+b.lng.toFixed(6);
   document.getElementById('detail').innerHTML='<span class="x" onclick="closeDetail()">×</span>'+
     '<h3>'+esc(b.n)+'</h3>'+
     '<div class="badges"><span class="badge">'+esc(b.c)+'</span><span class="badge" style="background:#15233f;color:#fff">Single owner</span></div>'+
-    '<div class="so-box">'+
+    '<div class="so-box">'+ownTxt+soldTxt+
       (b.g?'<div class="kv">Gross floor area <b>'+b.g.toLocaleString()+' m²</b> · ~'+sqft.toLocaleString()+' sq ft</div>':'')+
       '<div class="kv">Building type <b>'+esc(b.t)+'</b></div>'+
       (gm?'<div class="kv">'+gm+'</div>':'')+
-      (b.dv?'<div class="kv">Developer / applicant <b>'+esc(b.dv)+'</b></div>':'')+
+      (b.dv?'<div class="kv">'+((b.o&&b.o.length)||b.sd?'Green Mark applicant':'Developer / applicant')+' <b>'+esc(b.dv)+'</b></div>':'')+
       (b.fm?'<div class="kv">Facility manager <b>'+esc(b.fm)+'</b></div>':'')+
       '<div class="kv" id="so-zone">Zoning (MP2025): …</div>'+
       '<div class="lbl" style="margin-top:8px;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)">Nearest MRT (straight line)</div>'+mrtTxt+
     '</div>'+
     '<div class="note" style="font-size:11.5px;color:var(--mut);margin:10px 0 4px;line-height:1.45">Held by a single owner, so there are no strata caveats here. Whole-building sales are covered in the Newsroom when announced.</div>'+
     '<a href="'+dir+'" target="_blank" rel="noopener" class="so-dir">Get directions ↗</a>'+
-    '<div style="font-size:9.5px;color:var(--mut);margin:8px 0 10px;line-height:1.4">Building data: BCA Green Mark Buildings, data.gov.sg (Singapore Open Data Licence v1.0). Zoning: URA Master Plan 2025.</div>'+
+    '<div style="font-size:9.5px;color:var(--mut);margin:8px 0 10px;line-height:1.4">Building data: BCA Green Mark Buildings, data.gov.sg (Singapore Open Data Licence v1.0). Zoning: URA Master Plan 2025.'+((b.o&&b.o.length)||b.sd?' Ownership: PropertyAtlas Asset Directory.':'')+'</div>'+
     enqBlock('so');
   document.getElementById('detail').classList.add('show');
   try{ if(map&&map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{}}]}); }catch(e){}
@@ -8582,7 +8585,7 @@ function init(){
         map.addLayer({id:'so-pts',type:'circle',source:'so-pts',minzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3.5,17,6],'circle-color':'#15233f','circle-opacity':0.85,'circle-stroke-color':'#ffffff','circle-stroke-width':1.5}});
         soToMap();
         var _soPop=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:8});
-        map.on('mouseenter','so-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _soPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">Single-owner building</span>').addTo(map); });
+        map.on('mouseenter','so-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _soPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">'+(f.properties.o?esc(f.properties.o):'Single-owner building')+'</span>').addTo(map); });
         map.on('mouseleave','so-pts',function(){ map.getCanvas().style.cursor=''; _soPop.remove(); });
         map.on('click','so-pts',function(e){ soOpen(SO_BLD[e.features[0].properties.i]); });
         map.on('idle',function(){ if(_paSelLL&&!_paSelDone) paBldgSel(); });
