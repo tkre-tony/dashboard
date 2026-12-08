@@ -42,6 +42,9 @@
 /* v9.9.34 (S404): Master Plan 2025 zoning layer */
 .mp-panel{position:absolute;left:58px;bottom:34px;z-index:520;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14);padding:9px 11px;font-size:11.5px;width:300px;max-width:calc(100% - 80px);display:none}
 .mp-panel.show{display:block}
+.mt-reit{background:#a07d2c!important;border-color:#a07d2c!important}.map-legend .ra-leg{border:0;background:#a07d2c;color:#fff;font:inherit;font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(160,125,44,.35);align-self:center}.map-legend .ra-leg:hover{background:#8a6a22}.ra-bar{position:absolute;top:62px;left:66px;z-index:505;display:none;flex-wrap:wrap;gap:6px;max-width:calc(100% - 520px)}.ra-chip{display:inline-flex;align-items:center;gap:6px;background:var(--srf);border:1px solid var(--bdr);border-radius:999px;padding:3px 4px 3px 9px;font-size:11.5px;box-shadow:0 2px 6px rgba(0,0,0,.1)}.ra-chip i{width:10px;height:10px;border-radius:50%;display:inline-block;box-sizing:border-box;border:3px solid currentColor;background:#fff}.ra-chip button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1;color:var(--mut);padding:0 3px}.maplibregl-popup.ra-pop{z-index:560}.ra-clr{border:1px solid var(--bdr);background:var(--srf);border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer}
+@media(max-width:700px){.ra-bar{max-width:calc(100% - 80px)}}
+.poi-btn{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0;font-weight:600}.poi-panel{left:auto;right:10px;top:52px;bottom:auto;width:280px}.poi-panel .mp-h{display:flex;align-items:center;font-weight:700;margin-bottom:6px}.poi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.poi-chip{border:1px solid var(--bdr);background:var(--srf);border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer}.poi-chip.on{background:#15233f;color:#fff;border-color:#15233f}
 .mp-panel .mp-h{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--navy)}
 .mp-panel .mp-h input{flex:1}
 .mp-panel .mp-h button{border:0;background:none;cursor:pointer;color:var(--g1);font:inherit;font-size:11px;padding:0}
@@ -391,6 +394,7 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 /* DETAIL PANEL */
 .detail{position:absolute;top:10px;right:10px;width:340px;max-height:calc(100% - 20px);overflow:auto;background:var(--srf);border:1px solid var(--bdr);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:15px;z-index:600;display:none}
 .detail.show{display:block}
+.so-dir{display:inline-block;margin:6px 0 2px;font-size:12px;font-weight:700;color:var(--g1);text-decoration:none;border:1px solid var(--g1);border-radius:7px;padding:6px 11px}
 .detail .x{position:absolute;top:10px;right:12px;cursor:pointer;color:var(--mut);font-size:18px;line-height:1}
 .detail h3{margin:0 8px 6px 0;font-family:var(--serif);font-size:17px;line-height:1.2}
 .badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
@@ -411,6 +415,8 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .txrow{background:var(--srf2);border-radius:7px;padding:7px 8px;border-left:3px solid var(--bdr);margin-bottom:5px}
 .txrow .l1{display:flex;justify-content:space-between;gap:6px;font-weight:600;font-size:11.5px}
 .txrow .l2{display:flex;justify-content:space-between;gap:6px;color:var(--mut);font-size:10px;margin-top:2px}
+.znline{font-size:11px;color:var(--mut);padding:0 4px 7px}
+.znchip{display:inline-block;font-size:9.5px;font-weight:700;line-height:1;padding:2px 6px;border-radius:9px;background:rgba(82,201,138,.14);color:#1f7a4d;border:1px solid rgba(82,201,138,.45);vertical-align:1px}
 .txrow .px{font-family:'DM Mono',monospace;color:var(--g1)}
 .txmore{width:100%;padding:7px;border:1px dashed var(--bdr);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;font-size:11px;margin-top:6px}
 .panehd{font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:2px 0 7px;font-weight:700}
@@ -562,6 +568,9 @@ html.mc-open{overflow:hidden}
 .bf-loc-info .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:700}
 .bf-loc-info .val{color:var(--txt)}
 .bf-loc-info .mrt b{font-family:'DM Mono',monospace;color:var(--navy)}
+.bf-loc-btns{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bf-loc-dir{border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:7px;padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none}
+.bf-loc-dir:hover{background:#eef1f7}
 .bf-loc-open{margin-top:auto;align-self:flex-start;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
 .bf-mk{width:14px;height:14px;border-radius:50%;background:#C8932E;border:2px solid #fff;box-shadow:0 0 0 1px #9A6B12}
 .bf-mrt{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#15233f;white-space:nowrap}
