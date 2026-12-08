@@ -4591,10 +4591,11 @@ function bfMrtNear(c,lim,maxM){
       return {name:r[0],lines:r[3],lng:r[1],lat:r[2],m:m,exit:ex}; })
     .filter(x=>x.m<=maxM).sort((a,b)=>a.m-b.m).slice(0,lim);
 }
+function bfMrtAll(c){ const w=bfMrtNear(c,8,500); return w.length>=2?w:bfMrtNear(c,2,5000); }   /* v9.9.99zq: all within 500 m, else the nearest two */
 function bfFmtM(m){ return m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'; }
 function bfLocationHTML(){
   const pts=bfPts(); if(!pts.length) return '';
-  const c=bfCentre(pts), mrt=bfMrtNear(c,2,5000);
+  const c=bfCentre(pts), mrt=bfMrtAll(c);
   const p=CUR_PIN||{};
   const addrs=pts.map(x=>maskAddress(x.addr)).filter(Boolean);   // masked when signed out
   const addrTxt=addrs.length>3?esc(addrs.slice(0,3).join(' · '))+` +${addrs.length-3} more`:esc(addrs.join(' · '));
@@ -4604,7 +4605,7 @@ function bfLocationHTML(){
     `<div class="bf-loc"><div class="bf-loc-map" id="bfMiniSlot"></div><div class="bf-loc-info">`+
     (addrTxt?`<div><div class="lbl">Address</div><div class="val">${addrTxt}</div></div>`:'')+
     (area?`<div><div class="lbl">Area</div><div class="val">${area}</div></div>`:'')+
-    `<div><div class="lbl">Nearest MRT (straight line to the nearest exit)</div>${mrtTxt}</div>`+
+    `<div><div class="lbl">${mrt.length>2||(mrt.length===2&&mrt[1].m<=500)?'MRT stations within 500 m':'Nearest MRT'} (straight line to the nearest exit)</div>${mrtTxt}</div>`+
     `<div class="bf-loc-btns"><button class="bf-loc-open" onclick="bfOpenOnMap()">Open on full map →</button>`+
     `<a class="bf-loc-dir" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat.toFixed(6)},${c.lng.toFixed(6)}">Get directions ↗</a></div></div></div></div>`;
 }
@@ -7568,7 +7569,10 @@ function bfGoodHTML(){
   const rows=BLD_TXNS||[], pts=bfPts(), T=[], res=!!p.res;
   const add=(ok,big,lbl,tip)=>T.push(`<div class="gk${ok===true?' ok':ok===false?' no':''}" title="${esc(tip||'')}"><b><span class="gk-i" aria-hidden="true">${ok===true?'\u2713':ok===false?'\u2715':'\u2022'}</span>${big}</b><small>${lbl}</small></div>`);
   if(pts.length){ const c=bfCentre(pts), m=bfMrtNear(c,1,5000)[0];
-    if(m) add(m.m<=1000, m.m<=500?'&lt; 500 m':m.m<=1000?'&lt; 1 km':bfFmtM(m.m), esc(m.name)+' MRT'+(m.exit?' \u00b7 Exit '+esc(m.exit):''),
+    const w5=bfMrtNear(c,8,500);   // v9.9.99zq
+    if(w5.length>=2) add(true, w5.length+' MRT', 'stations within 500 m \u00b7 nearest '+esc(m.name)+(m.exit?' Exit '+esc(m.exit):''),
+      'Straight-line distance from the project centre to the nearest exit of each station: '+w5.map(x=>x.name+' '+bfFmtM(x.m)+' ('+x.lines+')').join(', ')+'. Walking distance is longer.');
+    else if(m) add(m.m<=1000, m.m<=500?'&lt; 500 m':m.m<=1000?'&lt; 1 km':bfFmtM(m.m), esc(m.name)+' MRT'+(m.exit?' \u00b7 Exit '+esc(m.exit):''),
       'Straight-line distance from the project centre to the nearest exit of '+m.name+' MRT'+(m.exit?' (Exit '+m.exit+')':'')+', '+m.lines+': '+bfFmtM(m.m)+'. Walking distance is longer.');
     else add(false,'&gt; 5 km','No MRT nearby','No MRT or LRT station within 5 km (straight line).');
     if(res&&typeof PA_SCHOOLS!=='undefined'){
