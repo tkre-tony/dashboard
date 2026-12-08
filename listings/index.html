@@ -536,6 +536,23 @@ body{background:var(--l-cream-lt);margin:0}
  .la-side{position:static} .lst-hero h1{font-size:34px} .la-head h1{font-size:30px}
  .la-fig{grid-template-columns:1fr}
 }
+.lst-split{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:34px;align-items:start}
+.lst-side{position:sticky;top:76px;padding:36px 0 8px}
+.lst-side h2{font:700 19px/1.2 Georgia,serif;color:var(--l-navy);margin:6px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--l-line)}
+.lst-side .lst-card{margin-bottom:14px;padding:18px}
+.lst-side .lst-card h4{font-size:17px}
+.lst-card.reit{background:var(--l-navy);border-color:var(--l-navy)}
+.lst-card.reit h4{color:#fff;font-size:20px}
+.lst-card.reit p{color:#D9DCEA}
+.lst-card.reit .lst-tag{background:var(--l-bronze);color:#fff}
+.lst-card.reit .reits{font:500 12.5px/1.6 'DM Sans',sans-serif;color:#fff;margin:10px 0 12px}
+.lst-card.reit .reits span{white-space:nowrap}
+.lst-card.reit .go{font:600 13.5px/1 'DM Sans',sans-serif;color:#E8C98A}
+.lst-lgrid.stack{grid-template-columns:1fr}
+.lst-lgrid.stack .lst-lcard{display:grid;grid-template-columns:300px minmax(0,1fr)}
+.lst-lgrid.stack .lst-lcard .ph{position:relative;min-height:250px}
+.lst-lgrid.stack .lst-lcard .ph img{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:860px){.lst-split{grid-template-columns:1fr;gap:0} .lst-side{position:static} .lst-lgrid.stack .lst-lcard{grid-template-columns:1fr} .lst-lgrid.stack .lst-lcard .ph{min-height:0} .lst-lgrid.stack .lst-lcard .ph img{position:static;height:220px}}
 </style>
 </head>
 <body>
@@ -548,10 +565,11 @@ body{background:var(--l-cream-lt);margin:0}
 <div class="lst-filters" role="group" aria-label="Filter listings"><button class="on" data-f="all">All</button><button data-f="lease">For lease</button><button data-f="sale">For sale</button></div>
 </div></section>
 <div class="lst-wrap">
+<div class="lst-split">
 <section class="lst-sec" id="lst-open">
 <div class="lst-kick">2 listings</div>
 <h2>On the market</h2>
-<div class="lst-lgrid two"><a class="lst-lcard" href="/listings/central-link-01-01/" data-deal="sale">
+<div class="lst-lgrid stack"><a class="lst-lcard" href="/listings/central-link-01-01/" data-deal="sale">
 <div class="ph"><img src="/images/listings/central-link-01-01-frontage.jpg" alt="Central-Link #01-01 glass frontage, 8 Jalan Kilang Barat"></div>
 <div class="bd"><span class="lst-tag gold">For sale</span><span class="lst-tag">Industrial · B1</span><span class="lst-tag">Alexandra</span><h4>Central-Link #01-01: A First-Hand Ground-Floor Unit Priced Below Its Own Building's Resales</h4><p class="lst-blurb">A 2,993 sq ft ground-floor corner unit at 8 Jalan Kilang Barat, offered below three of the four ground-floor resales in the building since 2024.</p><div class="lst-facts sm"><div><b>S$1,699,999</b>Asking</div><div><b>S$568 psf</b>On strata area</div><div><b>2,993 sq ft</b>Strata area</div><div><b>Approx. 7.5m</b>Ceiling height</div></div></div></a>
 <a class="lst-lcard" href="/listings/central-link-01-01/#lease" data-deal="lease">
@@ -561,15 +579,14 @@ body{background:var(--l-cream-lt);margin:0}
 <p id="lst-empty" class="lst-note" hidden>No listings in this category right now.</p>
 </section>
 
-<section class="lst-sec">
+<aside class="lst-side" aria-label="More on PropertyAtlas">
 <div class="lst-kick">More on PropertyAtlas</div>
 <h2>Other ways to find space</h2>
-<div class="lst-grid">
-<a class="lst-card" href="/newsroom/#listings"><span class="lst-tag">For lease</span><h4>REIT vacancy inventory</h4><p>Vacant units across S-REIT industrial and business-park portfolios, refreshed monthly.</p></a>
+<a class="lst-card reit" href="/newsroom/#listings"><span class="lst-tag">For lease</span><h4>REIT vacancy inventory</h4><p>Vacant units across S-REIT industrial and business-park portfolios, refreshed monthly.</p><div class="reits"><span>AIMS APAC REIT</span> · <span>Alpha Integrated REIT</span> · <span>ESR-REIT</span> · <span>Mapletree Industrial Trust</span> · <span>Perennial</span></div><span class="go">Browse REIT vacancies &rarr;</span></a>
 <a class="lst-card" href="/"><span class="lst-tag">Data</span><h4>Transaction map</h4><p>Every commercial and industrial caveat since 1995, filterable by type, tenure and district.</p></a>
 <div class="lst-card soon"><span class="lst-tag gold">Coming soon</span><h4>Your property here</h4><p>Owners selling or leasing commercial or industrial space can be featured with a full data write-up.</p></div>
+</aside>
 </div>
-</section>
 <p class="lst-note">Listings marked as marketed by TK Real Estate Pte Ltd, the parent of PropertyAtlas, are disclosed on each page. Figures are PropertyAtlas calculations from URA REALIS caveats and JTC rental data.</p>
 </div>
 <script>(function(){var g=document.querySelector('.lst-filters');if(!g)return;g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});var f=b.dataset.f,n=0;document.querySelectorAll('#lst-open [data-deal]').forEach(function(c){var s=f==='all'||c.dataset.deal===f;c.hidden=!s;if(s)n++});document.getElementById('lst-empty').hidden=n>0;});})();</script><footer class="ed-art-footer">© 2026 PropertyAtlas · TK Real Estate Pte Ltd (CEA L3011027G) · <a href="/">Back to the map</a></footer>
