@@ -3865,7 +3865,7 @@ function rrBedFor(c){
   if(!u||!u.bt) return null;
   if(u.cx) return {lbl:String(u.bt), bed:null, src:'bro', pf:null};   // v9.9.87
   const m=String(u.bt).match(/^(\d)/), code=String(u.tt||'').replace(/\*/g,'').trim();
-  const lbl=/bedroom/i.test(u.bt)?rrBedShort(u.bt)+(code?' \u00b7 '+code:''):(code?'Type '+code:String(u.bt));   // v9.9.86: industrial units have no bedroom count
+  const lbl=/bedroom/i.test(u.bt)?rrBedShort(u.bt)+(code?' \u00b7 '+code:''):(/office|restaurant|retail|shop/i.test(u.bt)?String(u.bt):code?'Type '+code:String(u.bt));   // v9.9.86: industrial units have no bedroom count
   return {lbl:lbl, bed:m?Number(m[1]):null, src:'bro', pf:u.pf||null};
 }
 /* v9.9.76: sharper yield - median rent of leases with the same bedroom count whose size band contains the
@@ -3893,7 +3893,7 @@ function umxFor(c){
   const u=UMX_ALL[k].get(dcNz(c.addr)); if(!u||!u.bt) return null;
   if(/canteen/i.test(u.bt)) return {lbl:String(u.bt), pf:null};
   const code=String(u.tt||u.tc||'').replace(/\*/g,'').trim();
-  const lbl=/bedroom/i.test(u.bt)?rrBedShort(u.bt)+(code?' \u00b7 '+code:''):(code?'Type '+code:String(u.bt));
+  const lbl=/bedroom/i.test(u.bt)?rrBedShort(u.bt)+(code?' \u00b7 '+code:''):(/office|restaurant|retail|shop/i.test(u.bt)?String(u.bt):code?'Type '+code:String(u.bt));
   return {lbl:lbl, pf:u.pf||null};
 }
 function umxCell(c){
@@ -4332,7 +4332,7 @@ async function loadUnitMix(){
     if(!Array.isArray(j)||!j.length){ BF_UMIX_SRC='cav'; if(BF_OPEN) renderBuildingFull(); return; }
     (j||[]).forEach(u=>{ if(u.tc) u.tc=String(u.tc).replace(/\*/g,''); if(u.tt) u.tt=String(u.tt).replace(/\*/g,''); });
     if(CUR_PIN&&!RR_TYPES[CUR_PIN.t]) j.forEach(u=>{ u.bt0=u.bt; u.cx=/canteen/i.test(u.bt||'');   // v9.9.87: non-unit space; others shown by type family
-      if(!u.cx&&!/bedroom/i.test(u.bt||'')){ const f=String(u.tt||u.tc||'').replace(/\d+$/,''); if(f) u.bt='Type '+f; } });
+      if(!u.cx&&!/bedroom|office|restaurant|retail|shop/i.test(u.bt||'')){ const f=String(u.tt||u.tc||'').replace(/\d+$/,''); if(f) u.bt='Type '+f; } });
     BF_UMIX_SRC='bro'; BF_UMIX=j; if(BF_OPEN) renderBuildingFull();
   }catch(e){ if(BF_UMIX_KEY===key&&!BF_UMIX_SRC){ BF_UMIX_SRC='cav'; if(BF_OPEN) renderBuildingFull(); } }
 }
@@ -4849,6 +4849,9 @@ const PA_PROJ_DESC={
            ['Tenure','99 years from 25 June 2025'],
            ['Completion','Expected vacant possession 31 Dec 2031 · expected legal completion 31 Dec 2034']],
     src:'Bayshore Walk Pte. Ltd. sales brochure (SingHaiyi)'},
+  'SOLITAIRE ON CECIL':{d:"A freehold 20-storey Grade A office tower at 148 Cecil Street by Solitaire Cecil Pte Ltd, a vehicle of TE Capital Partners with LaSalle Investment Management, designed by DP Architects. The brochure lists about 190,000 sq ft of strata offices, 127 m tall, with typical floor plates of about 13,000 sq ft and a floor-to-floor height of 4.9 m. Strata offices of 1,109 to 2,530 sq ft fill levels 5 to 12 and 14 (eight units per floor), with full-floor offices of 11,238 to 13,487 sq ft on levels 13, 15 to 18 and 20, and two restaurants on level 1 beside a 7 m-wide through-block link. About 27,000 sq ft of wellness and shared space spreads over three levels: end-of-trip facilities and bicycle parking on level 3, the Solitaire Wellness Club on level 4 and the Solitaire Sky Lounge on the roof. The developer aims for BCA Green Mark Platinum.",
+    specs:[["Units", "80 strata units: 72 strata offices (8 per floor on levels 5–12 and 14), 6 full-floor offices (levels 13, 15–18 and 20) and 2 restaurants on level 1"], ["Sizes", "936–13,487 sq ft per the brochure; strata offices 1,109–2,530 sq ft; full floors 11,238–13,487 sq ft"], ["Tenure", "Freehold"], ["Building", "20 storeys, 127 m; 6 passenger lifts; 120 W/m² power provision; 25 car parking lots and 98 bicycle lots"], ["Completion", "Expected vacant possession 30 Apr 2028 · expected legal completion 30 Apr 2031"]],
+    src:'Solitaire Cecil Pte Ltd sales brochure (TE Capital Partners and LaSalle Investment Management)'},
   'LENTOR CENTRAL RESIDENCES':{d:'A 477-unit 99-year leasehold residential development (a condominium, per URA caveats) at Lentor Central by Lentor Central Park Pte. Ltd., whose brochure presents GuocoLand, Hong Leong Holdings and CSC Land Group. The brochure says it rises on elevated terrain beside the future Hillock Park. Two towers, Block 18 (28 storeys) and Block 20 (27 storeys), each have a sky terrace on the 14th storey, and Block 18 has a lower-roof garden on the 29th storey. Homes run from 1-bedroom units of 463 sq ft to 4-bedroom units of 1,399 sq ft; 1st-storey units are separate plan variants with a PES. The brochure lists 41 facilities plus 8 ancillary items, including a 50m infinity edge pool, a 25m lap pool, a leisure pool, a clubhouse with a library, gym with yoga room and games room, a tennis court, and an early childhood development centre in the basement.',
     specs:[['Units','477 in two blocks: 18 Lentor Central (PC 788839; stacks 01–09, storeys 1–28) and 20 Lentor Central (PC 788838; stacks 10–18, storeys 1–27); no homes on the 14th storey (sky terrace)'],
            ['Sizes','463–1,399 sq ft per the brochure; 29 plan types from (1)a to (4)c1, including 1st-storey PES variants'],
@@ -7387,7 +7390,32 @@ const PA_PROJ_GAL={
          site:{W:1800,H:1914,r:22,
           hs:[["1",1,719,1203],["1",2,804,1289],["1",3,959,1382],["1",4,921,1450],["1",5,890,1548],["1",6,788,1490],
             ["1",7,728,1427],["1",8,659,1373],["1",9,577,1322],["3",10,1006,785],["3",11,904,831],["3",12,797,875],
-            ["3",13,731,950],["3",14,662,875],["3",15,648,780],["3",16,809,719],["3",17,875,683],["3",18,963,646]]}}}
+            ["3",13,731,950],["3",14,662,875],["3",15,648,780],["3",16,809,719],["3",17,875,683],["3",18,963,646]]}}},
+  'SOLITAIRE ON CECIL':{dir:'solitaire-on-cecil',cr:'Solitaire Cecil Pte Ltd (TE Capital Partners, LaSalle), Solitaire on Cecil sales brochure',
+    /* v9.9.99zm (S474): first strata office project. No facilities markers. Site tab = brochure stacking diagram; chart drawn by PropertyAtlas, 80 cells (full floors and restaurants span columns) */
+    im:[["01_tower", "The 20-storey tower on Cecil Street", "ai"],
+        ["02_night_aerial", "The tower in the CBD skyline at dusk", "ai"],
+        ["03_through_block_link", "7m-wide through-block link from Cecil Street", "ai"],
+        ["04_arrival_lobby", "Arrival lobby with a double-volume ceiling", "ai"],
+        ["05_premium_office", "Premium office space", "ai"],
+        ["06_view_level17", "View over Telok Ayer and Chinatown", "ph"],
+        ["07_wellness_garden", "Garden at the L4 Solitaire Wellness Club", "ai"],
+        ["08_warm_up_court", "Warm Up Court and outdoor fitness, L4", "ai"],
+        ["09_sky_lounge", "Solitaire Sky Lounge on the roof", "ai"],
+        ["10_restaurant", "Level 1 restaurant", "ai"],
+        ["11_l4_wellness_plan", "Level 4 plan: Solitaire Wellness Club", "pl"],
+        ["12_roof_plan", "Roof plan: Solitaire Sky Lounge", "pl"]],
+    tabs:{site:['13_stacking','Stacking diagram: uses by level, from Basement 2 to the roof Sky Lounge'],
+          dchart:['14_unit_chart','Schematic: strata units by storey and stack, drawn by PropertyAtlas from the brochure']},
+    tap:{dchart:{W:1500,H:1480,
+          cells:[[190, 172, 1196, 54, 1, 20],[190, 288, 1196, 54, 1, 18],[190, 346, 1196, 54, 1, 17],[190, 404, 1196, 54, 1, 16],[190, 462, 1196, 54, 1, 15],[190, 520, 146, 54, 1, 14],[340, 520, 146, 54, 2, 14],[490, 520, 146, 54, 3, 14],[640, 520, 146, 54, 4, 14],[790, 520, 146, 54, 5, 14],
+            [940, 520, 146, 54, 6, 14],[1090, 520, 146, 54, 7, 14],[1240, 520, 146, 54, 8, 14],[190, 578, 1196, 54, 1, 13],[190, 636, 146, 54, 1, 12],[340, 636, 146, 54, 2, 12],[490, 636, 146, 54, 3, 12],[640, 636, 146, 54, 4, 12],[790, 636, 146, 54, 5, 12],[940, 636, 146, 54, 6, 12],
+            [1090, 636, 146, 54, 7, 12],[1240, 636, 146, 54, 8, 12],[190, 694, 146, 54, 1, 11],[340, 694, 146, 54, 2, 11],[490, 694, 146, 54, 3, 11],[640, 694, 146, 54, 4, 11],[790, 694, 146, 54, 5, 11],[940, 694, 146, 54, 6, 11],[1090, 694, 146, 54, 7, 11],[1240, 694, 146, 54, 8, 11],
+            [190, 752, 146, 54, 1, 10],[340, 752, 146, 54, 2, 10],[490, 752, 146, 54, 3, 10],[640, 752, 146, 54, 4, 10],[790, 752, 146, 54, 5, 10],[940, 752, 146, 54, 6, 10],[1090, 752, 146, 54, 7, 10],[1240, 752, 146, 54, 8, 10],[190, 810, 146, 54, 1, 9],[340, 810, 146, 54, 2, 9],
+            [490, 810, 146, 54, 3, 9],[640, 810, 146, 54, 4, 9],[790, 810, 146, 54, 5, 9],[940, 810, 146, 54, 6, 9],[1090, 810, 146, 54, 7, 9],[1240, 810, 146, 54, 8, 9],[190, 868, 146, 54, 1, 8],[340, 868, 146, 54, 2, 8],[490, 868, 146, 54, 3, 8],[640, 868, 146, 54, 4, 8],
+            [790, 868, 146, 54, 5, 8],[940, 868, 146, 54, 6, 8],[1090, 868, 146, 54, 7, 8],[1240, 868, 146, 54, 8, 8],[190, 926, 146, 54, 1, 7],[340, 926, 146, 54, 2, 7],[490, 926, 146, 54, 3, 7],[640, 926, 146, 54, 4, 7],[790, 926, 146, 54, 5, 7],[940, 926, 146, 54, 6, 7],
+            [1090, 926, 146, 54, 7, 7],[1240, 926, 146, 54, 8, 7],[190, 984, 146, 54, 1, 6],[340, 984, 146, 54, 2, 6],[490, 984, 146, 54, 3, 6],[640, 984, 146, 54, 4, 6],[790, 984, 146, 54, 5, 6],[940, 984, 146, 54, 6, 6],[1090, 984, 146, 54, 7, 6],[1240, 984, 146, 54, 8, 6],
+            [190, 1042, 146, 54, 1, 5],[340, 1042, 146, 54, 2, 5],[490, 1042, 146, 54, 3, 5],[640, 1042, 146, 54, 4, 5],[790, 1042, 146, 54, 5, 5],[940, 1042, 146, 54, 6, 5],[1090, 1042, 146, 54, 7, 5],[1240, 1042, 146, 54, 8, 5],[190, 1274, 596, 54, 1, 1],[790, 1274, 596, 54, 2, 1]]}}}
 };
 const GAL_K={ai:'Artist\u2019s impression',ph:'Photograph in the brochure',pl:'From the brochure'};
 let GAL_CUR=null, GAL_I=0;
