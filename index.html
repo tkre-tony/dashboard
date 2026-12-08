@@ -4850,7 +4850,7 @@ const PA_PROJ_DESC={
            ['Completion','Expected vacant possession 31 Dec 2031 · expected legal completion 31 Dec 2034']],
     src:'Bayshore Walk Pte. Ltd. sales brochure (SingHaiyi)'},
   'SOLITAIRE ON CECIL':{d:"A freehold 20-storey Grade A office tower at 148 Cecil Street by Solitaire Cecil Pte Ltd, a vehicle of TE Capital Partners with LaSalle Investment Management, designed by DP Architects. The brochure lists about 190,000 sq ft of strata offices, 127 m tall, with typical floor plates of about 13,000 sq ft and a floor-to-floor height of 4.9 m. Strata offices of 1,109 to 2,530 sq ft fill levels 5 to 12 and 14 (eight units per floor), with full-floor offices of 11,238 to 13,487 sq ft on levels 13, 15 to 18 and 20, and two restaurants on level 1 beside a 7 m-wide through-block link. About 27,000 sq ft of wellness and shared space spreads over three levels: end-of-trip facilities and bicycle parking on level 3, the Solitaire Wellness Club on level 4 and the Solitaire Sky Lounge on the roof. The developer aims for BCA Green Mark Platinum.",
-    specs:[["Units", "80 strata units: 72 strata offices (8 per floor on levels 5–12 and 14), 6 full-floor offices (levels 13, 15–18 and 20) and 2 restaurants on level 1"], ["Sizes", "936–13,487 sq ft per the brochure; strata offices 1,109–2,530 sq ft; full floors 11,238–13,487 sq ft"], ["Tenure", "Freehold"], ["Building", "20 storeys, 127 m; 6 passenger lifts; 120 W/m² power provision; 25 car parking lots and 98 bicycle lots"], ["Completion", "Expected vacant possession 30 Apr 2028 · expected legal completion 30 Apr 2031"]],
+    specs:[["Units", "80 strata units: 72 strata offices (8 per floor on levels 5–12 and 14), 6 full-floor offices (levels 13, 15–18 and 20) and 2 restaurants on level 1"], ["Sizes", "936–13,487 sq ft per the brochure; strata offices 1,109–2,530 sq ft; full floors 11,238–13,487 sq ft"], ["Tenure", "Freehold"], ["Building", "20 storeys, 127 m; 6 passenger lifts; 120 W/m² power provision; 25 car parking lots and 98 bicycle lots"], ["Completion", "Expected vacant possession 30 Apr 2028 · expected legal completion 30 Apr 2031"], ["Note", "Unit sizes are as stated in the developer\u2019s brochure. For #01-02 (Restaurant 02) the brochure states 1,410 sq ft, while the caveat lodged on 26 Apr 2023 records 936 sq ft. Plans and the unit chart follow the brochure; the caveat line shows the caveated area. Final areas are subject to survey."]],
     src:'Solitaire Cecil Pte Ltd sales brochure (TE Capital Partners and LaSalle Investment Management)'},
   'LENTOR CENTRAL RESIDENCES':{d:'A 477-unit 99-year leasehold residential development (a condominium, per URA caveats) at Lentor Central by Lentor Central Park Pte. Ltd., whose brochure presents GuocoLand, Hong Leong Holdings and CSC Land Group. The brochure says it rises on elevated terrain beside the future Hillock Park. Two towers, Block 18 (28 storeys) and Block 20 (27 storeys), each have a sky terrace on the 14th storey, and Block 18 has a lower-roof garden on the 29th storey. Homes run from 1-bedroom units of 463 sq ft to 4-bedroom units of 1,399 sq ft; 1st-storey units are separate plan variants with a PES. The brochure lists 41 facilities plus 8 ancillary items, including a 50m infinity edge pool, a 25m lap pool, a leisure pool, a clubhouse with a library, gym with yoga room and games room, a tennis court, and an early childhood development centre in the basement.',
     specs:[['Units','477 in two blocks: 18 Lentor Central (PC 788839; stacks 01–09, storeys 1–28) and 20 Lentor Central (PC 788838; stacks 10–18, storeys 1–27); no homes on the 14th storey (sky terrace)'],
@@ -8752,11 +8752,19 @@ function pickAC(k){
 }
 /* v9.9.79 (S454): a picked project / building opens its full page straight away (one name, one place only) */
 function paDive(s){
-  if(!s||s.count!==1) return;
+  if(!s) return;
   var o=(acData()||[])[s.idx]; if(!o) return;
   if(s.seg==='ci'){
     if(o.pi==null||!PINS[o.pi]) return;
-    var pin=PINS[o.pi]; PA_DIVE_UNTIL=Date.now()+15000;
+    var pin=PINS[o.pi];
+    if(s.count!==1){   /* v9.9.99zn: one name on several pins (e.g. Office + Retail) opens when they sit within ~300 m; busiest pin wins */
+      var nm=String(pin.n||'').toUpperCase(), same=PINS.filter(function(q){ return !q.res&&String(q.n||'').toUpperCase()===nm&&q.lat!=null; });
+      if(same.length<2) return;
+      var la=same.map(function(q){return +q.lat;}), lo=same.map(function(q){return +q.lng;});
+      if(Math.max.apply(null,la)-Math.min.apply(null,la)>0.003||Math.max.apply(null,lo)-Math.min.apply(null,lo)>0.003) return;
+      same.forEach(function(q){ if((q.d||0)>(pin.d||0)) pin=q; });
+    }
+    PA_DIVE_UNTIL=Date.now()+15000;
     if(splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); }
     renderBuildingPanel(pin); document.getElementById('detail').classList.add('show');
     if(map&&pin.lat!=null){ if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[pin.lng,pin.lat]},properties:{}}]});
@@ -8764,7 +8772,7 @@ function paDive(s){
     openBuildingFull();
     return;
   }
-  if(!isRes(s.seg)||typeof openResProject!=='function') return;
+  if(s.count!==1||!isRes(s.seg)||typeof openResProject!=='function') return;
   var di=parseInt(String(o.st||'').replace(/\D/g,''),10)||null, name=o.n;
   PA_DIVE_UNTIL=Date.now()+15000;
   openResProject(name,di).then(function(){ if(CUR_PIN&&CUR_PIN.res&&CUR_PIN.n===name) openBuildingFull(); });
