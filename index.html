@@ -4344,8 +4344,19 @@ function dcOk(){ const p=CUR_PIN; if(!p) return false;
 function dcSetBlk(a){ BF_DBLK=a; BF_DU=null; renderBuildingFull(); }
 function dcSetMode(m){ BF_DMODE=m; renderBuildingFull(); }
 function dcPick(fa){ BF_DU=(BF_DU===fa?null:fa); renderBuildingFull(); }
+function dcMulti(k){   /* v9.9.99zp: '#14-01 TO 08' or '#05-01,08' -> unit keys, else null */
+  const m=String(k||'').match(/^(.*) #(\d{2})-(\d{2,4})(?:\s*TO\s*0*(\d{1,4})|((?:\s*,\s*0*\d{1,4})+))$/); if(!m) return null;
+  const w=m[3].length, a=parseInt(m[3],10), pad=x=>String(x).padStart(w,'0'); let st=[];
+  if(m[4]){ const b=parseInt(m[4],10); if(!(b>a)||b-a>40) return null; for(let i=a;i<=b;i++) st.push(i); }
+  else st=[a].concat(m[5].split(',').map(x=>parseInt(x,10)).filter(x=>x>=0));
+  return st.length>1?st.map(x=>m[1]+' #'+m[2]+'-'+pad(x)):null; }
 function dcSales(){
-  const by={}; (BLD_TXNS||[]).forEach(c=>{ const k=dcNz(c.addr); if(!k) return; (by[k]=by[k]||[]).push(c); });
+  const by={}, sq={}; if(Array.isArray(BF_UMIX)) BF_UMIX.forEach(u=>{ sq[dcNz(u.fa)]=Number(u.sqft)||0; });
+  (BLD_TXNS||[]).forEach(c=>{ const k=dcNz(c.addr); if(!k) return; const ks=dcMulti(k);
+    if(!ks){ (by[k]=by[k]||[]).push(c); return; }
+    const tot=ks.reduce((t,x)=>t+(sq[x]||0),0);
+    ks.forEach(x=>{ const sh=tot>0&&sq[x]>0?sq[x]/tot:1/ks.length;
+      (by[x]=by[x]||[]).push(Object.assign({},c,{pr:Number(c.pr)*sh, grpN:ks.length, prAll:c.pr})); }); });
   Object.keys(by).forEach(k=>by[k].sort((x,y)=>String(x.sdRaw).localeCompare(String(y.sdRaw))));
   return by;
 }
@@ -4508,6 +4519,7 @@ function dcSectionHTML(){
       else if(c){
         const prev=h.length>1?h[h.length-2]:null; let gc='dc-g', gl='', sl='';
         if(prev&&Number(prev.pr)>0){ const d=(Number(c.pr)/Number(prev.pr)-1)*100; gc='dc-g '+(d>=0?'up':'dn'); gl=(d>=0?'\u25B2':'\u25BC')+' '+Math.abs(d).toFixed(1)+'%'; sl='since '+dcMonYY(prev.sdRaw); }
+        if(c.grpN){ gc='dc-g'; gl=''; sl='1 of '+c.grpN+' units in one caveat'; }   // v9.9.99zp
         body=L('dc-p',dcShort(c.pr))+L('dc-s','S$'+Math.round(Number(c.psf)).toLocaleString()+' psf')+L('dc-d',fmtSD(c.sdRaw))+L(gc,gl)+L('dc-sn',sl);
       } else body=L('dc-p dc-none','\u2014')+L('dc-none','No caveat')+L('dc-d','')+L('dc-g','')+L('dc-sn','');
       const lbl=`${u.unit}, ${u.bt}, type ${u.tc}${c?', last sold '+fmtSD(c.sdRaw)+' at S$'+Number(c.pr).toLocaleString():''}`;
