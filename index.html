@@ -2410,15 +2410,23 @@ function raTab(t){ RA.tab=t; document.querySelectorAll('#raTabs button').forEach
 function raRenderList(){ var body=document.getElementById('raBody'); if(!body) return;
   if(!RA.ready){ body.innerHTML='<div class="nd-note">Loading portfolios…</div>'; return; }
   var q=(RA.q||'').toLowerCase();
-  var L=RA.E.map(function(e,i){return {e:e,i:i};}).filter(function(x){ return x.e.t===RA.tab&&x.e.m>0&&(!q||x.e.e.toLowerCase().indexOf(q)>=0); });
+  var L=RA.E.map(function(e,i){return {e:e,i:i};}).filter(function(x){ return x.e.t===RA.tab&&x.e.m>0&&(!q||x.e.e.toLowerCase().indexOf(q)>=0); })
+    .sort(function(a,b){ return a.e.e.localeCompare(b.e.e); });   /* v9.9.99zb: A to Z */
+  raTabCounts();
   body.innerHTML=L.length?L.map(function(x){ var on=RA.sel.indexOf(x.i)>=0;
       return '<div class="nd-it'+(on?' on':'')+'" onclick="raToggle('+x.i+')"><span class="ck"'+(on?' style="background:'+raColor(x.i)+';border-color:'+raColor(x.i)+'"':'')+'>'+(on?'&#10003;':'')+'</span>'+
         '<span class="tx">'+esc(x.e.e)+'<small>'+x.e.m+' Singapore asset'+(x.e.m===1?'':'s')+' on the map'+(x.e.n>x.e.m?' · '+(x.e.n-x.e.m)+' more being mapped':'')+'</small></span></div>'; }).join('')
     :'<div class="nd-note">No match.</div>';
   var n=document.getElementById('raNote'); if(n) n.textContent=RA.sel.length?RA.sel.length+' selected':'Pick up to 8';
 }
+function raTabCounts(){ var n={REIT:0,Dev:0}; RA.E.forEach(function(e){ if(e.m>0) n[e.t]++; });
+  document.querySelectorAll('#raTabs button').forEach(function(b){ var t=b.getAttribute('data-t'); b.textContent=(t==='REIT'?'REITs & trusts':'Developers')+' ('+n[t]+')'; }); }
 function raToggle(i){ var k=RA.sel.indexOf(i); if(k>=0) RA.sel.splice(k,1); else { if(RA.sel.length>=8) return; RA.sel.push(i); }
   raRender(k<0); raRenderList(); }
+function raHideBg(){ try{ if(!map||!map.getLayer) return; var on=RA.sel.length>0;
+  ['cav-pts','dir-pts','dir-clusters','dir-count','so-pts'].forEach(function(id){ if(!map.getLayer(id)) return;
+    var v=on?'none':(id==='so-pts'?'visible':(id==='cav-pts'?(lens==='caveats'?'visible':'none'):(lens==='directory'?'visible':'none')));
+    map.setLayoutProperty(id,'visibility',v); }); }catch(e){} }
 function raClear(){ RA.sel=[]; raRender(false); raRenderList(); }
 function raEnsure(){ if(!map||!map.isStyleLoaded||!map.getStyle()) return false;
   if(map.getSource('ra-pts')) return true;
@@ -2436,8 +2444,9 @@ function raRender(fit){ if(!raEnsure()){ setTimeout(function(){ raRender(fit); }
   var F=[]; RA.R.forEach(function(a,i){ if(RA.sel.indexOf(a.e)>=0) F.push({type:'Feature',geometry:{type:'Point',coordinates:[a.lng,a.lat]},properties:{i:i,n:a.n,c:raColor(a.e)}}); });
   map.getSource('ra-pts').setData({type:'FeatureCollection',features:F});
   try{ map.moveLayer('ra-pts'); map.moveLayer('ra-lbl'); }catch(e){}
+  raHideBg();
   var bar=document.getElementById('raBar');
-  if(bar){ bar.innerHTML=RA.sel.length?RA.sel.map(function(i){ var e=RA.E[i]; return '<span class="ra-chip"><i style="color:'+raColor(i)+'"></i>'+esc(e.e)+' <b>'+e.m+'</b><button type="button" aria-label="Remove" onclick="raToggle('+i+')">&times;</button></span>'; }).join('')+'<button type="button" class="ra-clr" onclick="raClear()">Clear</button>':''; bar.style.display=RA.sel.length?'flex':'none'; }
+  if(bar){ bar.innerHTML=RA.sel.length?RA.sel.map(function(i){ var e=RA.E[i]; return '<span class="ra-chip"><i style="color:'+raColor(i)+'"></i>'+esc(e.e)+' <b>'+e.m+'</b><button type="button" aria-label="Remove" onclick="raToggle('+i+')">&times;</button></span>'; }).join('')+'<button type="button" class="ra-clr" onclick="raClear()">Clear · show caveats</button>':''; bar.style.display=RA.sel.length?'flex':'none'; }
   ['sRaCur','mRaCur'].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent=RA.sel.length?' · '+RA.sel.length:''; });
   var mb=document.getElementById('mtReit'); if(mb) mb.textContent=RA.sel.length?'REITs ('+RA.sel.length+')':'REITs';
   var lg=document.getElementById('raLeg'); if(lg) lg.innerHTML='&#9673; REIT portfolios'+(RA.sel.length?' ('+RA.sel.length+')':'');
@@ -3189,6 +3198,7 @@ function setLens(l){
       map.setLayoutProperty('dir-pts','visibility',dv);
       map.setLayoutProperty('dir-clusters','visibility',dv);
       map.setLayoutProperty('dir-count','visibility',dv);
+      if(typeof raHideBg==='function'&&typeof RA!=='undefined'&&RA.sel.length) raHideBg();   /* v9.9.99zb */
     }
     apply();renderMktVol();
     if(map)map.flyTo({center:[103.82,1.345],zoom:10.6,speed:1.2});
