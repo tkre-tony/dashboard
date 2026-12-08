@@ -76,7 +76,7 @@
 /* v9.9.34 (S404): Master Plan 2025 zoning layer */
 .mp-panel{position:absolute;left:58px;bottom:34px;z-index:520;background:var(--srf);border:1px solid var(--bdr);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14);padding:9px 11px;font-size:11.5px;width:300px;max-width:calc(100% - 80px);display:none}
 .mp-panel.show{display:block}
-.mt-reit{background:#a07d2c!important;border-color:#a07d2c!important}.ra-bar{position:absolute;top:62px;left:66px;z-index:505;display:none;flex-wrap:wrap;gap:6px;max-width:calc(100% - 520px)}.ra-chip{display:inline-flex;align-items:center;gap:6px;background:var(--srf);border:1px solid var(--bdr);border-radius:999px;padding:3px 4px 3px 9px;font-size:11.5px;box-shadow:0 2px 6px rgba(0,0,0,.1)}.ra-chip i{width:10px;height:10px;border-radius:50%;display:inline-block;box-sizing:border-box;border:3px solid currentColor;background:#fff}.ra-chip button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1;color:var(--mut);padding:0 3px}.ra-clr{border:1px solid var(--bdr);background:var(--srf);border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer}
+.mt-reit{background:#a07d2c!important;border-color:#a07d2c!important}.map-legend .ra-leg{border:0;background:#a07d2c;color:#fff;font:inherit;font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(160,125,44,.35);align-self:center}.map-legend .ra-leg:hover{background:#8a6a22}.ra-bar{position:absolute;top:62px;left:66px;z-index:505;display:none;flex-wrap:wrap;gap:6px;max-width:calc(100% - 520px)}.ra-chip{display:inline-flex;align-items:center;gap:6px;background:var(--srf);border:1px solid var(--bdr);border-radius:999px;padding:3px 4px 3px 9px;font-size:11.5px;box-shadow:0 2px 6px rgba(0,0,0,.1)}.ra-chip i{width:10px;height:10px;border-radius:50%;display:inline-block;box-sizing:border-box;border:3px solid currentColor;background:#fff}.ra-chip button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1;color:var(--mut);padding:0 3px}.ra-clr{border:1px solid var(--bdr);background:var(--srf);border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer}
 @media(max-width:700px){.ra-bar{max-width:calc(100% - 80px)}}
 .poi-btn{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0;font-weight:600}.poi-panel{left:auto;right:10px;top:52px;bottom:auto;width:280px}.poi-panel .mp-h{display:flex;align-items:center;font-weight:700;margin-bottom:6px}.poi-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.poi-chip{border:1px solid var(--bdr);background:var(--srf);border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer}.poi-chip.on{background:#15233f;color:#fff;border-color:#15233f}
 .mp-panel .mp-h{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--navy)}
@@ -1283,6 +1283,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <button class="mt-morelink" id="mtMoreLink">Region &amp; District →</button></div>
     </div>
     <div class="map-legend">
+      <button type="button" class="ra-leg" id="raLeg" onclick="raOpenDrawer()">&#9673; REIT portfolios</button>
       <span><span class="dot" style="background:#0000CD"></span> Commercial</span>
       <span><span class="dot" style="background:#7030A0"></span> Industrial</span>
       <span><span class="dot" style="background:#B5683E"></span> Shophouse</span>
@@ -2439,6 +2440,7 @@ function raRender(fit){ if(!raEnsure()){ setTimeout(function(){ raRender(fit); }
   if(bar){ bar.innerHTML=RA.sel.length?RA.sel.map(function(i){ var e=RA.E[i]; return '<span class="ra-chip"><i style="color:'+raColor(i)+'"></i>'+esc(e.e)+' <b>'+e.m+'</b><button type="button" aria-label="Remove" onclick="raToggle('+i+')">&times;</button></span>'; }).join('')+'<button type="button" class="ra-clr" onclick="raClear()">Clear</button>':''; bar.style.display=RA.sel.length?'flex':'none'; }
   ['sRaCur','mRaCur'].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent=RA.sel.length?' · '+RA.sel.length:''; });
   var mb=document.getElementById('mtReit'); if(mb) mb.textContent=RA.sel.length?'REITs ('+RA.sel.length+')':'REITs';
+  var lg=document.getElementById('raLeg'); if(lg) lg.innerHTML='&#9673; REIT portfolios'+(RA.sel.length?' ('+RA.sel.length+')':'');
   if(fit&&F.length){ var b=new maplibregl.LngLatBounds(); F.forEach(function(f){ b.extend(f.geometry.coordinates); });
     try{ map.fitBounds(b,{padding:{top:110,bottom:90,left:70,right:paMob()?40:420},maxZoom:15,duration:900}); }catch(e){} }
 }
