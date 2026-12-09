@@ -1,0 +1,47 @@
+{
+  "version": "S476 2026-12-09",
+  "note": "Hand-curated building card records. Key = slug of the building name. Only verified, sourced figures. Replaced by building_owners / RPC later.",
+  "buildings": {
+    "oue-bayfront": {
+      "aliases": ["OUE Bayfront"],
+      "postal": "049321",
+      "kicker": "Office · Downtown Core",
+      "address": "50 Collyer Quay, Singapore 049321",
+      "chips": ["Whole building", "NLA 423,641 sq ft", "Incl. OUE Tower & OUE Link"],
+      "kpis": [
+        ["S$1,422m", "Valuation · 31 Dec 2025"],
+        ["S$3,357", "psf NLA on valuation (PA calc)"],
+        ["99.0%", "Occupancy · 31 Dec 2025"]
+      ],
+      "ownerEm": "50 : 50 JV",
+      "owners": [
+        {"n": "OUE REIT", "pct": 50, "basis": "Disclosed", "d": "SGX-listed (formerly OUE Commercial REIT). Kept 50% after the 2021 stake sale."},
+        {"n": "Allianz Real Estate Asia Pacific Core 1 fund", "pct": 50, "basis": "Disclosed", "d": "Investors: Allianz group and Korea's National Pension Service. Manager now PIMCO Prime Real Estate (Allianz Real Estate renamed, 1 Mar 2023).", "dTag": "Inferred"}
+      ],
+      "chain": ["Property", "BPH LLP (JV vehicle, 2021)", "OUE REIT 50% · Allianz/NPS fund 50%"],
+      "events": [
+        {"y": "31 DEC 2025 · VALUATION", "kind": "val", "t": "Independent valuation, whole property",
+         "m": [["S$1,422.0m", "value"], ["S$3,357", "psf NLA (PA calc)"], ["+12.2%", "vs 2021 agreed value", "up"]],
+         "d": "Occupancy 99.0% at 31 Dec 2025."},
+        {"y": "JAN 2021 · STAKE SALE", "tag": "Off-market", "kind": "deal", "t": "50% sold to Allianz Real Estate fund",
+         "m": [["S$1,267.5m", "agreed value (100%)"], ["S$3,170", "psf NLA"], ["S$633.8m", "50% stake"]],
+         "d": "Seller OUE C-REIT, via BPH LLP. 26.1% above its 2014 purchase price. Adviser: JLL. Announced on SGX 18 Jan 2021."},
+        {"y": "2014 · ACQUISITION", "kind": "deal", "t": "Acquired by OUE C-REIT",
+         "m": [["S$1,005.0m", "purchase price"]],
+         "d": "Purchase price as cited in the 2021 divestment announcement."}
+      ],
+      "facts": [
+        ["Components", "OUE Bayfront office tower, OUE Tower, OUE Link"],
+        ["Net lettable area", "423,641 sq ft (incl. OUE Tower and OUE Link)"]
+      ],
+      "sources": [
+        {"t": "OUE C-REIT, divestment of 50% interest in OUE Bayfront, SGX announcement, 18 Jan 2021"},
+        {"t": "OUE C-REIT press release, 18 Jan 2021"},
+        {"t": "JLL news release on the OUE Bayfront stake sale, Jan 2021"},
+        {"t": "OUE annual report 2025 (valuation and occupancy at 31 Dec 2025)"},
+        {"t": "Allianz Real Estate renamed PIMCO Prime Real Estate, 1 Mar 2023"}
+      ],
+      "reviewed": "2026-12-09"
+    }
+  }
+}
