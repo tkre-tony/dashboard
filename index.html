@@ -2753,12 +2753,12 @@ function bc2Html(B){
   var F=[], FK={}; (H.facts||[]).forEach(function(f){ FK[f[0]]=1; F.push(bc2Kv(f[0],esc(f[1]))); });
   function add(k,v){ if(v&&!FK[k]){ FK[k]=1; F.push(bc2Kv(k,v)); } }
   if(p&&p.tn) add('Tenure',esc(p.tn));
-  add('Building type',esc((so&&so.t)||(r0&&r0.t)||(p&&p.t)||''));
+  add('Building type',esc((r0&&r0.t)||(p&&p.t)||(so&&so.t)||''));   /* v9.9.99zzd: matches the header */
   if(so&&so.g) add('Gross floor area',so.g.toLocaleString()+' m² · ~'+bc2Sf(so.g));
   if(r0&&r0.nla) add('Net lettable area',Math.round(r0.nla).toLocaleString()+' m² · ~'+bc2Sf(r0.nla));
   if(so&&so.r){ var nowYM=new Date().toISOString().slice(0,7);
     add('Green Mark',esc(so.r)+(so.cd?' · certified '+soYM(so.cd):'')+(so.ex?(so.ex<nowYM?' · expired '+soYM(so.ex):' · valid to '+soYM(so.ex)):'')); }
-  if(so&&so.fm) add('Facility manager',esc(so.fm));
+  if(so&&so.fm&&bc2Co(so.fm)) add('Facility manager',esc(so.fm));   /* v9.9.99zzd: companies only */
   if(B.lat!=null) add('Zoning','<span id="bc2-zone">'+(B.zone||'…')+'</span> <span style="color:var(--bm)">(MP2025)</span>');
   var mrt=[]; try{ if(B.lat!=null) mrt=bfMrtNear({lat:B.lat,lng:B.lng},2,3000); }catch(e){}
   if(mrt.length) add('Nearest MRT',mrt.map(function(x){ return esc(x.name)+' · '+bfFmtM(x.m); }).join('<br>'));
@@ -2767,7 +2767,7 @@ function bc2Html(B){
   o.push('<div class="bc2-enq"><button type="button" onclick="paEnqOpen(\''+(p?'pin':'so')+'\')">Enquire about this building</button><small>Direct to TK Real Estate · principal-led, response within the day</small></div>');
   /* Sources */
   var SR=(H.sources||[]).map(function(x){ return x.u?'<a href="'+esc(x.u)+'" target="_blank" rel="noopener">'+esc(x.t)+'</a>':esc(x.t); });
-  if(!H.sources){
+  {   /* v9.9.99zzd: data sources always listed */
     if(r0) SR.push('PropertyAtlas Asset Directory, from issuer reports'+(S0.ol?' ('+esc(S0.ol)+')':''));
     if(so) SR.push('BCA Green Mark Buildings, data.gov.sg (Singapore Open Data Licence v1.0)');
     if(p) SR.push('URA REALIS caveats'); }
