@@ -7924,7 +7924,7 @@ function bfOverviewHTML(){
   const cxFa=new Set(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)?BF_UMIX.filter(u=>u.cx).map(u=>dcNz(u.fa)):[]);   // v9.9.89: canteen out of the size range
   const cxA=rows.filter(c=>cxFa.has(dcNz(c.addr))).map(c=>Number(c.area)).filter(v=>v>0);
   const single=rows.filter(c=>!(c.nu>1)&&Number(c.area)>0&&!cxFa.has(dcNz(c.addr))), ar=single.map(c=>Number(c.area));
-  if(ar.length) add('Unit sizes',Math.min(...ar).toLocaleString()+' – '+Math.max(...ar).toLocaleString()+' sqft'+(cxA.length?' \u00b7 canteen '+Math.round(Math.max(...cxA)).toLocaleString():''));
+  if(ar.length){ const aLo=Math.min(...ar), aHi=Math.max(...ar); add(aLo===aHi?'Unit size':'Unit sizes',(aLo===aHi?aLo.toLocaleString():aLo.toLocaleString()+' – '+aHi.toLocaleString())+' sqft'+(cxA.length?' \u00b7 canteen '+Math.round(Math.max(...cxA)).toLocaleString():'')); }   // v9.9.99zv
   const pc=(rows.find(c=>c.pc)||{}).pc; add('Postal sector',pc?String(pc).padStart(6,'0').slice(0,2):null);
   if(rows.length){ const sd=rows.map(c=>c.sdRaw).filter(Boolean).sort();
     add('Caveats',rows.length.toLocaleString()+(sd.length?` <small>${fmtSD(sd[0])} – ${fmtSD(sd[sd.length-1])}</small>`:'')); }
