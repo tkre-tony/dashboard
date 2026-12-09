@@ -7875,6 +7875,31 @@ function bfMixBlockHTML(){
   if(!out.length) return '';
   return `<div class="bf-sec"><div class="bf-h">Units and blocks <span class="bf-cnt">brochure unit mix \u00b7 URA caveats</span></div><div class="${out.length>1?'bf-two':''}">${out.join('')}</div></div>`;
 }
+/* v9.9.99zt (S475): JTC completed industrial projects, matched by postal code */
+let BF_JTC=null, BF_JTC_KEY=null;
+async function loadJtc(pcs){
+  const key=pcs.join(','); if(!key||BF_JTC_KEY===key) return; BF_JTC_KEY=key; BF_JTC=null;
+  try{ const r=await fetch(SUPA_REST+'/jtc_completed_projects?select=first_top_q,last_top_q,full_top,name,dev_type,developer,project_gfa_sqm&postal_code=in.('+pcs.map(encodeURIComponent).join(',')+')&order=first_top_q',{headers:mcHdr()});
+    const j=r.ok?await r.json():[]; if(BF_JTC_KEY!==key) return; BF_JTC={k:key,rows:Array.isArray(j)?j:[]};
+    if(BF_JTC.rows.length&&BF_OPEN) renderBuildingFull();
+  }catch(e){}
+}
+function jtcTc(x){ x=String(x||''); if(x!==x.toUpperCase()) return x;
+  const low={PTE:'Pte',LTD:'Ltd',AND:'and',THE:'The',OF:'of',CO:'Co',INC:'Inc',LLC:'LLC',LLP:'LLP',REIT:'REIT',CAPITALAND:'CapitaLand',SINGAPORE:'Singapore'};
+  return x.split(/(\s+)/).map(w=>{ const k=w.replace(/[^A-Z]/g,''); if(low[k]) return w.replace(k,low[k]); if(k.length<=3||/\d/.test(w)) return w;
+    return w.charAt(0)+w.slice(1).toLowerCase(); }).join(''); }
+function jtcLine(){
+  const p=CUR_PIN||{}; if(p.res) return null;
+  const pcs=[...new Set([p.pc].concat((BLD_TXNS||[]).map(c=>c.pc)).filter(Boolean).map(x=>String(x).padStart(6,'0')))].sort().slice(0,20);
+  if(!pcs.length) return null;
+  if(BF_JTC_KEY!==pcs.join(',')){ loadJtc(pcs); return null; }
+  if(!BF_JTC||!BF_JTC.rows.length) return null;
+  const q=t=>{ const m=String(t).match(/^(\d{4})Q(\d)$/); return m?m[2]+'Q '+m[1]:esc(t); };
+  return BF_JTC.rows.slice(0,3).map(r=>{ const aa=/additions|alterations|extension/i.test(r.name);
+    return q(r.first_top_q)+(r.last_top_q&&r.last_top_q!==r.first_top_q?'\u2013'+q(r.last_top_q):'')+
+      ` <small>${aa?'additions/alterations \u00b7 ':''}${r.project_gfa_sqm?Number(r.project_gfa_sqm).toLocaleString()+' sqm GFA \u00b7 ':''}${esc(jtcTc(r.developer))}${r.full_top?'':' \u00b7 partly completed'}</small>`; }).join('<br>')
+    +'<br><small style="color:var(--mut)">Source: JTC, List of Major Industrial Projects Completed</small>';
+}
 function bfOverviewHTML(){
   const p=CUR_PIN||{}, rows=BLD_TXNS||[], out=[];
   const add=(k,v)=>{ if(v!=null&&v!=='') out.push(`<div><span class="k">${k}</span><span class="v">${v}</span></div>`); };
@@ -7889,6 +7914,7 @@ function bfOverviewHTML(){
   add('Total units',tu?tu.toLocaleString()+(BF_UMIX_SRC==='bro'&&dcCx()&&tu===dcTotal()?' + '+dcCx()+' canteen':''):null);
   add('Tenure',p.tn?esc(p.tn):null);
   add('Lease remaining',bfLeaseLeft(p.tn));
+  add('Completed (TOP)',jtcLine());   // v9.9.99zt
   if(pu&&pu.cd) add('Completion',/^\d{4}-\d{2}-\d{2}/.test(String(pu.cd))?fmtSD(String(pu.cd).slice(0,10)):esc(pu.cd));
   const cxFa=new Set(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)?BF_UMIX.filter(u=>u.cx).map(u=>dcNz(u.fa)):[]);   // v9.9.89: canteen out of the size range
   const cxA=rows.filter(c=>cxFa.has(dcNz(c.addr))).map(c=>Number(c.area)).filter(v=>v>0);
