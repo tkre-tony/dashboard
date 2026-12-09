@@ -7895,7 +7895,12 @@ function jtcLine(){
   if(BF_JTC_KEY!==pcs.join(',')){ loadJtc(pcs); return null; }
   if(!BF_JTC||!BF_JTC.rows.length) return null;
   const q=t=>{ const m=String(t).match(/^(\d{4})Q(\d)$/); return m?m[2]+'Q '+m[1]:esc(t); };
-  return BF_JTC.rows.slice(0,3).map(r=>{ const aa=/additions|alterations|extension/i.test(r.name);
+  const G={}; BF_JTC.rows.forEach(r=>{ const aa=/additions|alterations|extension/i.test(r.name), k=[aa?1:0,r.project_gfa_sqm,String(r.developer||'').toUpperCase().replace(/[^A-Z0-9]/g,'')].join('|');
+    const g=G[k]; if(!g){ G[k]=Object.assign({},r); return; }
+    if(r.first_top_q<g.first_top_q) g.first_top_q=r.first_top_q;
+    if(r.last_top_q>g.last_top_q){ g.last_top_q=r.last_top_q; g.full_top=r.full_top; } });
+  const M=Object.values(G).sort((a,b)=>a.first_top_q.localeCompare(b.first_top_q));
+  return M.slice(0,3).map(r=>{ const aa=/additions|alterations|extension/i.test(r.name);
     return q(r.first_top_q)+(r.last_top_q&&r.last_top_q!==r.first_top_q?'\u2013'+q(r.last_top_q):'')+
       ` <small>${aa?'additions/alterations \u00b7 ':''}${r.project_gfa_sqm?Number(r.project_gfa_sqm).toLocaleString()+' sqm GFA \u00b7 ':''}${esc(jtcTc(r.developer))}${r.full_top?'':' \u00b7 partly completed'}</small>`; }).join('<br>')
     +'<br><small style="color:var(--mut)">Source: JTC, List of Major Industrial Projects Completed</small>';
