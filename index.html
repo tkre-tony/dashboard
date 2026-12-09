@@ -2633,19 +2633,20 @@ function bc2HandLoad(){ if(BC2.handP) return BC2.handP;
   BC2.handP=fetch('/assets/building_cards.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; })
     .then(function(j){ BC2.hand=(j&&j.buildings)||{}; return BC2.hand; }).catch(function(){ BC2.hand={}; return BC2.hand; });
   return BC2.handP; }
+function bc2Names(n){ var a=[bc2Norm(n)]; String(n||'').split('/').forEach(function(x){ x=bc2Norm(x); if(x&&a.indexOf(x)<0) a.push(x); }); return a; }   /* v9.9.99zzb */
 function bc2HandFor(B){ var H=BC2.hand; if(!H) return null; if(H[B.slug]) return H[B.slug];
-  var nn=bc2Norm(B.n), pc=((B.so&&B.so.pc)||[]).map(String);
+  var NN=bc2Names(B.n), pc=((B.so&&B.so.pc)||[]).map(String);
   for(var k in H){ var h=H[k]; if(!h) continue;
-    if((h.aliases||[]).some(function(a){ return bc2Norm(a)===nn; })) return h;
+    if((h.aliases||[]).some(function(a){ return NN.indexOf(bc2Norm(a))>=0; })) return h;
     if(h.postal&&pc.indexOf(String(h.postal))>=0) return h; }
   return null; }
 function bc2Collect(B){
-  var whole=!B.pin, nn=bc2Norm(B.n);
-  if(whole&&!B.so&&typeof SO_READY!=='undefined'&&SO_READY){
-    B.so=SO_BLD.find(function(b){ return bc2Norm(b.n)===nn; })||(B.lat!=null?SO_BLD.find(function(b){ return bc2Dist(b.lng,b.lat,B.lng,B.lat)<30; }):null)||null; }
+  var whole=!B.pin, nn=bc2Norm(B.n), NN=bc2Names(B.n);
+  if(!B.so&&typeof SO_READY!=='undefined'&&SO_READY){
+    B.so=SO_BLD.find(function(b){ return NN.indexOf(bc2Norm(b.n))>=0; })||(whole&&B.lat!=null?SO_BLD.find(function(b){ return bc2Dist(b.lng,b.lat,B.lng,B.lat)<30; }):null)||null; }
   B.ra=B.raSeed?[B.raSeed]:[];
   if(RA.ready) RA.R.forEach(function(r){ if(B.ra.indexOf(r)>=0) return;
-    if(bc2Norm(r.n)===nn||(whole&&B.lat!=null&&r.lat!=null&&bc2Dist(r.lng,r.lat,B.lng,B.lat)<30)) B.ra.push(r); });
+    if(NN.indexOf(bc2Norm(r.n))>=0||(whole&&B.lat!=null&&r.lat!=null&&bc2Dist(r.lng,r.lat,B.lng,B.lat)<30)) B.ra.push(r); });
   B.h=bc2HandFor(B); }
 function bc2Open(seed){
   var src=seed.so||seed.ra||seed.pin; if(!src) return;
@@ -2678,7 +2679,7 @@ function bc2Render(top){ var el=document.getElementById('bc2'), B=BC2.cur; if(!e
 function bc2Kv(k,v){ return '<dt>'+esc(k)+'</dt><dd>'+v+'</dd>'; }
 function bc2Html(B){
   var H=B.h||{}, p=B.pin, so=B.so, ra=B.ra||[], r0=ra[0]||null, S0=(r0&&r0.s)||{}, tags=false, o=[];
-  var name=p?maskAddress(p.n):B.n;
+  var name=H.name||(p?maskAddress(p.n):B.n);   /* v9.9.99zzb: hand record display name */
   /* header */
   var kick=H.kicker||[(p&&p.t)||(r0&&r0.t)||(so&&so.c)||'', p&&p.rg, p&&p.di?'District '+String(p.di).replace(/\D/g,''):''].filter(Boolean).join(' · ');
   var addr=H.address||((p&&p.st&&!sameAddr(p.st,p.n))?maskAddress(p.st):'')||((so&&so.pc&&so.pc[0])?'Singapore '+so.pc[0]:'');
@@ -3665,7 +3666,7 @@ function paNorm(x){ return String(x||'').toUpperCase().replace(/\s+/g,' ').trim(
 async function paOpenProject(name,di){
   if(!name||name==='N.A.') return;
   try{ if(isRes(fSeg)) await openResProject(name,di||null); else gotoDirectory(name); }catch(e){ return; }
-  if(CUR_PIN&&paNorm(CUR_PIN.n)===paNorm(name)&&!BF_OPEN) openBuildingFull();
+  if(CUR_PIN&&CUR_PIN.res&&paNorm(CUR_PIN.n)===paNorm(name)&&!BF_OPEN) openBuildingFull();   /* v9.9.99zzb: C&I stays on the card */
 }
 function paOpenProjEl(el){ paOpenProject(el.getAttribute('data-proj'), el.getAttribute('data-di')||null); }
 /* v9.9.98i (S462): recently viewed projects (this browser only) */
@@ -9256,7 +9257,7 @@ function paDive(s){
     renderBuildingPanel(pin); document.getElementById('detail').classList.add('show');
     if(map&&pin.lat!=null){ if(map.getSource('sel'))map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[pin.lng,pin.lat]},properties:{}}]});
       map.flyTo({center:[pin.lng,pin.lat],zoom:Math.max(map.getZoom(),15.5),speed:1.4}); }
-    openBuildingFull();
+    /* v9.9.99zzb: C&I opens the building card; its button opens the full page */
     return;
   }
   if(s.count!==1||!isRes(s.seg)||typeof openResProject!=='function') return;
