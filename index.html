@@ -497,6 +497,7 @@ button.ppr-link{background:none;border:0;padding:0;font:inherit;font-size:14px;f
 .gk{background:var(--srf);border:1px solid var(--bdr);border-radius:10px;padding:12px 10px 11px;text-align:center;cursor:default}
 .gk b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:19px;line-height:1.2;color:var(--txt)}
 .gk small{display:block;margin-top:4px;font-size:12px;color:var(--mut);line-height:1.3}
+.gk.gk-x{cursor:pointer}.gk.gk-x:hover{border-color:var(--gold,#b8862b)}.gk .gk-tap{display:block;margin-top:5px;font-size:11px;color:var(--gold,#b8862b);font-weight:600}.gk .gk-more{display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--bdr);text-align:left;font-size:12.5px;line-height:1.55;color:var(--txt)}.gk.open .gk-more{display:block}.gk.open .gk-tap{display:none}.gk-more div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:2px 0}.gk .gk-more b{display:inline;font-size:13px;font-weight:600;color:var(--txt)}.gk-more em{font-style:normal;color:var(--mut);font-size:11.5px}
 .gk-i{flex:none;width:20px;height:20px;border-radius:50%;background:#C9CED6;color:#fff;font-size:12px;line-height:20px;text-align:center;font-weight:800}
 .gk.ok .gk-i{background:#1E8E3E}.gk.ok b{color:#14532D}
 .gk.no b{color:#5b6575}
@@ -3859,9 +3860,17 @@ function rrYield(c){
 /* v9.9.76b (S454): bedroom type for a caveat - ONLY where the developer's e-brochure has been loaded into
    project_unit_mix (verified unit by unit, e.g. Park Place Residences at PLQ). No inferred labels (Tony, 30 Nov 2026). */
 function rrBedShort(t){ return String(t||'').replace(/\s*Bedrooms?\b/i,'-bed').trim(); }
+function rrMultiTag(us, all){   /* v9.9.99zr: one tag for a caveat covering several units */
+  if(!us.length||us.some(u=>!u||!u.bt)) return null;
+  const bts=[...new Set(us.map(u=>String(u.bt)))], pfs=[...new Set(us.map(u=>u.pf).filter(Boolean))];
+  const fl=us[0].fl, blk=us[0].addr, onFl=(all||[]).filter(u=>u.fl===fl&&u.addr===blk&&!u.cx).length;
+  const lbl=(onFl>2&&us.length===onFl&&us.every(u=>u.fl===fl)?'Whole floor \u00b7 ':'')+(bts.length===1?bts[0]:'Mixed types')+' \u00d7'+us.length;
+  return {lbl:lbl, bed:null, src:'bro', pf:pfs.length===1?pfs[0]:(pfs[0]||null)};
+}
 function rrBedFor(c){
   if(!c||!(BF_UMIX_SRC==='bro'&&Array.isArray(BF_UMIX)&&BF_UMIX_KEY===umixProject())) return null;
   const fa=dcNz(c.addr), u=BF_UMIX.find(x=>x.fa===fa);
+  if(!u){ const ks=(typeof dcMulti==='function')?dcMulti(fa):null; if(ks) return rrMultiTag(ks.map(k=>BF_UMIX.find(x=>dcNz(x.fa)===k)), BF_UMIX); }   // v9.9.99zr
   if(!u||!u.bt) return null;
   if(u.cx) return {lbl:String(u.bt), bed:null, src:'bro', pf:null};   // v9.9.87
   const m=String(u.bt).match(/^(\d)/), code=String(u.tt||'').replace(/\*/g,'').trim();
@@ -3889,7 +3898,10 @@ function rrBedCell(c){
 const UMX_ALL={}; let UMX_BUSY=false;
 function umxKey(c){ const k=String((c&&c.n)||'').toUpperCase().trim(); try{ return (k&&PA_PROJ_DESC[k])?k:null; }catch(e){ return null; } }
 function umxFor(c){
-  const k=umxKey(c); if(!k||!UMX_ALL[k]||!c.addr||c.nu>1) return null;
+  const k=umxKey(c); if(!k||!UMX_ALL[k]||!c.addr) return null;
+  const ks=(typeof dcMulti==='function')?dcMulti(dcNz(c.addr)):null;   // v9.9.99zr: multi-unit caveat
+  if(ks){ const t=rrMultiTag(ks.map(x=>UMX_ALL[k].get(x)), [...UMX_ALL[k].values()]); return t?{lbl:t.lbl, pf:t.pf}:null; }
+  if(c.nu>1) return null;
   const u=UMX_ALL[k].get(dcNz(c.addr)); if(!u||!u.bt) return null;
   if(/canteen/i.test(u.bt)) return {lbl:String(u.bt), pf:null};
   const code=String(u.tt||u.tc||'').replace(/\*/g,'').trim();
@@ -7567,11 +7579,12 @@ function bfAboutHTML(){
 function bfGoodHTML(){
   const p=CUR_PIN; if(!p) return '';
   const rows=BLD_TXNS||[], pts=bfPts(), T=[], res=!!p.res;
-  const add=(ok,big,lbl,tip)=>T.push(`<div class="gk${ok===true?' ok':ok===false?' no':''}" title="${esc(tip||'')}"><b><span class="gk-i" aria-hidden="true">${ok===true?'\u2713':ok===false?'\u2715':'\u2022'}</span>${big}</b><small>${lbl}</small></div>`);
+  const add=(ok,big,lbl,tip,more)=>T.push(`<div class="gk${ok===true?' ok':ok===false?' no':''}${more?' gk-x':''}" title="${esc(tip||'')}"${more?' role="button" tabindex="0" aria-expanded="false" onclick="this.classList.toggle(\'open\');this.setAttribute(\'aria-expanded\',this.classList.contains(\'open\'))" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"':''}><b><span class="gk-i" aria-hidden="true">${ok===true?'\u2713':ok===false?'\u2715':'\u2022'}</span>${big}</b><small>${lbl}</small>${more?'<span class="gk-tap">Tap to see all \u25be</span><div class="gk-more">'+more+'</div>':''}</div>`);
   if(pts.length){ const c=bfCentre(pts), m=bfMrtNear(c,1,5000)[0];
     const w5=bfMrtNear(c,8,500);   // v9.9.99zq
     if(w5.length>=2) add(true, w5.length+' MRT', 'stations within 500 m \u00b7 nearest '+esc(m.name)+(m.exit?' Exit '+esc(m.exit):''),
-      'Straight-line distance from the project centre to the nearest exit of each station: '+w5.map(x=>x.name+' '+bfFmtM(x.m)+' ('+x.lines+')').join(', ')+'. Walking distance is longer.');
+      'Straight-line distance from the project centre to the nearest exit of each station: '+w5.map(x=>x.name+' '+bfFmtM(x.m)+' ('+x.lines+')').join(', ')+'. Walking distance is longer.',
+      w5.map(x=>'<div><span><b>'+esc(x.name)+'</b> <em>'+esc(x.lines)+(x.exit?' \u00b7 Exit '+esc(x.exit):'')+'</em></span><span>'+bfFmtM(x.m)+'</span></div>').join('')+'<div><em>Straight line to the nearest exit; walking is longer.</em></div>');
     else if(m) add(m.m<=1000, m.m<=500?'&lt; 500 m':m.m<=1000?'&lt; 1 km':bfFmtM(m.m), esc(m.name)+' MRT'+(m.exit?' \u00b7 Exit '+esc(m.exit):''),
       'Straight-line distance from the project centre to the nearest exit of '+m.name+' MRT'+(m.exit?' (Exit '+m.exit+')':'')+', '+m.lines+': '+bfFmtM(m.m)+'. Walking distance is longer.');
     else add(false,'&gt; 5 km','No MRT nearby','No MRT or LRT station within 5 km (straight line).');
