@@ -1,47 +1,443 @@
 {
-  "version": "S476 2026-12-09",
-  "note": "Hand-curated building card records. Key = slug of the building name. Only verified, sourced figures. Replaced by building_owners / RPC later.",
-  "buildings": {
-    "oue-bayfront": {
-      "aliases": ["OUE Bayfront"],
-      "postal": "049321",
-      "kicker": "Office · Downtown Core",
-      "address": "50 Collyer Quay, Singapore 049321",
-      "chips": ["Whole building", "NLA 423,641 sq ft", "Incl. OUE Tower & OUE Link"],
-      "kpis": [
-        ["S$1,422m", "Valuation · 31 Dec 2025"],
-        ["S$3,357", "psf NLA on valuation (PA calc)"],
-        ["99.0%", "Occupancy · 31 Dec 2025"]
-      ],
-      "ownerEm": "50 : 50 JV",
-      "owners": [
-        {"n": "OUE REIT", "pct": 50, "basis": "Disclosed", "d": "SGX-listed (formerly OUE Commercial REIT). Kept 50% after the 2021 stake sale."},
-        {"n": "Allianz Real Estate Asia Pacific Core 1 fund", "pct": 50, "basis": "Disclosed", "d": "Investors: Allianz group and Korea's National Pension Service. Manager now PIMCO Prime Real Estate (Allianz Real Estate renamed, 1 Mar 2023).", "dTag": "Inferred"}
-      ],
-      "chain": ["Property", "BPH LLP (JV vehicle, 2021)", "OUE REIT 50% · Allianz/NPS fund 50%"],
-      "events": [
-        {"y": "31 DEC 2025 · VALUATION", "kind": "val", "t": "Independent valuation, whole property",
-         "m": [["S$1,422.0m", "value"], ["S$3,357", "psf NLA (PA calc)"], ["+12.2%", "vs 2021 agreed value", "up"]],
-         "d": "Occupancy 99.0% at 31 Dec 2025."},
-        {"y": "JAN 2021 · STAKE SALE", "tag": "Off-market", "kind": "deal", "t": "50% sold to Allianz Real Estate fund",
-         "m": [["S$1,267.5m", "agreed value (100%)"], ["S$3,170", "psf NLA"], ["S$633.8m", "50% stake"]],
-         "d": "Seller OUE C-REIT, via BPH LLP. 26.1% above its 2014 purchase price. Adviser: JLL. Announced on SGX 18 Jan 2021."},
-        {"y": "2014 · ACQUISITION", "kind": "deal", "t": "Acquired by OUE C-REIT",
-         "m": [["S$1,005.0m", "purchase price"]],
-         "d": "Purchase price as cited in the 2021 divestment announcement."}
-      ],
-      "facts": [
-        ["Components", "OUE Bayfront office tower, OUE Tower, OUE Link"],
-        ["Net lettable area", "423,641 sq ft (incl. OUE Tower and OUE Link)"]
-      ],
-      "sources": [
-        {"t": "OUE C-REIT, divestment of 50% interest in OUE Bayfront, SGX announcement, 18 Jan 2021"},
-        {"t": "OUE C-REIT press release, 18 Jan 2021"},
-        {"t": "JLL news release on the OUE Bayfront stake sale, Jan 2021"},
-        {"t": "OUE annual report 2025 (valuation and occupancy at 31 Dec 2025)"},
-        {"t": "Allianz Real Estate renamed PIMCO Prime Real Estate, 1 Mar 2023"}
-      ],
-      "reviewed": "2026-12-09"
+ "version": "S476 2026-12-09 + Pontiac Land",
+ "note": "Hand-curated building card records. Key = slug of the building name. Only verified, sourced figures. Replaced by building_owners / RPC later.",
+ "buildings": {
+  "oue-bayfront": {
+   "name": "OUE Bayfront",
+   "aliases": [
+    "OUE Bayfront",
+    "OUE Bayfront/OUE Tower/OUE Link"
+   ],
+   "postal": "049321",
+   "kicker": "Office · Downtown Core",
+   "address": "50 Collyer Quay, Singapore 049321",
+   "chips": [
+    "Whole building",
+    "NLA 423,641 sq ft",
+    "Incl. OUE Tower & OUE Link"
+   ],
+   "kpis": [
+    [
+     "S$1,422m",
+     "Valuation · 31 Dec 2025"
+    ],
+    [
+     "S$3,357",
+     "psf NLA on valuation (PA calc)"
+    ],
+    [
+     "99.0%",
+     "Occupancy · 31 Dec 2025"
+    ]
+   ],
+   "ownerEm": "50 : 50 JV",
+   "owners": [
+    {
+     "n": "OUE REIT",
+     "pct": 50,
+     "basis": "Disclosed",
+     "d": "SGX-listed (formerly OUE Commercial REIT). Kept 50% after the 2021 stake sale."
+    },
+    {
+     "n": "Allianz Real Estate Asia Pacific Core 1 fund",
+     "pct": 50,
+     "basis": "Disclosed",
+     "d": "Investors: Allianz group and Korea's National Pension Service. Manager now PIMCO Prime Real Estate (Allianz Real Estate renamed, 1 Mar 2023).",
+     "dTag": "Inferred"
     }
+   ],
+   "chain": [
+    "Property",
+    "BPH LLP (JV vehicle, 2021)",
+    "OUE REIT 50% · Allianz/NPS fund 50%"
+   ],
+   "events": [
+    {
+     "y": "31 DEC 2025 · VALUATION",
+     "kind": "val",
+     "t": "Independent valuation, whole property",
+     "m": [
+      [
+       "S$1,422.0m",
+       "value"
+      ],
+      [
+       "S$3,357",
+       "psf NLA (PA calc)"
+      ],
+      [
+       "+12.2%",
+       "vs 2021 agreed value",
+       "up"
+      ]
+     ],
+     "d": "Occupancy 99.0% at 31 Dec 2025."
+    },
+    {
+     "y": "JAN 2021 · STAKE SALE",
+     "tag": "Off-market",
+     "kind": "deal",
+     "t": "50% sold to Allianz Real Estate fund",
+     "m": [
+      [
+       "S$1,267.5m",
+       "agreed value (100%)"
+      ],
+      [
+       "S$3,170",
+       "psf NLA"
+      ],
+      [
+       "S$633.8m",
+       "50% stake"
+      ]
+     ],
+     "d": "Seller OUE C-REIT, via BPH LLP. 26.1% above its 2014 purchase price. Adviser: JLL. Announced on SGX 18 Jan 2021."
+    },
+    {
+     "y": "2014 · ACQUISITION",
+     "kind": "deal",
+     "t": "Acquired by OUE C-REIT",
+     "m": [
+      [
+       "S$1,005.0m",
+       "purchase price"
+      ]
+     ],
+     "d": "Purchase price as cited in the 2021 divestment announcement."
+    }
+   ],
+   "facts": [
+    [
+     "Components",
+     "OUE Bayfront office tower, OUE Tower, OUE Link"
+    ],
+    [
+     "Net lettable area",
+     "423,641 sq ft (incl. OUE Tower and OUE Link)"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "OUE C-REIT, divestment of 50% interest in OUE Bayfront, SGX announcement, 18 Jan 2021"
+    },
+    {
+     "t": "OUE C-REIT press release, 18 Jan 2021"
+    },
+    {
+     "t": "JLL news release on the OUE Bayfront stake sale, Jan 2021"
+    },
+    {
+     "t": "OUE annual report 2025 (valuation and occupancy at 31 Dec 2025)"
+    },
+    {
+     "t": "Allianz Real Estate renamed PIMCO Prime Real Estate, 1 Mar 2023"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "centennial-tower": {
+   "name": "Centennial Tower",
+   "aliases": [
+    "Centennial Tower"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Listed in Pontiac Land's own portfolio. Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, Centennial Tower page",
+     "u": "https://www.pontiacland.com/commercial/centennial-tower/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "millenia-tower": {
+   "name": "Millenia Tower",
+   "aliases": [
+    "Millenia Tower"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Listed in Pontiac Land's own portfolio. Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, Millenia Tower page",
+     "u": "https://www.pontiacland.com/commercial/millenia-tower/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "millenia-walk": {
+   "name": "Millenia Walk",
+   "aliases": [
+    "Millenia Walk"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Listed in Pontiac Land's own portfolio. Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, Millenia Walk page",
+     "u": "https://www.pontiacland.com/commercial/millenia-walk/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "camden-medical": {
+   "name": "Camden Medical",
+   "aliases": [
+    "Camden Medical",
+    "Camden Medical Centre"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Listed in Pontiac Land's own portfolio. Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, Camden Medical page",
+     "u": "https://www.pontiacland.com/commercial/camden-medical/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "conrad-singapore-marina-bay": {
+   "name": "Conrad Singapore Marina Bay",
+   "aliases": [
+    "Conrad Singapore Marina Bay",
+    "Conrad Centennial Singapore",
+    "Conrad Centennial"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Listed in Pontiac Land's own portfolio. Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, Conrad Singapore Marina Bay page",
+     "u": "https://www.pontiacland.com/hospitality/conrad-singapore-marina-bay/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "the-ritz-carlton-millenia-singapore": {
+   "name": "The Ritz-Carlton, Millenia Singapore",
+   "aliases": [
+    "The Ritz-Carlton, Millenia Singapore",
+    "The Ritz Carlton Millenia Singapore",
+    "Ritz-Carlton Millenia Singapore",
+    "Ritz Carlton Millenia"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Listed in Pontiac Land's own portfolio. Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, The Ritz-Carlton, Millenia Singapore page",
+     "u": "https://www.pontiacland.com/hospitality/the-ritz-carlton-millenia-singapore/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "capella-singapore": {
+   "name": "Capella Singapore",
+   "aliases": [
+    "Capella Singapore",
+    "Capella Hotel",
+    "Capella Singapore Hotel"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Listed in Pontiac Land's own portfolio. Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, Capella Singapore page",
+     "u": "https://www.pontiacland.com/hospitality/capella-singapore/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "conrad-singapore-orchard": {
+   "name": "Conrad Singapore Orchard",
+   "aliases": [
+    "Conrad Singapore Orchard",
+    "Regent Singapore"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Listed in Pontiac Land's own portfolio. Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, Conrad Singapore Orchard page",
+     "u": "https://www.pontiacland.com/hospitality/conradsingaporeorchard/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "ardmore-residence": {
+   "name": "Ardmore Residence",
+   "aliases": [
+    "Ardmore Residence"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Pontiac Land holds the whole development; units are not sold. No caveats on URA REALIS (PA check, 9 Dec 2026)."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, Ardmore Residence page",
+     "u": "https://www.pontiacland.com/residential/ardmore-residence/"
+    }
+   ],
+   "reviewed": "2026-12-09",
+   "kicker": "Residential"
+  },
+  "the-colonnade": {
+   "name": "The Colonnade",
+   "aliases": [
+    "The Colonnade",
+    "Colonnade"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Pontiac Land holds the whole development; units are not sold. No caveats on URA REALIS (PA check, 9 Dec 2026)."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, The Colonnade page",
+     "u": "https://www.pontiacland.com/residential/the-colonnade/"
+    }
+   ],
+   "reviewed": "2026-12-09",
+   "kicker": "Residential"
+  },
+  "the-club-residences-by-capella-singapore": {
+   "name": "The Club Residences by Capella Singapore",
+   "aliases": [
+    "The Club Residences by Capella Singapore",
+    "The Club at Capella"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Pontiac Land holds the whole development; units are not sold. No caveats on URA REALIS (PA check, 9 Dec 2026)."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, The Club Residences by Capella Singapore page",
+     "u": "https://www.pontiacland.com/residential/the-club-at-capella/"
+    }
+   ],
+   "reviewed": "2026-12-09",
+   "kicker": "Residential"
+  },
+  "hana": {
+   "name": "HANA",
+   "aliases": [
+    "HANA"
+   ],
+   "owners": [
+    {
+     "n": "Pontiac Land Group",
+     "basis": "Disclosed",
+     "d": "Pontiac Land holds the whole development; units are not sold. No caveats on URA REALIS (PA check, 9 Dec 2026)."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Pontiac Land website, Collection page (pontiacland.com), retrieved 9 Dec 2026",
+     "u": "https://www.pontiacland.com/collection/"
+    },
+    {
+     "t": "Pontiac Land, HANA page",
+     "u": "https://www.pontiacland.com/residential/hana/"
+    }
+   ],
+   "reviewed": "2026-12-09",
+   "kicker": "Residential"
   }
+ }
 }
