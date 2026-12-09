@@ -1,5 +1,5 @@
 {
- "version": "S476 2026-12-09 + Pontiac Land",
+ "version": "S476 2026-12-09 + Pontiac Land + Allgreen",
  "note": "Hand-curated building card records. Key = slug of the building name. Only verified, sourced figures. Replaced by building_owners / RPC later.",
  "buildings": {
   "oue-bayfront": {
@@ -438,6 +438,228 @@
    ],
    "reviewed": "2026-12-09",
    "kicker": "Residential"
+  },
+  "great-world-city-office-towers": {
+   "name": "Great World City Office Towers",
+   "aliases": [
+    "Great World City Office Towers",
+    "Great World City Office Tower",
+    "Great World City"
+   ],
+   "owners": [
+    {
+     "n": "Allgreen Properties",
+     "basis": "Disclosed",
+     "d": "Listed in Allgreen's own portfolio (Kuok Group). Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Allgreen Properties website (allgreen.com.sg), retrieved 9 Dec 2026",
+     "u": "https://allgreen.com.sg/"
+    },
+    {
+     "t": "Great World office site",
+     "u": "https://office.greatworld.com.sg/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "great-world-mall": {
+   "name": "Great World",
+   "aliases": [
+    "Great World",
+    "Great World Mall",
+    "Great World Shopping Mall"
+   ],
+   "owners": [
+    {
+     "n": "Allgreen Properties",
+     "basis": "Disclosed",
+     "d": "Listed in Allgreen's own portfolio (Kuok Group). Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Allgreen Properties website (allgreen.com.sg), retrieved 9 Dec 2026",
+     "u": "https://allgreen.com.sg/"
+    },
+    {
+     "t": "Great World mall site",
+     "u": "https://shop.greatworld.com.sg/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "great-world-residences": {
+   "name": "Great World Residences",
+   "aliases": [
+    "Great World Residences",
+    "Great World Serviced Apartments",
+    "Great World City Serviced Apartments"
+   ],
+   "owners": [
+    {
+     "n": "Allgreen Properties",
+     "basis": "Disclosed",
+     "d": "Listed in Allgreen's own portfolio (Kuok Group). Holding entity and stake not stated. 304 serviced apartments."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Allgreen Properties website (allgreen.com.sg), retrieved 9 Dec 2026",
+     "u": "https://allgreen.com.sg/"
+    },
+    {
+     "t": "Great World Residences site",
+     "u": "https://stay.greatworld.com.sg/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "hotel-jen-tanglin-singapore": {
+   "name": "Hotel Jen Tanglin Singapore",
+   "aliases": [
+    "Hotel Jen Tanglin Singapore",
+    "Hotel Jen Tanglin",
+    "Jen Tanglin",
+    "Traders Hotel",
+    "Traders Hotel Singapore"
+   ],
+   "owners": [
+    {
+     "n": "Allgreen Properties",
+     "basis": "Disclosed",
+     "d": "Listed in Allgreen's own portfolio (Kuok Group). Holding entity and stake not stated. Operated by Shangri-La (Hotel Jen), 565 rooms."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Allgreen Properties website (allgreen.com.sg), retrieved 9 Dec 2026",
+     "u": "https://allgreen.com.sg/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "tanglin-mall": {
+   "name": "Tanglin Mall",
+   "aliases": [
+    "Tanglin Mall"
+   ],
+   "owners": [
+    {
+     "n": "Allgreen Properties",
+     "basis": "Disclosed",
+     "d": "Listed in Allgreen's own portfolio (Kuok Group). Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Allgreen Properties website (allgreen.com.sg), retrieved 9 Dec 2026",
+     "u": "https://allgreen.com.sg/"
+    },
+    {
+     "t": "Tanglin Mall site",
+     "u": "https://www.tanglinmall.com.sg/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "tanglin-place": {
+   "name": "Tanglin Place",
+   "aliases": [
+    "Tanglin Place"
+   ],
+   "owners": [
+    {
+     "n": "Allgreen Properties",
+     "basis": "Disclosed",
+     "d": "Listed in Allgreen's own portfolio (Kuok Group). Holding entity and stake not stated."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Allgreen Properties website (allgreen.com.sg), retrieved 9 Dec 2026",
+     "u": "https://allgreen.com.sg/"
+    },
+    {
+     "t": "Tanglin Place page",
+     "u": "https://tanglinmall.com.sg/tanglin-place/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "pasir-ris-mall": {
+   "name": "Pasir Ris Mall",
+   "aliases": [
+    "Pasir Ris Mall"
+   ],
+   "owners": [
+    {
+     "n": "Allgreen Properties",
+     "basis": "Disclosed",
+     "d": "Allgreen keeps the mall in its Pasir Ris 8 integrated development; the homes were sold to buyers."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Allgreen Properties website (allgreen.com.sg), retrieved 9 Dec 2026",
+     "u": "https://allgreen.com.sg/"
+    }
+   ],
+   "reviewed": "2026-12-09"
+  },
+  "the-seletar-mall": {
+   "name": "The Seletar Mall",
+   "aliases": [
+    "The Seletar Mall",
+    "Seletar Mall"
+   ],
+   "owners": [
+    {
+     "n": "Allgreen Properties",
+     "basis": "Disclosed",
+     "d": "Bought in 2024 from Cuscaden Peak Investments and United Engineers."
+    }
+   ],
+   "sources": [
+    {
+     "t": "Allgreen Properties website (allgreen.com.sg), retrieved 9 Dec 2026",
+     "u": "https://allgreen.com.sg/"
+    },
+    {
+     "t": "Cuscaden Peak Investments, completion of sale of The Seletar Mall, press release, 7 Mar 2024",
+     "u": "https://aap.com.au/?p=176249"
+    },
+    {
+     "t": "EdgeProp, Cuscaden Peak Investments and United Engineers sell The Seletar Mall to Allgreen Properties for $550 mil",
+     "u": "https://edgeprop.sg/property-news/cuscaden-peak-investments-and-united-engineers-sell-seletar-mall-allgreen-properties-550-mil"
+    },
+    {
+     "t": "The Straits Times, Seletar Mall sold for $550 million to Allgreen Properties",
+     "u": "https://www.straitstimes.com/business/seletar-mall-sold-for-550-million-to-allgreen-properties"
+    }
+   ],
+   "reviewed": "2026-12-09",
+   "events": [
+    {
+     "y": "MAR 2024 · ACQUISITION",
+     "tag": "Off-market",
+     "kind": "deal",
+     "t": "Bought by Allgreen Properties",
+     "m": [
+      [
+       "S$550.0m",
+       "agreed value (100%)"
+      ],
+      [
+       "~S$2,900",
+       "psf NLA"
+      ]
+     ],
+     "d": "Seller: Cuscaden Peak Investments and United Engineers (JV). 99-year leasehold. Sold through an expression of interest brokered by JLL and Cushman & Wakefield; completion announced 7 Mar 2024."
+    }
+   ]
   }
  }
 }
