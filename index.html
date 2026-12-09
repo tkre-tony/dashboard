@@ -454,9 +454,9 @@ html.bc2-on #detail{display:none!important}
 .bc2-btn.pri{background:var(--bg1);color:#1b1408;border-color:var(--bg1)}.bc2-btn.pri:hover{background:var(--bg2)}
 .bc2-btn.on{border-color:var(--bt);color:#5eead4}
 .bc2-kpis{display:grid;border-top:1px solid var(--bl);border-bottom:1px solid var(--bl)}
-.bc2-kpi{padding:13px 10px 12px 22px;min-width:0}
-.bc2-kpi+.bc2-kpi{border-left:1px solid var(--bl);padding-left:13px}
-.bc2-kpi b{display:block;font-family:var(--serif);font-size:23px;font-weight:600;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc2-kpi{padding:13px 8px 12px 22px;min-width:0}
+.bc2-kpi+.bc2-kpi{border-left:1px solid var(--bl);padding-left:12px}
+.bc2-kpi b{display:block;font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.05;white-space:nowrap;letter-spacing:-.3px}
 .bc2-kpi span{display:block;font-size:10.5px;color:var(--bm);margin-top:5px;line-height:1.3}
 .bc2-sec{padding:18px 22px 4px}
 .bc2-st{font-size:10.5px;letter-spacing:1.5px;color:var(--bm);font-weight:700;text-transform:uppercase;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}
@@ -533,7 +533,7 @@ html.bc2-on #detail{display:none!important}
   .bc2-acts{grid-template-columns:1fr 1fr}
   .bc2-bd{position:fixed;inset:0;z-index:790;background:rgba(8,14,24,.35)}
   html.bc2-on .bc2-bd{display:block}
-  .bc2-kpi{padding-left:16px}.bc2-kpi b{font-size:20px}
+  .bc2-kpi{padding-left:16px}
 }
 .so-dir{display:inline-block;margin:6px 0 2px;font-size:12px;font-weight:700;color:var(--g1);text-decoration:none;border:1px solid var(--g1);border-radius:7px;padding:6px 11px}
 .detail .x{position:absolute;top:10px;right:12px;cursor:pointer;color:var(--mut);font-size:18px;line-height:1}
@@ -2709,7 +2709,8 @@ function bc2Html(B){
       var oc=S0.qo!=null&&S0.qo!==''?S0.qo:r0.o, od=S0.qo!=null&&S0.qo!==''?S0.qd:S0.od;
       if(oc!=null&&oc!=='') K.push([oc+'%','Occupancy'+(od?' · '+od:'')]); }
     else if(p&&p.d){ K.push([(+p.d).toLocaleString(),'Caveats (REALIS)']); if(p.p) K.push([isFinite(+p.p)?'S$'+(+p.p).toLocaleString():psf(p.p),psfLab(p)]); if(p.ls) K.push([fmtSD(p.ls),'Last deal']); } }
-  if(K.length) o.push('<div class="bc2-kpis" style="grid-template-columns:repeat('+K.length+',1fr)">'+K.map(function(k){ return '<div class="bc2-kpi"><b title="'+esc(String(k[0]))+'">'+esc(String(k[0]))+'</b><span>'+esc(k[1]||'')+'</span></div>'; }).join('')+'</div>');
+  var kL=K.reduce(function(a,k){ return Math.max(a,String(k[0]).length); },0), kF=K.length<3?22:kL>10?15:kL>8?17:kL>6?19:21;   /* v9.9.99zzc */
+  if(K.length) o.push('<div class="bc2-kpis" style="grid-template-columns:repeat('+K.length+',auto)">'+K.map(function(k){ return '<div class="bc2-kpi"><b style="font-size:'+kF+'px" title="'+esc(String(k[0]))+'">'+esc(String(k[0]))+'</b><span>'+esc(k[1]||'')+'</span></div>'; }).join('')+'</div>');
   /* Owners on record */
   var OW=null, em='', chain=null;
   if(H.owners){ OW=H.owners; em=H.ownerEm||''; chain=H.chain||null; }
