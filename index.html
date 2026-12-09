@@ -7927,7 +7927,7 @@ function bfOverviewHTML(){
   if(ar.length){ const aLo=Math.min(...ar), aHi=Math.max(...ar); add(aLo===aHi?'Unit size':'Unit sizes',(aLo===aHi?aLo.toLocaleString():aLo.toLocaleString()+' – '+aHi.toLocaleString())+' sqft'+(cxA.length?' \u00b7 canteen '+Math.round(Math.max(...cxA)).toLocaleString():'')); }   // v9.9.99zv
   const pc=(rows.find(c=>c.pc)||{}).pc; add('Postal sector',pc?String(pc).padStart(6,'0').slice(0,2):null);
   if(rows.length){ const sd=rows.map(c=>c.sdRaw).filter(Boolean).sort();
-    add('Caveats',rows.length.toLocaleString()+(sd.length?` <small>${fmtSD(sd[0])} – ${fmtSD(sd[sd.length-1])}</small>`:'')); }
+    add('Caveats',rows.length.toLocaleString()+(sd.length?` <small>${sd[0]===sd[sd.length-1]?fmtSD(sd[0]):fmtSD(sd[0])+' – '+fmtSD(sd[sd.length-1])}</small>`:'')); }   // v9.9.99zw: one date when first = last
   const cnt=k=>rows.filter(c=>String(c.tos||'').toLowerCase()===k).length, nn=cnt('new sale'), sb=cnt('sub sale'), rs=cnt('resale');
   if(nn+sb+rs) add('Caveats by sale type',[nn?nn.toLocaleString()+' New Sale':'',sb?sb.toLocaleString()+' Sub Sale':'',rs?rs.toLocaleString()+' Resale':''].filter(Boolean).join(' \u00b7 '));
   const cut=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
@@ -7943,7 +7943,9 @@ function bfOverviewHTML(){
       if(!u) return esc(a.replace(/\b([A-Z])([A-Z']*)\b/g,(m,x,y)=>x+y.toLowerCase()));
       const b=(String(c.addr||'').match(/^(\d+[A-Z]?)\s/)||[])[1];
       return (nos.size>1&&b?'Blk '+esc(b)+' ':'')+esc(u); };
-    const line=c=>'S$'+Math.round(c.psf).toLocaleString()+` <small>${where(c)} \u00b7 ${Number(c.area).toLocaleString()} sqft \u00b7 ${fmtSD(c.sdRaw)}</small>`;
+    const broSq=c=>{ if(BF_UMIX_SRC!=='bro'||!Array.isArray(BF_UMIX)) return 0; const u=BF_UMIX.find(x=>dcNz(x.fa)===dcNz(c.addr)); const b=u?Number(u.sqft):0, a=Number(c.area);   // v9.9.99zw
+      return b>0&&a>0&&Math.abs(b-a)/b>0.05?b:0; };
+    const line=c=>{ const b=broSq(c); return 'S$'+Math.round(c.psf).toLocaleString()+` <small>${where(c)} \u00b7 ${Number(c.area).toLocaleString()} sqft \u00b7 ${fmtSD(c.sdRaw)}${b?` \u00b7 caveat area; brochure states ${b.toLocaleString()} sqft`:''}</small>`; };
     add('Highest psf',line(hi));
     add('Lowest psf',line(lo));
   }
