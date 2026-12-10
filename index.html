@@ -2634,6 +2634,8 @@ var BC2_COL=['#c9a96e','#14b8a6','#8fb3ff','#e8a0bf','#a3e635','#f59e0b'];
 var BC2_TRK='pa_track_v1', BC2_TOK='pa_track_tok_v1', BC2_FN='https://xywgocvjuygudzrduvwr.supabase.co/functions/v1/track-alerts';   /* v9.9.99zzf */
 function paSessEmail(){ try{ var t=JSON.parse(localStorage.getItem('sb-xywgocvjuygudzrduvwr-auth-token')||'null'), s=t&&t.currentSession?t.currentSession:t;   /* v9.9.99zzg */
   return (s&&s.user&&s.user.email)||''; }catch(e){ return ''; } }
+function paHasSess(){ try{ var t=JSON.parse(localStorage.getItem('sb-xywgocvjuygudzrduvwr-auth-token')||'null'), s=t&&t.currentSession?t.currentSession:t;   /* v9.9.99zzl: no side effects */
+  return !!(s&&s.access_token&&(s.refresh_token||(s.expires_at&&s.expires_at*1000>Date.now()))); }catch(e){ return false; } }
 function bc2SignUp(){ var B=BC2.cur; if(!B) return; var e=document.getElementById('bc2fE'), em=e?String(e.value||'').trim():'';   /* v9.9.99zzj */
   try{ if(typeof gtag==='function') gtag('event','sign_up_start',{method:'track_form',item_id:B.slug}); }catch(x){}
   location.href='/newsroom/?return='+encodeURIComponent('/?b='+B.slug+'&track=1')+'&mode=signup'+(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)?'&email='+encodeURIComponent(em):''); }
@@ -2894,7 +2896,7 @@ async function bc2Untrack(){ var B=BC2.cur; if(!B) return; var go=document.getEl
 /* ?b=<key>&track=1 after signing up from the Track form: open the Track form once the card is up (v9.9.99zzj) */
 (function(){ var q, b=''; try{ q=new URLSearchParams(location.search); if(q.get('track')!=='1') return; b=(q.get('b')||'').toLowerCase().trim();
     q.delete('track'); var r=q.toString(); history.replaceState(history.state,'',location.pathname+(r?'?'+r:'')+location.hash); }catch(e){ return; } if(!b) return;
-  var n=0; (function go(){ var B=BC2.cur; if(B&&(B.slug===b||B.slug0===b)){ try{ if(!isMember()&&typeof detectSession==='function') detectSession(); }catch(e){}   /* v9.9.99zzk */
+  var n=0; (function go(){ var B=BC2.cur; if(B&&(B.slug===b||B.slug0===b)){ try{ if(!isMember()&&paHasSess()) window.currentUserTier='free'; }catch(e){}   /* v9.9.99zzl: no re-search */
       if(isMember()&&!(bc2Tracked(B.slug)||bc2Tracked(B.slug0))){ bc2Form('track'); return; } if(isMember()||n>150) return; }
     if(++n<200) setTimeout(go,300); })(); })();
 /* ?untrack=<token> from an alert email */
@@ -2930,10 +2932,18 @@ function bc2Goto(sl){
     el.innerHTML='<div class="bc2-hdl"></div><div class="bc2-hd"><div class="bc2-kick">Building card</div><h2>'+esc(nm)+'</h2><div class="bc2-addr">Loading…</div>'+
       '<button type="button" class="bc2-x" aria-label="Close" onclick="window.BC2_SKX=1;closeDetail()">×</button></div><div class="bc2-sk"><i></i><i></i><i></i><i class="w"></i><i class="w"></i><i class="w"></i></div>';
     bc2Show(); }catch(e){} }
-  function start(){ var t=0; (function go(){ if(window.BC2_SKX) return; var ok=false; try{ ok=bc2Goto(sl); }catch(e){} if(ok) return;
-    var el=document.getElementById('bc2'); if(!BC2.cur&&el&&!el.classList.contains('show')) sk();   /* start-up code may close the panel: keep the placeholder up */
-    if(++t<90) setTimeout(go,200); else if(!BC2.cur){ try{ bc2Hide(); }catch(e){} } })(); }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start(); })();
+  var opened=0;   /* v9.9.99zzl */
+  function keep(){ var el=document.getElementById('bc2'); if(!BC2.cur&&el&&!el.classList.contains('show')) sk(); }
+  function go(){ if(window.BC2_SKX) return; var ok=false; try{ ok=bc2Goto(sl); }catch(e){}
+    if(ok){ opened=opened||Date.now(); guard(); return; } keep(); if(++t<120) setTimeout(go,250); else if(!BC2.cur){ try{ bc2Hide(); }catch(e){} } }
+  function guard(){ setTimeout(function(){ if(window.BC2_SKX) return; if(!BC2.cur){ keep(); t=0; go(); return; } if(Date.now()-opened<6000) guard(); },400); }
+  var t=0;
+  function startNow(){ keep(); }
+  function afterLoad(){ setTimeout(go,60); }   /* after the page's own load handlers (session check, first search) */
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',startNow); else startNow();
+  if(document.readyState==='complete') afterLoad(); else window.addEventListener('load',afterLoad);
+  document.addEventListener('pointerdown',function(e){ var x=e.target&&e.target.closest&&e.target.closest('#bc2 .bc2-x'); if(x) window.BC2_SKX=1; },true);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') window.BC2_SKX=1; },true); })();
 let ENQ_CTX=null;
 function enqBlock(kind){
   return `<div class="enq-wrap"><button class="enq-cta" onclick="paEnqOpen(\'${kind}\')">Enquire about this building</button>
