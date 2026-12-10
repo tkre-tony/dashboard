@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v48.645 (10 Dec 2026, S478: sign-up — Google first in the sign-in box; ?return= survives email/Google redirects; &mode=signup and &email= pre-fill; search box ignores browser autofill) -->
 <!-- v48.644 (9 Dec 2026, S475: TALENT_DATA centurion-corp-board-wong-sm-26 filled from SGX Announcement of Appointment (Rule 704(7)), 9 Dec 2026 — NUHS Group CFO, age 62) -->
 <!-- v48.643 (9 Dec 2026, S475: TALENT_DATA Centurion board changes w.e.f. 1 Jan 2027 — AC renamed Audit and Risk Committee; Lee Wei Loon Lead ID + ARC Chairman; Tan Poh Hong steps back to Independent Director; Kong RC Chairman; Chan NC Chairman; Khoo joins NC; new record Wong Soo Min; Owi Kek Hean marked retired) -->
 <!-- v48.642 (S475: id:382 Coliwoo 50 Armenian Street lease renewal (Wilmer Place) S$26.1M, 120-room hotel) -->
@@ -29724,6 +29725,9 @@ body:not(.tier-authed) #atlas-wish-overlay { display: none !important; }
 }
 .atlas-auth-google:active{ background:#f3f3f3; }
 .atlas-auth-google:disabled{ cursor:not-allowed; opacity:.65; }
+.atlas-auth-google-top{padding:13px 0;font-size:15px;border:1.5px solid #1A4F9C;color:#1A4F9C;box-shadow:0 1px 4px rgba(26,79,156,.12)}   /* v48.645 */
+.atlas-auth-google-top:hover{background:#f5f8fd;border-color:#143F7C}
+.atlas-auth-google-note{text-align:center;font-size:11.5px;color:#777;margin:7px 0 0}
 .atlas-auth-google .google-soon{
   font-size:10px; background:rgba(0,0,0,.06); padding:2px 7px;
   border-radius:10px; letter-spacing:.04em; color:#666;
@@ -29911,6 +29915,12 @@ body:not(.tier-authed) #atlas-wish-overlay { display: none !important; }
       <button class="atlas-auth-tab" data-mode="signup" onclick="atlasAuthSwitchMode('signup')">Create account</button>
     </div>
     <div class="atlas-auth-body">
+      <button class="atlas-auth-google atlas-auth-google-top" onclick="atlasAuthGoogle()" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+        <span>Continue with Google</span>
+      </button>
+      <div class="atlas-auth-google-note">One tap, no password. Works with Gmail and Google Workspace emails.</div>
+      <div class="atlas-auth-divider">or use your email</div>
       <div class="atlas-auth-method-toggle">
         <button class="atlas-auth-method on" data-method="password" onclick="atlasAuthSwitchMethod('password')">Password</button>
         <button class="atlas-auth-method" data-method="magic" onclick="atlasAuthSwitchMethod('magic')">Magic link</button>
@@ -29930,10 +29940,6 @@ body:not(.tier-authed) #atlas-wish-overlay { display: none !important; }
         <button type="submit" class="atlas-auth-submit" id="atlas-auth-submit-btn">Sign in</button>
         <div class="atlas-auth-msg" id="atlas-auth-msg"></div>
       </form>
-      <div class="atlas-auth-divider">or continue with</div>
-      <button class="atlas-auth-google" onclick="atlasAuthGoogle()" type="button">
-        <span>Sign in with Google</span>
-      </button>
       <div class="atlas-auth-footer">
         By continuing, you agree to PropertyAtlas's <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.
       </div>
@@ -30061,11 +30067,15 @@ window.atlasAuthState = window.atlasAuthState || { mode: 'signin', method: 'pass
 // login modal if nobody is signed in, and atlasHandleSignedIn sends the user back once signed in.
 (function(){try{var q=new URLSearchParams(location.search),r=q.get('return');
   if(r&&/^\/(?!\/)/.test(r)){sessionStorage.setItem('pa_return_to',r);
-    try{history.replaceState(null,'',location.pathname+location.hash);}catch(_){}
+    try{ if(!/[?&]code=/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash);}catch(_){}
     // v48.581: no stored session -> open the sign-in box as soon as the page is parsed (no newsroom flash);
     // a stored session -> wait for the auth client, which sends the user straight back.
     var _has=false; try{_has=!!localStorage.getItem('sb-xywgocvjuygudzrduvwr-auth-token');}catch(_){}
-    var _open=function(){ if(!window.atlasCurrentUser&&sessionStorage.getItem('pa_return_to')&&typeof atlasOpenLoginModal==='function') atlasOpenLoginModal('signin'); };
+    var _md=q.get('mode')==='signup'?'signup':'signin', _em=(q.get('email')||'').trim();   /* v48.645 */
+    var _cb=/[?&]code=|access_token=|error_description=/.test(location.search+location.hash);
+    if(_cb) _has=true;   /* Supabase is finishing a sign-in from a link: wait, it sends the user back */
+    var _open=function(){ if(!window.atlasCurrentUser&&sessionStorage.getItem('pa_return_to')&&typeof atlasOpenLoginModal==='function'){ atlasOpenLoginModal(_md);
+      if(_em&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(_em)){ var _e=document.getElementById('atlas-auth-email'); if(_e) _e.value=_em; } } };
     if(!_has){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',_open); else _open(); }
     else window.addEventListener('load',function(){setTimeout(_open,2500);});}}catch(e){}})();
 
@@ -30187,6 +30197,8 @@ function atlasAuthShowMsg(type, text) {
 // localhost). The origin must be whitelisted in Supabase → Auth → URL Configuration.
 function atlasAuthRedirectUrl() {
   try {
+    var _r=''; try{ _r=sessionStorage.getItem('pa_return_to')||''; }catch(_){}   /* v48.645: keep the return trip across tabs/browsers */
+    if(_r&&/^\/(?!\/)/.test(_r)) return window.location.origin + window.location.pathname + '?return=' + encodeURIComponent(_r);
     return window.location.origin + window.location.pathname;
   } catch(e) {
     return 'https://propertyatlas.sg/';
@@ -30319,7 +30331,7 @@ function atlasAuthGoogle() {
   sb.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: window.location.origin + window.location.pathname,
+      redirectTo: atlasAuthRedirectUrl(),   /* v48.645 */
       queryParams: { access_type: 'offline', prompt: 'select_account' }
     }
   }).then(function(res){
@@ -35226,12 +35238,13 @@ window.PA_TOUR_CLOSURE = {
     var c=document.getElementById('nr-sr-clear'); if(c) c.onclick=clear;
     clearTimeout(GT); GT=setTimeout(function(){ try{ if(window.gtag&&Q.length>=2) gtag('event','search',{search_term:Q}); }catch(e){} },1500); }
   function clear(){ inp.value=''; run(''); inp.focus(); }
-  inp.addEventListener('input', function(){ clearTimeout(T); var v=inp.value; box.classList.toggle('has-q', !!v); T=setTimeout(function(){ run(v); }, 140); });
+  var TOUCHED=false; ['keydown','paste','drop','compositionstart'].forEach(function(ev){ inp.addEventListener(ev,function(){ TOUCHED=true; }); });   /* v48.645 */
+  inp.addEventListener('input', function(){ if(!TOUCHED){ inp.value=''; box.classList.remove('has-q'); return; } clearTimeout(T); var v=inp.value; box.classList.toggle('has-q', !!v); T=setTimeout(function(){ run(v); }, 140); });
   inp.addEventListener('keydown', function(e){ if(e.key==='Escape'){ e.preventDefault(); clear(); } else if(e.key==='Enter'){ clearTimeout(T); run(inp.value); } });
   var x=document.getElementById('nr-sx'); if(x) x.addEventListener('click', clear);
   document.addEventListener('keydown', function(e){ if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey) return; var t=e.target, tn=t&&t.tagName;
     if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(t&&t.isContentEditable)) return; e.preventDefault(); inp.focus(); });
-  try{ var q0=new URLSearchParams(location.search).get('q'); if(q0){ inp.value=q0; run(q0); } }catch(e){}
+  try{ var q0=new URLSearchParams(location.search).get('q'); if(q0&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q0)){ inp.value=q0; run(q0); } else if(q0) setUrl(''); }catch(e){}   /* v48.645: an email in ?q= came from autofill */
 })();
 </script>
 </body>
