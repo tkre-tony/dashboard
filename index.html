@@ -385,6 +385,8 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 /* MAP */
 .mapcol{flex:1;position:relative}
 .pa-rv{position:absolute;left:12px;right:12px;bottom:26px;z-index:540;display:flex;align-items:center;gap:6px;pointer-events:none}   /* v9.9.98i (S462) recently viewed */
+.bc2-res{display:flex;justify-content:space-between;align-items:center;gap:10px;width:calc(100% - 40px);margin:0 20px 14px;padding:10px 12px;border-radius:10px;border:1px solid rgba(201,169,110,.45);background:rgba(201,169,110,.10);color:inherit;font:inherit;font-size:12.5px;cursor:pointer;text-align:left}
+.bc2-res b{color:#c9a96e;font-weight:600;white-space:nowrap}.bc2-res:hover{background:rgba(201,169,110,.18)}   /* v9.9.99zze */
 .pa-rv>*{pointer-events:auto}
 .pa-rv-row{display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:2px;min-width:0}
 .pa-rv-row::-webkit-scrollbar{display:none}
@@ -2631,7 +2633,7 @@ function bc2Sf(m2){ return Math.round(m2*10.7639).toLocaleString()+' sq ft'; }
 function bc2Co(x){ return /\b(pte|ltd|limited|llp|lp|trust|trustee|reit|corporation|corp|holdings|group|bank|inc|company|co|berhad|bhd|authority|board|council|ministry|properties|property|development|developments|realty|investments?|capital|fund|insurance|assurance|hotels?|resorts?|jtc|hdb|enterprise|industries|logistics|international|management)\b/i.test(String(x||'')); }
 function bc2HandLoad(){ if(BC2.handP) return BC2.handP;
   BC2.handP=fetch('/assets/building_cards.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; })
-    .then(function(j){ BC2.hand=(j&&j.buildings)||{}; return BC2.hand; }).catch(function(){ BC2.hand={}; return BC2.hand; });
+    .then(function(j){ BC2.hand=(j&&j.buildings)||{}; for(var k in BC2.hand){ if(BC2.hand[k]) BC2.hand[k]._k=k; } return BC2.hand; })   /* v9.9.99zze: key */.catch(function(){ BC2.hand={}; return BC2.hand; });
   return BC2.handP; }
 function bc2Names(n){ var a=[bc2Norm(n)]; String(n||'').split('/').forEach(function(x){ x=bc2Norm(x); if(x&&a.indexOf(x)<0) a.push(x); }); return a; }   /* v9.9.99zzb */
 function bc2HandFor(B){ var H=BC2.hand; if(!H) return null; if(H[B.slug]) return H[B.slug];
@@ -2647,20 +2649,33 @@ function bc2Collect(B){
   B.ra=B.raSeed?[B.raSeed]:[];
   if(RA.ready) RA.R.forEach(function(r){ if(B.ra.indexOf(r)>=0) return;
     if(NN.indexOf(bc2Norm(r.n))>=0||(whole&&B.lat!=null&&r.lat!=null&&bc2Dist(r.lng,r.lat,B.lng,B.lat)<30)) B.ra.push(r); });
-  B.h=bc2HandFor(B); }
+  B.h=bc2HandFor(B);
+  B.title=(B.h&&B.h.name)||(B.pin?maskAddress(B.pin.n):B.n);   /* v9.9.99zze: one display name everywhere */
+  if(B.h&&B.h._k) B.slug=B.h._k;
+  if(B.h&&B.pin){ try{ rvTitle(B.pin.n,B.h.name); }catch(e){}
+    try{ var qi=document.getElementById('q'), hn=String(B.h.name||'');
+      if(qi&&hn&&paNorm(qi.value)===paNorm(B.pin.n)&&String(B.pin.n).toLowerCase().indexOf(hn.toLowerCase())>=0) qi.value=hn; }catch(e){} } }
 function bc2Open(seed){
   var src=seed.so||seed.ra||seed.pin; if(!src) return;
   var B={seq:++BC2.seq,pin:seed.pin||null,so:seed.so||null,raSeed:seed.ra||null,n:src.n||'',lat:src.lat,lng:src.lng,zone:null};
-  B.slug=bc2Slug(B.n); BC2.cur=B;
+  B.slug=B.slug0=bc2Slug(B.n); BC2.cur=B;
   bc2Collect(B); bc2Show(); bc2Render(true);
   if(!RA.ready) raLoad(function(){ if(BC2.cur!==B) return; bc2Collect(B); bc2Render(); });
   if(!BC2.hand) bc2HandLoad().then(function(){ if(BC2.cur!==B) return; bc2Collect(B); bc2Render(); });
+  try{ bc2ResCheck(B); }catch(e){}   /* v9.9.99zze */
   try{ if(B.lat!=null&&typeof window.paPlotFind==='function') window.paPlotFind(B.lng,B.lat).then(function(h){
       if(BC2.cur!==B) return; var nm=(h&&typeof PA_LU!=='undefined'&&PA_LU[h.u])?PA_LU[h.u][0]:'';
       B.zone=h&&nm?'<span class="znchip" style="'+(typeof znSty==='function'?znSty(nm):'')+'">'+esc(nm)+'</span>'+(h.g?' · '+esc(h.g==='EVA'?'GPR set by detailed control (EVA)':znGpr(h.g)):''):'Not found';
       var el=document.getElementById('bc2-zone'); if(el) el.innerHTML=B.zone; }); }catch(e){}
 }
 window.bc2Open=bc2Open;
+function bc2ResCheck(B){ var p=B.pin; if(!p||p.res||!p.n) return;   /* v9.9.99zze: same-name condo / apartment project */
+  var nm=String(p.n).split('/')[0].trim().toUpperCase(), di=parseInt(String(p.di||'').replace(/\D/g,''),10)||null; if(nm.length<3) return;
+  fetch(SUPA_REST+'/rpc/pa_project_caveats',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},
+    body:JSON.stringify({p_kind:'nonlanded',p_project:nm,p_district:di})}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      if(BC2.cur!==B||!Array.isArray(j)||!j.length) return; B.resN=j.length; B.resName=nm; B.resDi=di; bc2Render(); }).catch(function(){}); }
+function bc2GoRes(){ var B=BC2.cur; if(!B||!B.resName) return; var x={n:B.resName,s:'nonlanded',d:B.resDi};
+  try{ closeDetail(); }catch(e){} try{ paGoProj(x); }catch(e){} }
 function bc2Show(){ var el=document.getElementById('bc2'); if(!el) return;
   try{ var nd=document.getElementById('nearDrawer'); if(nd) nd.classList.remove('show'); }catch(e){}
   try{ var pp=document.getElementById('poiPanel'); if(pp) pp.classList.remove('show'); }catch(e){}
@@ -2679,7 +2694,7 @@ function bc2Render(top){ var el=document.getElementById('bc2'), B=BC2.cur; if(!e
 function bc2Kv(k,v){ return '<dt>'+esc(k)+'</dt><dd>'+v+'</dd>'; }
 function bc2Html(B){
   var H=B.h||{}, p=B.pin, so=B.so, ra=B.ra||[], r0=ra[0]||null, S0=(r0&&r0.s)||{}, tags=false, o=[];
-  var name=H.name||(p?maskAddress(p.n):B.n);   /* v9.9.99zzb: hand record display name */
+  var name=B.title||H.name||(p?maskAddress(p.n):B.n);   /* v9.9.99zzb, zze */
   /* header */
   var kick=H.kicker||[(p&&p.t)||(r0&&r0.t)||(so&&so.c)||'', p&&p.rg, p&&p.di?'District '+String(p.di).replace(/\D/g,''):''].filter(Boolean).join(' · ');
   var addr=H.address||((p&&p.st&&!sameAddr(p.st,p.n))?maskAddress(p.st):'')||((so&&so.pc&&so.pc[0])?'Singapore '+so.pc[0]:'');
@@ -2689,7 +2704,7 @@ function bc2Html(B){
     if(p&&p.tn) chips.push(p.tn);
     if(r0&&r0.nla) chips.push('NLA '+bc2Sf(r0.nla)); else if(so&&so.g) chips.push('GFA '+bc2Sf(so.g));
     if(so&&so.r) chips.push('Green Mark '+so.r); }
-  var trk=bc2Tracked(B.slug), sv=B.lat!=null?'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+(+B.lat).toFixed(6)+','+(+B.lng).toFixed(6):'';
+  var trk=bc2Tracked(B.slug)||bc2Tracked(B.slug0), sv=B.lat!=null?'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+(+B.lat).toFixed(6)+','+(+B.lng).toFixed(6):'';
   o.push('<div class="bc2-hdl" id="bc2hdl" title="Drag or tap to resize"></div><div class="bc2-hd">'+
     (kick?'<div class="bc2-kick">'+esc(kick)+'</div>':'')+'<h2>'+esc(name)+'</h2>'+(addr?'<div class="bc2-addr">'+esc(addr)+'</div>':'')+
     '<button type="button" class="bc2-x" aria-label="Close" onclick="closeDetail()">×</button>'+
@@ -2700,6 +2715,7 @@ function bc2Html(B){
       '<button type="button" class="bc2-btn'+(trk?' on':'')+'" onclick="bc2Form(\'track\')">'+(trk?'Tracking ✓':'Track')+'</button>'+
       '<button type="button" class="bc2-btn" onclick="bc2Form(\'error\')">Report error</button>'+
     '</div></div>');
+  if(B.resN) o.push('<button type="button" class="bc2-res" onclick="bc2GoRes()"><span>Also homes here · '+B.resN.toLocaleString()+' condo / apartment caveat'+(B.resN===1?'':'s')+'</span><b>Residential page →</b></button>');   /* v9.9.99zze */
   /* KPIs */
   var K=H.kpis||[];
   if(!H.kpis){
@@ -2775,30 +2791,32 @@ function bc2Html(B){
   if(mrt.length) SR.push('LTA (MRT stations, straight-line distance)');
   o.push('<div class="bc2-src"><div class="bc2-st">Sources</div><ol>'+SR.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ol>'+
     '<p>'+(H.reviewed?'Last reviewed '+esc(fmtSD(H.reviewed))+'. ':'')+'Compiled from public documents; not a title search.'+
-    (tags?' <b>Disclosed</b> = stated in a filing. <b>Inferred</b> = a PropertyAtlas link between records.':'')+'</p></div>');
+    (tags?' <b>Disclosed</b> = stated by the owner or in a filing. <b>Inferred</b> = a PropertyAtlas link between records.':'')+'</p></div>');
   return o.join('');
 }
 function bc2CavHtml(p){
   if(!p.d&&!(CUR_PIN===p&&BLD_TXNS&&BLD_TXNS.length)) return '';
   if(CUR_PIN!==p||BLD_TXN_KEY!==p.n||!BLD_TXNS) return '<div class="bc2-note">Loading caveats…</div>';
   var R=BLD_TXNS; if(!R.length) return '<div class="bc2-note">No caveats on record.</div>';
+  var hd=!!(BC2.cur&&BC2.cur.h);   /* v9.9.99zze: stake or land caveats, psf would mislead */
   return (BC2.cur&&BC2.cur.h&&BC2.cur.h.events?'<div class="bc2-sub">Latest caveats</div>':'')+R.slice(0,4).map(function(c){
       var a=sameAddr(c.n,c.addr)?(c.t||''):maskAddress(c.addr||'');
-      return '<div class="bc2-cv"><div class="l1"><span>'+esc(c.sd||'')+'</span><b>'+fmtPrice(c.pr)+'</b></div><div class="l2"><span>'+esc(a||c.t||'')+'</span><span>'+(c.psf?'S$'+Math.round(c.psf).toLocaleString()+' psf':'—')+(c.area?' · '+Number(c.area).toLocaleString()+' sf':'')+'</span></div></div>'; }).join('')+
+      return '<div class="bc2-cv"><div class="l1"><span>'+esc(c.sd||'')+'</span><b>'+fmtPrice(c.pr)+'</b></div><div class="l2"><span>'+esc(a||c.t||'')+'</span><span>'+(hd?'':(c.psf?'S$'+Math.round(c.psf).toLocaleString()+' psf':'—')+(c.area?' · '+Number(c.area).toLocaleString()+' sf':''))+'</span></div></div>'; }).join('')+
+    (hd?'<div class="bc2-note">psf not shown: these caveats may cover land or a part interest.</div>':'')+
     '<button type="button" class="bc2-more" onclick="openBuildingFull()">All '+R.length.toLocaleString()+' caveat'+(R.length===1?'':'s')+', charts &amp; P&amp;L →</button>';
 }
 function bc2Cav(){ var B=BC2.cur; if(!B||!B.pin) return; var el=document.getElementById('bc2-cav');
   if(el) el.innerHTML=bc2CavHtml(B.pin); else bc2Render(); }
 function bc2Url(B){ return location.origin+location.pathname+'?b='+encodeURIComponent(B.slug); }
 function bc2Toast(t){ var d=document.createElement('div'); d.className='bc2-toast'; d.textContent=t; document.body.appendChild(d); setTimeout(function(){ d.remove(); },2200); }
-function bc2Share(){ var B=BC2.cur; if(!B) return; var u=bc2Url(B), ti=(B.pin?maskAddress(B.pin.n):B.n)+' | PropertyAtlas';
+function bc2Share(){ var B=BC2.cur; if(!B) return; var u=bc2Url(B), ti=(B.title||(B.pin?maskAddress(B.pin.n):B.n))+' | PropertyAtlas';
   try{ if(navigator.share&&paMob()){ navigator.share({title:ti,url:u}).catch(function(){}); return; } }catch(e){}
   try{ navigator.clipboard.writeText(u).then(function(){ bc2Toast('Link copied'); },function(){ window.prompt('Copy this link',u); }); }catch(e){ window.prompt('Copy this link',u); }
   try{ if(typeof gtag==='function') gtag('event','share',{method:'building_card',item_id:B.slug}); }catch(e){} }
 function bc2MClose(){ var m=document.getElementById('bc2m'); if(m) m.classList.remove('show'); }
-function bc2Form(kind){ var B=BC2.cur; if(!B) return; var nm=esc(B.pin?maskAddress(B.pin.n):B.n), box=document.getElementById('bc2mB');
+function bc2Form(kind){ var B=BC2.cur; if(!B) return; var nm=esc(B.title||(B.pin?maskAddress(B.pin.n):B.n)), box=document.getElementById('bc2mB');
   box.innerHTML=kind==='track'
-    ?'<h4>Track '+nm+'</h4><p>We will email you when something changes here: a new deal, valuation or ownership record.</p>'+
+    ?'<h4>Track '+nm+'</h4><p>We will keep you posted when we add something new here: a deal, a valuation or an ownership record.</p>'+
       '<label for="bc2fE">Email</label><input id="bc2fE" type="email" autocomplete="email"><label for="bc2fN">Name (optional)</label><input id="bc2fN" autocomplete="name">'+
       '<button type="button" class="go" id="bc2fGo" onclick="bc2Send(\'track\')">Track this building</button><div class="err" id="bc2fErr"></div>'
     :'<h4>Report an error</h4><p>'+nm+'. Tell us what looks wrong and, if you can, where the correct figure comes from.</p>'+
@@ -2813,15 +2831,15 @@ async function bc2Send(kind){ var B=BC2.cur; if(!B) return;
   if(kind==='error'&&msg.length<5) return bad('Please describe what is wrong.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return bad('Please enter a valid email address.');
   err.style.display='none'; go.disabled=true; go.textContent='Sending…';
-  var u=bc2Url(B), payload={reit:kind==='track'?'PropertyAtlas Track':'PropertyAtlas Report error',asset_addr:B.n,unit_ref:(kind==='track'?'TRACK · ':'ERROR · ')+B.slug,
+  var u=bc2Url(B), ti=B.title||B.n, payload={reit:kind==='track'?'PropertyAtlas Track':'PropertyAtlas Report error',asset_addr:ti,unit_ref:(kind==='track'?'Track request · ':'Error report · ')+B.slug,
     lead_name:(N&&N.value.trim())||(kind==='track'?'Building tracker':'Map user'),lead_company:null,lead_email:em,lead_phone:null,
-    lead_message:(kind==='track'?'Track this building (email on changes).':msg)+'\n'+u};
+    lead_message:(kind==='track'?'Track this building: '+ti:msg+'\n\nBuilding: '+ti)+'\n'+u};
   try{ var r=await fetch(SUPA_REST+'/leads',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON,'Prefer':'return=minimal'},body:JSON.stringify(payload)});
     if(!r.ok) throw new Error('HTTP '+r.status);
     try{ fetch('https://xywgocvjuygudzrduvwr.supabase.co/functions/v1/lead-capture',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(payload)}).catch(function(){}); }catch(e){}
     if(kind==='track'){ try{ var a=JSON.parse(localStorage.getItem(BC2_TRK)||'[]')||[]; if(a.indexOf(B.slug)<0) a.unshift(B.slug); localStorage.setItem(BC2_TRK,JSON.stringify(a.slice(0,100))); }catch(e){} }
     try{ if(typeof gtag==='function') gtag('event',kind==='track'?'track_building':'report_error',{item_id:B.slug}); }catch(e){}
-    document.getElementById('bc2mB').innerHTML='<h4>'+(kind==='track'?'You are tracking this building':'Thank you')+'</h4><p>'+(kind==='track'?'We will email '+esc(em)+' when something changes.':'We will check it and reply to '+esc(em)+'.')+'</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
+    document.getElementById('bc2mB').innerHTML='<h4>'+(kind==='track'?'You are tracking this building':'Thank you')+'</h4><p>'+(kind==='track'?'We will keep '+esc(em)+' posted when we add something new for this building.':'We will check it and reply to '+esc(em)+'.')+'</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
     if(kind==='track') bc2Render();
   }catch(e){ go.disabled=false; go.textContent=kind==='track'?'Track this building':'Send report'; bad('Something went wrong. Please try again.'); } }
 function bc2Drag(){ var h=document.getElementById('bc2hdl'), el=document.getElementById('bc2'); if(!h||!el||h._bc2) return; h._bc2=1; var y0=null;
@@ -2835,6 +2853,7 @@ document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; va
 /* ?b=<slug>: open a shared building card */
 function bc2Fly(lng,lat){ try{ if(map&&lng!=null) map.flyTo({center:[lng,lat],zoom:Math.max(map.getZoom(),16),speed:1.4}); }catch(e){} }
 function bc2Goto(sl){
+  if(BC2.hand&&!BC2.hand[sl]){ for(var hk in BC2.hand){ var hx=BC2.hand[hk]; if(hx&&(hx.aliases||[]).some(function(a){ return bc2Slug(a)===sl; })){ sl=hk; break; } } }   /* v9.9.99zze */
   var hr=BC2.hand&&BC2.hand[sl], al=hr?(hr.aliases||[]).map(bc2Norm):[], hit=function(n){ return bc2Slug(n)===sl||al.indexOf(bc2Norm(n))>=0; };
   if(!BC2.hand){ bc2HandLoad(); return false; }
   if(typeof SO_READY!=='undefined'&&SO_READY){ var b=SO_BLD.find(function(x){ return hit(x.n); }); if(b){ soOpen(b); bc2Fly(b.lng,b.lat); return true; } }
@@ -3677,7 +3696,9 @@ function rvGet(){ try{ const a=JSON.parse(localStorage.getItem(PA_RV_KEY)||'[]')
 function rvSet(a){ try{ localStorage.setItem(PA_RV_KEY,JSON.stringify(a.slice(0,12))); }catch(e){} }
 function rvAdd(p){ if(!p||!p.n||(p.res&&!isRes(fSeg))) return;
   const sg=(p.res&&isRes(fSeg))?fSeg:'ci', di=p.di!=null?(parseInt(String(p.di).replace(/\D/g,''),10)||null):null;
-  const a=rvGet().filter(x=>!(x.s===sg&&x.n===p.n)); a.unshift({n:p.n,s:sg,d:di}); rvSet(a); rvRender(); try{ tvLog(p.n,sg); }catch(e){} }
+  const old=rvGet().find(x=>x.s===sg&&paNorm(x.n)===paNorm(p.n));   /* v9.9.99zze: any case */
+  const a=rvGet().filter(x=>!(x.s===sg&&paNorm(x.n)===paNorm(p.n))); a.unshift(old&&old.t?{n:p.n,s:sg,d:di,t:old.t}:{n:p.n,s:sg,d:di}); rvSet(a); rvRender(); try{ tvLog(p.n,sg); }catch(e){} }
+function rvTitle(n,t){ if(!n||!t) return; const a=rvGet(); let ch=false; a.forEach(x=>{ if(x.s==='ci'&&paNorm(x.n)===paNorm(n)&&x.t!==t){ x.t=t; ch=true; } }); if(ch){ rvSet(a); rvRender(); } }
 /* v9.9.98zj (S466) TREND-1: shared project-open log for a future "Trending this week" row */
 (function(){ try{ const q=new URLSearchParams(location.search);
   if(q.has('notrack')) localStorage.setItem('pa_notrack','1');
@@ -3708,8 +3729,10 @@ function rvRender(){
   el.parentNode.classList.toggle('has-rv',!!a.length);
   if(!a.length){ el.innerHTML=''; el.style.display='none'; return; }
   el.style.display='';
+  const seenL={};   /* v9.9.99zze: one chip per label */
   el.innerHTML=`<button type="button" class="pa-rv-ar" aria-label="Scroll left" onclick="rvScroll(-1)">\u2039</button><div class="pa-rv-row">`+
-    a.map((x,i)=>`<button type="button" class="pa-rv-c" title="Recently viewed \u00b7 open ${esc(x.n)} (${esc(AC_SEG_LABEL[x.s]||'')})" onclick="rvOpen(${i})">${PA_RV_IC}${esc(maskAddress(x.n))}</button>`).join('')+
+    a.map((x,i)=>{ const lb=x.t||maskAddress(x.n), k=String(lb).toLowerCase(); if(seenL[k]) return ''; seenL[k]=1;
+      return `<button type="button" class="pa-rv-c" title="Recently viewed \u00b7 open ${esc(lb)} (${esc(AC_SEG_LABEL[x.s]||'')})" onclick="rvOpen(${i})">${PA_RV_IC}${esc(lb)}</button>`; }).join('')+
     `</div><button type="button" class="pa-rv-ar" aria-label="Scroll right" onclick="rvScroll(1)">\u203a</button><button type="button" class="pa-rv-x" title="Clear recently viewed" aria-label="Clear recently viewed" onclick="rvClear()">\u00d7</button>`;
 }
 function rvOpen(i){ const x=rvGet()[i]; if(x) paGoProj(x); }
