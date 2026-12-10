@@ -2624,7 +2624,12 @@ window.raOpenDrawer=raOpenDrawer;
    REIT assets (RA.R) and a hand-curated record (/assets/building_cards.json). Each section renders only when it has data. */
 var BC2={cur:null,hand:null,handP:null,seq:0};
 var BC2_COL=['#c9a96e','#14b8a6','#8fb3ff','#e8a0bf','#a3e635','#f59e0b'];
-var BC2_TRK='pa_track_v1';
+var BC2_TRK='pa_track_v1', BC2_TOK='pa_track_tok_v1', BC2_FN='https://xywgocvjuygudzrduvwr.supabase.co/functions/v1/track-alerts';   /* v9.9.99zzf */
+function bc2TokAll(){ try{ return JSON.parse(localStorage.getItem(BC2_TOK)||'{}')||{}; }catch(e){ return {}; } }
+function bc2TokGet(k){ return k?bc2TokAll()[k]||null:null; }
+function bc2TokSet(k,t){ try{ var a=bc2TokAll(); if(t) a[k]=t; else delete a[k]; localStorage.setItem(BC2_TOK,JSON.stringify(a)); }catch(e){} }
+function bc2TrkDrop(keys){ try{ var a=JSON.parse(localStorage.getItem(BC2_TRK)||'[]')||[]; a=a.filter(function(x){ return keys.indexOf(x)<0; }); localStorage.setItem(BC2_TRK,JSON.stringify(a)); }catch(e){} keys.forEach(function(k){ bc2TokSet(k,null); }); }
+function bc2Rpc(fn,args){ return fetch(SUPA_REST+'/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(args)}).then(function(r){ return r.ok?r.json():Promise.reject(r.status); }); }
 function bc2Slug(n){ return String(n||'').toLowerCase().replace(/&/g,' and ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80); }
 function bc2Norm(n){ return String(n||'').toUpperCase().replace(/&/g,' AND ').replace(/[^A-Z0-9]+/g,' ').trim(); }
 function bc2Dist(x1,y1,x2,y2){ var k=Math.cos(y1*Math.PI/180), dx=(x2-x1)*k, dy=y2-y1; return Math.sqrt(dx*dx+dy*dy)*111320; }
@@ -2653,8 +2658,9 @@ function bc2Collect(B){
   B.title=(B.h&&B.h.name)||(B.pin?maskAddress(B.pin.n):B.n);   /* v9.9.99zze: one display name everywhere */
   if(B.h&&B.h._k) B.slug=B.h._k;
   if(B.h&&B.pin){ try{ rvTitle(B.pin.n,B.h.name); }catch(e){}
-    try{ var qi=document.getElementById('q'), hn=String(B.h.name||'');
-      if(qi&&hn&&paNorm(qi.value)===paNorm(B.pin.n)&&String(B.pin.n).toLowerCase().indexOf(hn.toLowerCase())>=0) qi.value=hn; }catch(e){} } }
+    var setQ=function(){ try{ var qi=document.getElementById('q'), hn=String(B.h.name||''), qv=bc2Norm(qi&&qi.value), pn=bc2Norm(B.pin.n);   /* v9.9.99zzf */
+      if(qi&&hn&&qv&&pn.indexOf(bc2Norm(hn))>=0&&(qv===pn||pn.indexOf(qv)===0||qv.indexOf(pn)===0)) qi.value=hn; }catch(e){} };
+    setQ(); setTimeout(function(){ if(BC2.cur===B) setQ(); },450); } }
 function bc2Open(seed){
   var src=seed.so||seed.ra||seed.pin; if(!src) return;
   var B={seq:++BC2.seq,pin:seed.pin||null,so:seed.so||null,raSeed:seed.ra||null,n:src.n||'',lat:src.lat,lng:src.lng,zone:null};
@@ -2712,7 +2718,7 @@ function bc2Html(B){
     '<div class="bc2-acts">'+
       (sv?'<a class="bc2-btn pri" href="'+sv+'" target="_blank" rel="noopener">Street View</a>':'')+
       '<button type="button" class="bc2-btn" onclick="bc2Share()">Share</button>'+
-      '<button type="button" class="bc2-btn'+(trk?' on':'')+'" onclick="bc2Form(\'track\')">'+(trk?'Tracking ✓':'Track')+'</button>'+
+      '<button type="button" class="bc2-btn'+(trk?' on':'')+'" onclick="bc2Form(\''+(trk&&(bc2TokGet(B.slug)||bc2TokGet(B.slug0))?'untrack':'track')+'\')" title="'+(trk?'Stop tracking this building':'Email me new caveats for this building')+'">'+(trk?'Tracking ✓':'Track')+'</button>'+
       '<button type="button" class="bc2-btn" onclick="bc2Form(\'error\')">Report error</button>'+
     '</div></div>');
   if(B.resN) o.push('<button type="button" class="bc2-res" onclick="bc2GoRes()"><span>Also homes here · '+B.resN.toLocaleString()+' condo / apartment caveat'+(B.resN===1?'':'s')+'</span><b>Residential page →</b></button>');   /* v9.9.99zze */
@@ -2815,8 +2821,11 @@ function bc2Share(){ var B=BC2.cur; if(!B) return; var u=bc2Url(B), ti=(B.title|
   try{ if(typeof gtag==='function') gtag('event','share',{method:'building_card',item_id:B.slug}); }catch(e){} }
 function bc2MClose(){ var m=document.getElementById('bc2m'); if(m) m.classList.remove('show'); }
 function bc2Form(kind){ var B=BC2.cur; if(!B) return; var nm=esc(B.title||(B.pin?maskAddress(B.pin.n):B.n)), box=document.getElementById('bc2mB');
+  if(kind==='untrack'){ box.innerHTML='<h4>Stop tracking '+nm+'?</h4><p>You will stop getting new-caveat emails for this building. You can track it again any time.</p>'+
+      '<button type="button" class="go" id="bc2fGo" onclick="bc2Untrack()">Stop tracking</button><div class="err" id="bc2fErr"></div>';
+    document.getElementById('bc2m').classList.add('show'); return; }
   box.innerHTML=kind==='track'
-    ?'<h4>Track '+nm+'</h4><p>We will keep you posted when we add something new here: a deal, a valuation or an ownership record.</p>'+
+    ?'<h4>Track '+nm+'</h4><p>We will email you every new caveat lodged here, after each URA release (Tuesday and Friday), with the price, where it sits against recent deals and a price chart. Un-track any time from the email or this button.</p>'+
       '<label for="bc2fE">Email</label><input id="bc2fE" type="email" autocomplete="email"><label for="bc2fN">Name (optional)</label><input id="bc2fN" autocomplete="name">'+
       '<button type="button" class="go" id="bc2fGo" onclick="bc2Send(\'track\')">Track this building</button><div class="err" id="bc2fErr"></div>'
     :'<h4>Report an error</h4><p>'+nm+'. Tell us what looks wrong and, if you can, where the correct figure comes from.</p>'+
@@ -2824,7 +2833,7 @@ function bc2Form(kind){ var B=BC2.cur; if(!B) return; var nm=esc(B.title||(B.pin
       '<button type="button" class="go" id="bc2fGo" onclick="bc2Send(\'error\')">Send report</button><div class="err" id="bc2fErr"></div>';
   document.getElementById('bc2m').classList.add('show');
   setTimeout(function(){ var f=document.getElementById(kind==='track'?'bc2fE':'bc2fM'); if(f) f.focus(); },60); }
-async function bc2Send(kind){ var B=BC2.cur; if(!B) return;
+async function bc2Send(kind){ var B=BC2.cur, trkOk=false; if(!B) return;
   var E=document.getElementById('bc2fE'), em=(E&&E.value||'').trim(), N=document.getElementById('bc2fN'), M=document.getElementById('bc2fM'),
       msg=(M&&M.value||'').trim(), err=document.getElementById('bc2fErr'), go=document.getElementById('bc2fGo');
   function bad(t){ err.textContent=t; err.style.display='block'; }
@@ -2837,11 +2846,29 @@ async function bc2Send(kind){ var B=BC2.cur; if(!B) return;
   try{ var r=await fetch(SUPA_REST+'/leads',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON,'Prefer':'return=minimal'},body:JSON.stringify(payload)});
     if(!r.ok) throw new Error('HTTP '+r.status);
     try{ fetch('https://xywgocvjuygudzrduvwr.supabase.co/functions/v1/lead-capture',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(payload)}).catch(function(){}); }catch(e){}
-    if(kind==='track'){ try{ var a=JSON.parse(localStorage.getItem(BC2_TRK)||'[]')||[]; if(a.indexOf(B.slug)<0) a.unshift(B.slug); localStorage.setItem(BC2_TRK,JSON.stringify(a.slice(0,100))); }catch(e){} }
+    if(kind==='track'){ try{ var a=JSON.parse(localStorage.getItem(BC2_TRK)||'[]')||[]; if(a.indexOf(B.slug)<0) a.unshift(B.slug); localStorage.setItem(BC2_TRK,JSON.stringify(a.slice(0,100))); }catch(e){}
+      try{ var tok=await bc2Rpc('pa_track_building',{p_email:em,p_name:ti,p_project:(B.pin?B.pin.n:B.n),p_key:B.slug,p_url:u});   /* v9.9.99zzf: alerts */
+        if(tok&&typeof tok==='string'){ bc2TokSet(B.slug,tok); trkOk=true;
+          fetch(BC2_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify({action:'welcome',token:tok})}).catch(function(){}); } }catch(e){} }
     try{ if(typeof gtag==='function') gtag('event',kind==='track'?'track_building':'report_error',{item_id:B.slug}); }catch(e){}
-    document.getElementById('bc2mB').innerHTML='<h4>'+(kind==='track'?'You are tracking this building':'Thank you')+'</h4><p>'+(kind==='track'?'We will keep '+esc(em)+' posted when we add something new for this building.':'We will check it and reply to '+esc(em)+'.')+'</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
+    document.getElementById('bc2mB').innerHTML='<h4>'+(kind==='track'?'You are tracking this building':'Thank you')+'</h4><p>'+(kind==='track'?(trkOk?'We have emailed '+esc(em)+' a snapshot of this building. New caveats will follow after each URA release (Tuesday and Friday).':'We will keep '+esc(em)+' posted when we add something new for this building.'):'We will check it and reply to '+esc(em)+'.')+'</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
     if(kind==='track') bc2Render();
   }catch(e){ go.disabled=false; go.textContent=kind==='track'?'Track this building':'Send report'; bad('Something went wrong. Please try again.'); } }
+async function bc2Untrack(){ var B=BC2.cur; if(!B) return; var go=document.getElementById('bc2fGo'), err=document.getElementById('bc2fErr'), nm=esc(B.title||B.n);   /* v9.9.99zzf */
+  var tok=bc2TokGet(B.slug)||bc2TokGet(B.slug0); go.disabled=true; go.textContent='Stopping…';
+  try{ if(tok) await bc2Rpc('pa_untrack_building',{p_token:tok}); }catch(e){ go.disabled=false; go.textContent='Stop tracking'; err.textContent='Something went wrong. Please try again.'; err.style.display='block'; return; }
+  bc2TrkDrop([B.slug,B.slug0]);
+  document.getElementById('bc2mB').innerHTML='<h4>Tracking stopped</h4><p>You will no longer get new-caveat emails for '+nm+'.</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
+  bc2Render(); try{ if(typeof gtag==='function') gtag('event','untrack_building',{item_id:B.slug}); }catch(e){} }
+/* ?untrack=<token> from an alert email */
+(function(){ var t=''; try{ t=(new URLSearchParams(location.search).get('untrack')||'').trim(); }catch(e){} if(!/^[0-9a-f-]{36}$/i.test(t)) return;
+  window.addEventListener('load',function(){
+    try{ var q=new URLSearchParams(location.search); q.delete('untrack'); var r=q.toString(); history.replaceState(history.state,'',location.pathname+(r?'?'+r:'')+location.hash); }catch(e){}
+    bc2Rpc('pa_untrack_building',{p_token:t}).then(function(j){ var box=document.getElementById('bc2mB'), m=document.getElementById('bc2m'); if(!box||!m) return;
+      if(j&&j.key){ bc2TrkDrop([j.key]);
+        box.innerHTML='<h4>Tracking stopped</h4><p>You will no longer get new-caveat emails for '+esc(j.name||'this building')+'.</p>'+(j.url?'<a class="go" style="display:block;text-align:center;text-decoration:none" href="'+esc(j.url)+'">Open the building card</a>':'<button type="button" class="go" onclick="bc2MClose()">Done</button>'); }
+      else box.innerHTML='<h4>Already stopped</h4><p>This link is no longer active. You are not tracking this building.</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
+      m.classList.add('show'); }).catch(function(){}); }); })();
 function bc2Drag(){ var h=document.getElementById('bc2hdl'), el=document.getElementById('bc2'); if(!h||!el||h._bc2) return; h._bc2=1; var y0=null;
   h.addEventListener('click',function(){ el.classList.toggle('peek'); });
   h.addEventListener('touchstart',function(e){ y0=e.touches[0].clientY; },{passive:true});
@@ -3729,9 +3756,10 @@ function rvRender(){
   el.parentNode.classList.toggle('has-rv',!!a.length);
   if(!a.length){ el.innerHTML=''; el.style.display='none'; return; }
   el.style.display='';
-  const seenL={};   /* v9.9.99zze: one chip per label */
+  const cntL={}; a.forEach(x=>{ const k=String(x.t||maskAddress(x.n)).toLowerCase(); cntL[k]=(cntL[k]||0)+1; });   /* v9.9.99zzf: tag, do not drop */
+  const RV_TAG={ci:'C&I',landed:'Landed',nonlanded:'Condo',ec:'EC'};
   el.innerHTML=`<button type="button" class="pa-rv-ar" aria-label="Scroll left" onclick="rvScroll(-1)">\u2039</button><div class="pa-rv-row">`+
-    a.map((x,i)=>{ const lb=x.t||maskAddress(x.n), k=String(lb).toLowerCase(); if(seenL[k]) return ''; seenL[k]=1;
+    a.map((x,i)=>{ const b0=x.t||maskAddress(x.n), lb=cntL[String(b0).toLowerCase()]>1?b0+' \u00b7 '+(RV_TAG[x.s]||x.s):b0;
       return `<button type="button" class="pa-rv-c" title="Recently viewed \u00b7 open ${esc(lb)} (${esc(AC_SEG_LABEL[x.s]||'')})" onclick="rvOpen(${i})">${PA_RV_IC}${esc(lb)}</button>`; }).join('')+
     `</div><button type="button" class="pa-rv-ar" aria-label="Scroll right" onclick="rvScroll(1)">\u203a</button><button type="button" class="pa-rv-x" title="Clear recently viewed" aria-label="Clear recently viewed" onclick="rvClear()">\u00d7</button>`;
 }
