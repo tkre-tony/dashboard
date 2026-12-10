@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v48.649 (10 Dec 2026, S478: Create account with an email that already has an account now says so and switches to Sign in; no Newsroom tour on a ?return= sign-in round trip) -->
 <!-- v48.648 (10 Dec 2026, S478: NEWS id:383 Sekisui House in Singapore — 11 GLS sites since 2010, S$7.2B of land, always in a JV (Frasers 9, Far East 7); 9M FY2026 results hook) -->
 <!-- v48.647 (10 Dec 2026, S478: 'Signing you in…' cover while a ?return= sign-in link sends the visitor back) -->
 <!-- v48.646 (10 Dec 2026, S478: closing a ?return= sign-in box goes back to the page it came from; newsroom search read-only until touched, never searches an email) -->
@@ -30270,6 +30271,16 @@ async function atlasAuthSubmit(e) {
         options: { emailRedirectTo: atlasAuthRedirectUrl() }
       });
       if(result.error) throw result.error;
+      /* v48.649: an existing email comes back with no identities and no email is sent */
+      var _u = result.data && result.data.user;
+      if(_u && Array.isArray(_u.identities) && _u.identities.length === 0) {
+        atlasAuthSetBusy(false);
+        var _b = document.getElementById('atlas-auth-submit-btn'); if(_b) delete _b.dataset.origLabel;
+        atlasAuthSwitchMode('signin', true);
+        atlasAuthShowMsg('info', 'This email already has a PropertyAtlas account. Sign in below, or use Continue with Google if you signed up with Google.');
+        console.log('[ATLAS Auth] Sign-up: email already registered, switched to sign-in:', email);
+        return;
+      }
       atlasAuthShowMsg('success', 'Account created. Check your email for a confirmation link before signing in.');
       console.log('[ATLAS Auth] Sign-up success — confirmation email sent to:', email);
       atlasAuthSetBusy(false);
@@ -34991,6 +35002,9 @@ window.PA_TOUR_CLOSURE = {
   var force = false;
   try { force = new URLSearchParams(window.location.search||'').get('tour') === '1'; } catch(e){}
   try { if (!force && localStorage.getItem(KEY) === 'done') return; } catch(e){ return; }
+  /* v48.649: never on a sign-in round trip (?return=), nor while Supabase finishes a sign-in link */
+  try { if (!force && (sessionStorage.getItem('pa_return_to') ||
+        /[?&](return|code)=|access_token=/.test(location.search + location.hash))) return; } catch(e){}
   if (document.documentElement.classList.contains('article-takeover') ||
       document.body.classList.contains('article-takeover')) return;  /* newsroom article view: never */
 
