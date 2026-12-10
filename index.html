@@ -443,6 +443,8 @@ html.bc2-on #detail{display:none!important}
 .mapcol.bc2-on .map-legend{display:none}
 .bc2-hdl{display:none}
 .bc2-hd{padding:20px 22px 16px;position:relative}
+.bc2-sk{padding:6px 22px 22px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.bc2-sk i{display:block;height:46px;border-radius:10px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.10),rgba(255,255,255,.04));background-size:200% 100%;animation:bc2sk 1.2s linear infinite}
+.bc2-sk i.w{grid-column:1/-1;height:38px}@keyframes bc2sk{from{background-position:200% 0}to{background-position:-200% 0}}   /* v9.9.99zzi */
 .bc2-kick{font-size:10.5px;letter-spacing:1.5px;color:var(--bg1);font-weight:700;text-transform:uppercase;padding-right:40px}
 .bc2 h2{font-family:var(--serif);font-style:italic;font-weight:600;font-size:31px;line-height:1.06;margin:6px 40px 4px 0;color:var(--bi)}
 .bc2-addr{color:var(--bm);font-size:13px}
@@ -2915,7 +2917,14 @@ function bc2Goto(sl){
   if(RA.ready){ var a=RA.R.find(function(x){ return hit(x.n); }); if(a){ raShow(a); bc2Fly(a.lng,a.lat); return true; } } else raLoad();
   return false; }
 (function(){ var sl=''; try{ sl=(new URLSearchParams(location.search).get('b')||'').toLowerCase().trim(); }catch(e){} if(!sl) return;
-  window.addEventListener('load',function(){ var t=0; (function go(){ var ok=false; try{ ok=bc2Goto(sl); }catch(e){} if(!ok&&++t<50) setTimeout(go,300); })(); }); })();
+  function sk(){ try{ var el=document.getElementById('bc2'); if(!el||BC2.cur) return; var nm=sl.replace(/-/g,' ').replace(/\b\w/g,function(c){ return c.toUpperCase(); });   /* v9.9.99zzi: placeholder card */
+    el.innerHTML='<div class="bc2-hdl"></div><div class="bc2-hd"><div class="bc2-kick">Building card</div><h2>'+esc(nm)+'</h2><div class="bc2-addr">Loading…</div>'+
+      '<button type="button" class="bc2-x" aria-label="Close" onclick="window.BC2_SKX=1;closeDetail()">×</button></div><div class="bc2-sk"><i></i><i></i><i></i><i class="w"></i><i class="w"></i><i class="w"></i></div>';
+    bc2Show(); }catch(e){} }
+  function start(){ var t=0; (function go(){ if(window.BC2_SKX) return; var ok=false; try{ ok=bc2Goto(sl); }catch(e){} if(ok) return;
+    var el=document.getElementById('bc2'); if(!BC2.cur&&el&&!el.classList.contains('show')) sk();   /* start-up code may close the panel: keep the placeholder up */
+    if(++t<90) setTimeout(go,200); else if(!BC2.cur){ try{ bc2Hide(); }catch(e){} } })(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start(); })();
 let ENQ_CTX=null;
 function enqBlock(kind){
   return `<div class="enq-wrap"><button class="enq-cta" onclick="paEnqOpen(\'${kind}\')">Enquire about this building</button>
