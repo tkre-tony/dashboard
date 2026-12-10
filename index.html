@@ -1013,6 +1013,7 @@ html.mc-open{overflow:hidden}
 .cta-bar button:hover{border-color:var(--navy)}
 .cta-bar .cta-main{background:var(--gold);border-color:var(--gold);color:#fff}
 .cta-bar .cta-main:hover{background:#b07d1f;border-color:#b07d1f}
+.cta-bar .cta-trk{border-color:var(--navy)}.cta-bar .cta-trk.on{background:var(--navy);border-color:var(--navy);color:#fff}   /* v9.9.99zzn */
 .cta-bar .cta-bro{border:none;background:none;color:var(--g1);text-decoration:underline;padding:9px 4px}
 @media (max-width:820px){
   .cta-bar{position:fixed;left:0;right:0;bottom:0;z-index:900;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--srf);border-top:1px solid var(--bdr);box-shadow:0 -4px 14px rgba(21,35,63,.08);justify-content:center;gap:6px}
@@ -2905,9 +2906,75 @@ async function bc2Untrack(){ var B=BC2.cur; if(!B) return; var go=document.getEl
     try{ var q=new URLSearchParams(location.search); q.delete('untrack'); var r=q.toString(); history.replaceState(history.state,'',location.pathname+(r?'?'+r:'')+location.hash); }catch(e){}
     bc2Rpc('pa_untrack_building',{p_token:t}).then(function(j){ var box=document.getElementById('bc2mB'), m=document.getElementById('bc2m'); if(!box||!m) return;
       if(j&&j.key){ bc2TrkDrop([j.key]);
-        box.innerHTML='<h4>Tracking stopped</h4><p>You will no longer get new-caveat emails for '+esc(j.name||'this building')+'.</p>'+(j.url?'<a class="go" style="display:block;text-align:center;text-decoration:none" href="'+esc(j.url)+'">Open the building card</a>':'<button type="button" class="go" onclick="bc2MClose()">Done</button>'); }
+        box.innerHTML='<h4>Tracking stopped</h4><p>You will no longer get new-caveat emails for '+esc(j.name||(/^r-/.test(j.key)?'this project':'this building'))+'.</p>'+(j.url?'<a class="go" style="display:block;text-align:center;text-decoration:none" href="'+esc(j.url)+'">'+(/^r-/.test(j.key)?'Open the project page':'Open the building card')+'</a>':'<button type="button" class="go" onclick="bc2MClose()">Done</button>'); }
       else box.innerHTML='<h4>Already stopped</h4><p>This link is no longer active. You are not tracking this building.</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
       m.classList.add('show'); }).catch(function(){}); }); })();
+/* v9.9.99zzn (S478): Track for condos, apartments and ECs, on the project page. Same form, emails and token as the C&I card.
+   Key r-<project-slug>-d<district>: some condo names exist in more than one district. Landed: a later phase (district / tenure / street trackers). */
+var RT_PEND=null;   /* a token from an email link (?p=…&t=…), matched to the project once its page opens */
+function rtIs(p){ return !!(p&&p.res&&RR_TYPES[p.t]); }
+function rtDi(p){ var d=p&&p.di!=null?parseInt(String(p.di).replace(/\D/g,''),10):NaN; return isFinite(d)&&d>0?d:null; }
+function rtKey(p){ var d=rtDi(p); return 'r-'+bc2Slug(p.n)+(d?'-d'+d:''); }
+function rtName(p){ return String((p&&p.n)||'').toLowerCase().replace(/(^|[\s(\-\/@&])([a-z])/g,function(m,a,c){ return a+c.toUpperCase(); }); }
+function rtPath(p){ var u=null; try{ u=paProjUrl(p); }catch(e){} if(u&&u.indexOf('?')>=0) return '/'+u.slice(u.indexOf('?'));
+  var d=rtDi(p); return '/?project='+encodeURIComponent(p.n)+'&seg='+(p.t==='Executive Condominium'?'ec':'nonlanded')+(d?'&d='+d:''); }
+function rtBtnHTML(p){ if(!rtIs(p)) return ''; try{ rtUnlCheck(p); }catch(e){}
+  var on=bc2Tracked(rtKey(p));
+  return '<button class="cta-trk'+(on?' on':'')+'" onclick="rtForm(\''+(on?'untrack':'track')+'\')" title="'+(on?'You get an email when a new caveat is lodged here':'Get an email when a new caveat is lodged here')+'">'+(on?'Tracking ✓':'Track this project')+'</button>'; }
+function rtRefresh(p){ try{ if(BF_OPEN&&CUR_PIN===p) renderBuildingFull(); }catch(e){} }
+function rtUnlCheck(p){ var k=rtKey(p), tok=bc2TokGet(k)||RT_PEND; if(!tok||p._rtTok===tok) return; p._rtTok=tok;
+  bc2Rpc('pa_track_card',{p_token:tok}).then(function(j){ if(!j) return;
+    if(j.active===false){ bc2TrkDrop([j.key||k]); if(RT_PEND===tok) RT_PEND=null; rtRefresh(p); return; }
+    if(j.key&&RT_PEND===tok){ bc2TokSet(j.key,tok); try{ var a=JSON.parse(localStorage.getItem(BC2_TRK)||'[]')||[]; if(a.indexOf(j.key)<0){ a.unshift(j.key); localStorage.setItem(BC2_TRK,JSON.stringify(a.slice(0,100))); } }catch(e){} RT_PEND=null; }
+    if(j.member&&j.key===k) window.PA_UNL[p.n]=1;
+    rtRefresh(p); }).catch(function(){}); }
+function rtSignUp(){ var p=CUR_PIN; if(!rtIs(p)) return; var e=document.getElementById('bc2fE'), em=e?String(e.value||'').trim():'';
+  try{ if(typeof gtag==='function') gtag('event','sign_up_start',{method:'track_form',item_id:rtKey(p)}); }catch(x){}
+  location.href='/newsroom/?return='+encodeURIComponent(rtPath(p)+'&track=1')+'&mode=signup'+(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)?'&email='+encodeURIComponent(em):''); }
+function rtForm(kind){ var p=CUR_PIN; if(!rtIs(p)) return; var nm=esc(rtName(p)), box=document.getElementById('bc2mB'), m=document.getElementById('bc2m'); if(!box||!m) return;
+  if(kind==='untrack'){ box.innerHTML='<h4>Stop tracking '+nm+'?</h4><p>You will stop getting new-caveat emails for this project. You can track it again any time.</p>'+
+      '<button type="button" class="go" id="bc2fGo" onclick="rtUntrack()">Stop tracking</button><div class="err" id="bc2fErr"></div>';
+    m.classList.add('show'); return; }
+  box.innerHTML='<h4>Track '+nm+'</h4><p>We will email you every new caveat lodged at this project, after each URA release (Tuesday and Friday), with the price, where it sits against recent deals and a price chart. Un-track any time from the email or this button.</p>'+
+    (isMember()&&paSessEmail()?'<p class="bc2-mem">✓ Signed in as <b>'+esc(paSessEmail())+'</b>: your alerts show full unit numbers.</p>'
+      :'<p class="bc2-mem">Tip: <a href="#" onclick="rtSignUp();return false;">sign up free</a> with the same email and your alerts show full unit numbers (otherwise masked).</p>')+
+    '<label for="bc2fE">Email</label><input id="bc2fE" type="email" autocomplete="email" value="'+esc(isMember()?paSessEmail():'')+'"><label for="bc2fN">Name (optional)</label><input id="bc2fN" autocomplete="name">'+
+    '<button type="button" class="go" id="bc2fGo" onclick="rtSend()">Track this project</button><div class="err" id="bc2fErr"></div>';
+  m.classList.add('show'); setTimeout(function(){ var f=document.getElementById('bc2fE'); if(f) f.focus(); },60); }
+async function rtSend(){ var p=CUR_PIN, ok=false; if(!rtIs(p)) return;
+  var E=document.getElementById('bc2fE'), em=(E&&E.value||'').trim(), N=document.getElementById('bc2fN'), err=document.getElementById('bc2fErr'), go=document.getElementById('bc2fGo');
+  function bad(t){ err.textContent=t; err.style.display='block'; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return bad('Please enter a valid email address.');
+  err.style.display='none'; go.disabled=true; go.textContent='Sending…';
+  var key=rtKey(p), nm=rtName(p), u=location.origin+rtPath(p);
+  var payload={reit:'PropertyAtlas Track',asset_addr:nm,unit_ref:'Track request · '+key,lead_name:(N&&N.value.trim())||'Project tracker',lead_company:null,lead_email:em,lead_phone:null,
+    lead_message:'Track this project: '+nm+'\n'+u};
+  try{ fetch(SUPA_REST+'/leads',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON,'Prefer':'return=minimal'},body:JSON.stringify(payload)}).catch(function(){});
+    fetch('https://xywgocvjuygudzrduvwr.supabase.co/functions/v1/lead-capture',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(payload)}).catch(function(){}); }catch(e){}
+  try{ var tok=await bc2Rpc('pa_track_building',{p_email:em,p_name:nm,p_project:p.n,p_key:key,p_url:u,p_segment:'res',p_district:rtDi(p)});
+    if(tok&&typeof tok==='string'){ ok=true; bc2TokSet(key,tok); p._rtTok=tok;
+      try{ var a=JSON.parse(localStorage.getItem(BC2_TRK)||'[]')||[]; if(a.indexOf(key)<0) a.unshift(key); localStorage.setItem(BC2_TRK,JSON.stringify(a.slice(0,100))); }catch(e){}
+      fetch(BC2_FN,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify({action:'welcome',token:tok})}).catch(function(){}); } }catch(e){}
+  if(!ok){ go.disabled=false; go.textContent='Track this project'; return bad('Something went wrong. Please try again.'); }
+  try{ if(typeof gtag==='function') gtag('event','track_building',{item_id:key,segment:'res'}); }catch(e){}
+  document.getElementById('bc2mB').innerHTML='<h4>You are tracking this project</h4><p>We have emailed '+esc(em)+' a snapshot of '+esc(nm)+'. New caveats will follow after each URA release (Tuesday and Friday).</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
+  rtRefresh(p); }
+async function rtUntrack(){ var p=CUR_PIN; if(!rtIs(p)) return; var go=document.getElementById('bc2fGo'), err=document.getElementById('bc2fErr'), key=rtKey(p), tok=bc2TokGet(key);
+  go.disabled=true; go.textContent='Stopping…';
+  try{ if(tok) await bc2Rpc('pa_untrack_building',{p_token:tok}); }catch(e){ go.disabled=false; go.textContent='Stop tracking'; err.textContent='Something went wrong. Please try again.'; err.style.display='block'; return; }
+  bc2TrkDrop([key]); p._rtTok=null;
+  document.getElementById('bc2mB').innerHTML='<h4>Tracking stopped</h4><p>You will no longer get new-caveat emails for '+esc(rtName(p))+'.</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
+  rtRefresh(p); try{ if(typeof gtag==='function') gtag('event','untrack_building',{item_id:key}); }catch(e){} }
+/* ?p=<slug>&t=<token> (or ?project=…&t=) from a residential alert email: keep the token until the project page opens */
+(function(){ try{ var q=new URLSearchParams(location.search), t=(q.get('t')||'').trim(); if(q.get('b')||!/^[0-9a-f-]{36}$/i.test(t)||!(q.get('p')||q.get('project'))) return;
+  RT_PEND=t; q.delete('t'); var r=q.toString(); history.replaceState(history.state,'',location.pathname+(r?'?'+r:'')+location.hash); }catch(e){} })();
+/* ?p=<slug>&track=1 after signing up from the project Track form: open the form once the page is up and signed in */
+(function(){ var q; try{ q=new URLSearchParams(location.search); if(q.get('track')!=='1'||q.get('b')||!(q.get('p')||q.get('project'))) return;
+    q.delete('track'); var r=q.toString(); history.replaceState(history.state,'',location.pathname+(r?'?'+r:'')+location.hash); }catch(e){ return; }
+  var n=0; (function go(){ var p=(typeof CUR_PIN!=='undefined')?CUR_PIN:null;
+    if(typeof BF_OPEN!=='undefined'&&BF_OPEN&&rtIs(p)){ try{ if(!isMember()&&paHasSess()) window.currentUserTier='free'; }catch(e){}
+      if(isMember()&&!bc2Tracked(rtKey(p))){ rtForm('track'); return; } if(isMember()||n>150) return; }
+    if(++n<200) setTimeout(go,300); })(); })();
 function bc2Drag(){ var h=document.getElementById('bc2hdl'), el=document.getElementById('bc2'); if(!h||!el||h._bc2) return; h._bc2=1; var y0=null;
   h.addEventListener('click',function(){ el.classList.toggle('peek'); });
   h.addEventListener('touchstart',function(e){ y0=e.touches[0].clientY; },{passive:true});
@@ -8501,7 +8568,7 @@ function ctaBarHTML(){
   const p=CUR_PIN; if(!p) return '';
   return `<div class="cta-bar"><button class="cta-main" onclick="ctaOpen('value')">What’s my unit worth?</button>`+
     `<button onclick="ctaOpen('sell')">Sell</button><button onclick="ctaOpen('buy')">Buy</button><button onclick="ctaOpen('lease')">Lease</button>`+
-    (RR_TYPES[p.t]?`<button class="cta-bro" onclick="ctaBroOpen()">Have the e-brochure? Share it</button>`:'')+`</div>`;
+    rtBtnHTML(p)+(RR_TYPES[p.t]?`<button class="cta-bro" onclick="ctaBroOpen()">Have the e-brochure? Share it</button>`:'')+`</div>`;
 }
 function ctaUnits(){
   try{ const k=(typeof umixProject==='function')?umixProject():null;
@@ -10675,7 +10742,7 @@ window.PA_TOUR_CLOSURE = {
   /* ---- trigger gate ---- */
   var force = false;
   try { force = new URLSearchParams(window.location.search||'').get('tour') === '1'; } catch(e){}
-  try { if (!force && /[?&]project=/.test(window.location.search||'')) return; } catch(e){}   /* v9.9.98zzzz: arrived for one project */
+  try { if (!force && /[?&](?:project|p|b|untrack)=/.test(window.location.search||'')) return; } catch(e){}   /* v9.9.98zzzz: arrived for one project; v9.9.99zzn: ?p= ?b= ?untrack= too */
   try { if (!force && localStorage.getItem(KEY) === 'done') return; } catch(e){ return; }
   if (document.documentElement.classList.contains('article-takeover') ||
       document.body.classList.contains('article-takeover')) return;  /* newsroom article view: never */
