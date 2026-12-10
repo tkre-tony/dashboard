@@ -1229,7 +1229,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div class="sidebar">
     <div class="sb-filters">
       <div class="sb-search">
-        <input id="q" placeholder="Search building or address…" autocomplete="off" spellcheck="false"/>
+        <input id="q" placeholder="Search building or address…" autocomplete="off" spellcheck="false" readonly onpointerdown="this.removeAttribute('readonly')" ontouchstart="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')"/>
         <button class="btn" onclick="if(!soTry()){acAutoSeg();apply();paSearchDive();}">Search</button>
         <button class="btn sec" onclick="clearAll()">Clear</button>
         <div class="ac" id="ac"></div>
@@ -2894,8 +2894,9 @@ async function bc2Untrack(){ var B=BC2.cur; if(!B) return; var go=document.getEl
 /* ?b=<key>&track=1 after signing up from the Track form: open the Track form once the card is up (v9.9.99zzj) */
 (function(){ var q, b=''; try{ q=new URLSearchParams(location.search); if(q.get('track')!=='1') return; b=(q.get('b')||'').toLowerCase().trim();
     q.delete('track'); var r=q.toString(); history.replaceState(history.state,'',location.pathname+(r?'?'+r:'')+location.hash); }catch(e){ return; } if(!b) return;
-  var n=0; (function go(){ var B=BC2.cur; if(B&&(B.slug===b||B.slug0===b)){ if(isMember()&&!(bc2Tracked(B.slug)||bc2Tracked(B.slug0))) bc2Form('track'); return; }
-    if(++n<80) setTimeout(go,300); })(); })();
+  var n=0; (function go(){ var B=BC2.cur; if(B&&(B.slug===b||B.slug0===b)){ try{ if(!isMember()&&typeof detectSession==='function') detectSession(); }catch(e){}   /* v9.9.99zzk */
+      if(isMember()&&!(bc2Tracked(B.slug)||bc2Tracked(B.slug0))){ bc2Form('track'); return; } if(isMember()||n>150) return; }
+    if(++n<200) setTimeout(go,300); })(); })();
 /* ?untrack=<token> from an alert email */
 (function(){ var t=''; try{ t=(new URLSearchParams(location.search).get('untrack')||'').trim(); }catch(e){} if(!/^[0-9a-f-]{36}$/i.test(t)) return;
   window.addEventListener('load',function(){
