@@ -1013,7 +1013,7 @@ html.mc-open{overflow:hidden}
 .cta-bar button:hover{border-color:var(--navy)}
 .cta-bar .cta-main{background:var(--gold);border-color:var(--gold);color:#fff}
 .cta-bar .cta-main:hover{background:#b07d1f;border-color:#b07d1f}
-.cta-bar .cta-trk{border-color:var(--navy)}.cta-bar .cta-trk.on{background:var(--navy);border-color:var(--navy);color:#fff}   /* v9.9.99zzn */
+.cta-bar .cta-trk{display:inline-flex;align-items:center;gap:7px;background:#1f63e0;border-color:#1f63e0;color:#fff;box-shadow:0 2px 10px rgba(31,99,224,.35)}.cta-bar .cta-trk:hover{background:#174fb8;border-color:#174fb8}.cta-bar .cta-trk.on{background:#0f8a55;border-color:#0f8a55;box-shadow:0 2px 10px rgba(15,138,85,.3)}.cta-bar .cta-trk.on:hover{background:#0b6e43;border-color:#0b6e43}.cta-bar .cta-trk svg{flex:none}   /* v9.9.99zzn, v9.9.99zzo: brighter */
 .cta-bar .cta-bro{border:none;background:none;color:var(--g1);text-decoration:underline;padding:9px 4px}
 @media (max-width:820px){
   .cta-bar{position:fixed;left:0;right:0;bottom:0;z-index:900;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--srf);border-top:1px solid var(--bdr);box-shadow:0 -4px 14px rgba(21,35,63,.08);justify-content:center;gap:6px}
@@ -2920,7 +2920,7 @@ function rtPath(p){ var u=null; try{ u=paProjUrl(p); }catch(e){} if(u&&u.indexOf
   var d=rtDi(p); return '/?project='+encodeURIComponent(p.n)+'&seg='+(p.t==='Executive Condominium'?'ec':'nonlanded')+(d?'&d='+d:''); }
 function rtBtnHTML(p){ if(!rtIs(p)) return ''; try{ rtUnlCheck(p); }catch(e){}
   var on=bc2Tracked(rtKey(p));
-  return '<button class="cta-trk'+(on?' on':'')+'" onclick="rtForm(\''+(on?'untrack':'track')+'\')" title="'+(on?'You get an email when a new caveat is lodged here':'Get an email when a new caveat is lodged here')+'">'+(on?'Tracking ✓':'Track this project')+'</button>'; }
+  return '<button class="cta-trk'+(on?' on':'')+'" onclick="rtForm(\''+(on?'untrack':'track')+'\')" title="'+(on?'You get an email when a new caveat is lodged here':'Get an email when a new caveat is lodged here')+'">'+(on?'✓ Tracking':'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Track this project')+'</button>'; }   /* v9.9.99zzo: bell */
 function rtRefresh(p){ try{ if(BF_OPEN&&CUR_PIN===p) renderBuildingFull(); }catch(e){} }
 function rtUnlCheck(p){ var k=rtKey(p), tok=bc2TokGet(k)||RT_PEND; if(!tok||p._rtTok===tok) return; p._rtTok=tok;
   bc2Rpc('pa_track_card',{p_token:tok}).then(function(j){ if(!j) return;
@@ -9449,6 +9449,7 @@ const qEl=document.getElementById('q');
 qEl.addEventListener('input',()=>{acItems=buildSuggest(qEl.value);acActive=-1;renderAC();});
 /* v9.9.78b (S454): preload residential suggestion lists so the first keystroke already finds condo / landed / EC names */
 function resAcPreload(){ ['nonlanded','landed','ec'].forEach(function(g){ if(!RES_AC[g]) resAcLoad(g); }); }
+window.addEventListener('load',function(){ setTimeout(function(){ try{ resAcPreload(); }catch(e){} },2500); });   /* v9.9.99zzo: names ready before the first keystroke */
 qEl.addEventListener('focus',resAcPreload);
 setTimeout(function(){ (window.requestIdleCallback||function(f){f();})(resAcPreload); },2500);
 qEl.addEventListener('keydown',e=>{
