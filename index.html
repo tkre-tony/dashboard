@@ -2935,7 +2935,7 @@ function bc2Goto(sl){
   var opened=0;   /* v9.9.99zzl */
   function keep(){ var el=document.getElementById('bc2'); if(!BC2.cur&&el&&!el.classList.contains('show')) sk(); }
   function go(){ if(window.BC2_SKX) return; var ok=false; try{ ok=bc2Goto(sl); }catch(e){}
-    if(ok){ opened=opened||Date.now(); guard(); return; } keep(); if(++t<120) setTimeout(go,250); else if(!BC2.cur){ try{ bc2Hide(); }catch(e){} } }
+    if(ok){ try{ PA_DIVE_UNTIL=Date.now()+15000; }catch(e){} opened=opened||Date.now(); guard(); return; }   /* v9.9.99zzm */ keep(); if(++t<120) setTimeout(go,250); else if(!BC2.cur){ try{ bc2Hide(); }catch(e){} } }
   function guard(){ setTimeout(function(){ if(window.BC2_SKX) return; if(!BC2.cur){ keep(); t=0; go(); return; } if(Date.now()-opened<6000) guard(); },400); }
   var t=0;
   function startNow(){ keep(); }
