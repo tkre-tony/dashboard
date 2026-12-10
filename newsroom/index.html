@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v48.646 (10 Dec 2026, S478: closing a ?return= sign-in box goes back to the page it came from; newsroom search read-only until touched, never searches an email) -->
 <!-- v48.645 (10 Dec 2026, S478: sign-up — Google first in the sign-in box; ?return= survives email/Google redirects; &mode=signup and &email= pre-fill; search box ignores browser autofill) -->
 <!-- v48.644 (9 Dec 2026, S475: TALENT_DATA centurion-corp-board-wong-sm-26 filled from SGX Announcement of Appointment (Rule 704(7)), 9 Dec 2026 — NUHS Group CFO, age 62) -->
 <!-- v48.643 (9 Dec 2026, S475: TALENT_DATA Centurion board changes w.e.f. 1 Jan 2027 — AC renamed Audit and Risk Committee; Lee Wei Loon Lead ID + ARC Chairman; Tan Poh Hong steps back to Independent Director; Kong RC Chairman; Chan NC Chairman; Khoo joins NC; new record Wong Soo Min; Owi Kek Hean marked retired) -->
@@ -4403,7 +4404,7 @@ body.article-takeover .ed-foot{display:none!important}
   <div class="wrap datestrip-inner">
     <div class="datestrip-left" id="datestrip-left">— · — · Singapore</div>
     <!-- v48.638 (S466): newsroom keyword search -->
-    <div class="nr-sbox" id="nr-sbox" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg><input id="nr-q" type="search" placeholder="Search the newsroom" aria-label="Search newsroom articles" autocomplete="off" spellcheck="false" enterkeyhint="search"><kbd>/</kbd><button type="button" class="nr-sx" id="nr-sx" aria-label="Clear search">&times;</button></div>
+    <div class="nr-sbox" id="nr-sbox" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg><input id="nr-q" type="search" placeholder="Search the newsroom" aria-label="Search newsroom articles" autocomplete="off" spellcheck="false" enterkeyhint="search" readonly><kbd>/</kbd><button type="button" class="nr-sx" id="nr-sx" aria-label="Clear search">&times;</button></div>
   </div>
 </div>
 
@@ -30114,7 +30115,8 @@ function atlasOpenLoginModal(initialMode) {
 }
 
 function atlasCloseLoginModal() {
-  try{ sessionStorage.removeItem('pa_return_to'); }catch(_){}
+  try{ var _back=sessionStorage.getItem('pa_return_to'); sessionStorage.removeItem('pa_return_to');   /* v48.646: back to where they started */
+    if(_back&&/^\/(?!\/)/.test(_back)&&!window.atlasCurrentUser){ location.replace(_back); return; } }catch(_){}
   var overlay = document.getElementById('atlas-auth-overlay');
   if(overlay) overlay.classList.remove('open');
 }
@@ -35221,7 +35223,7 @@ window.PA_TOUR_CLOSURE = {
     list.insertAdjacentHTML('beforeend', RES.slice(SHOWN,SHOWN+PAGE).map(row).join('')); SHOWN=Math.min(RES.length,SHOWN+PAGE);
     var b=document.getElementById('nr-sr-more'); if(b) b.style.display=SHOWN<RES.length?'':'none'; }
   function setUrl(q){ try{ var u=new URL(location.href); if(q) u.searchParams.set('q',q); else u.searchParams.delete('q'); history.replaceState(history.state,'',u.pathname+u.search+u.hash); }catch(e){} }
-  function run(raw){ Q=String(raw||'').trim(); box.classList.toggle('has-q', !!inp.value); setUrl(Q.length>=2?Q:'');
+  function run(raw){ Q=String(raw||'').trim(); if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(Q)){ inp.value=''; Q=''; }   /* v48.646: never search an email */ box.classList.toggle('has-q', !!inp.value); setUrl(Q.length>=2?Q:'');
     if(Q.length<2){ main.classList.remove('nr-searching'); sec.hidden=true; sec.innerHTML=''; return; }
     TERMS=terms(Q); var top=[], rest=[];
     build().forEach(function(r){ if(!TERMS.every(function(t){ return r.all.indexOf(t)>-1; })) return;
@@ -35239,6 +35241,8 @@ window.PA_TOUR_CLOSURE = {
     clearTimeout(GT); GT=setTimeout(function(){ try{ if(window.gtag&&Q.length>=2) gtag('event','search',{search_term:Q}); }catch(e){} },1500); }
   function clear(){ inp.value=''; run(''); inp.focus(); }
   var TOUCHED=false; ['keydown','paste','drop','compositionstart'].forEach(function(ev){ inp.addEventListener(ev,function(){ TOUCHED=true; }); });   /* v48.645 */
+  ['pointerdown','touchstart','focus'].forEach(function(ev){ inp.addEventListener(ev,function(){ inp.removeAttribute('readonly'); },{passive:true}); });   /* v48.646 */
+  function isMail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||'').trim()); }
   inp.addEventListener('input', function(){ if(!TOUCHED){ inp.value=''; box.classList.remove('has-q'); return; } clearTimeout(T); var v=inp.value; box.classList.toggle('has-q', !!v); T=setTimeout(function(){ run(v); }, 140); });
   inp.addEventListener('keydown', function(e){ if(e.key==='Escape'){ e.preventDefault(); clear(); } else if(e.key==='Enter'){ clearTimeout(T); run(inp.value); } });
   var x=document.getElementById('nr-sx'); if(x) x.addEventListener('click', clear);
