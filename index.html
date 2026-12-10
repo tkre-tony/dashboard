@@ -2374,8 +2374,10 @@ function esc(s){return(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':
 // Public (logged-out) sees masked addresses. Any logged-in tier (free/salesperson/subscriber/master) sees full.
 // In staging there is no real auth: window.currentUserTier defaults to undefined (public). The Sign in / Sign out
 // link toggles it locally so both states can be previewed. Production wires this to real Supabase auth.
+function paUnlNow(){ try{ return !!(window.PA_UNL&&typeof CUR_PIN!=='undefined'&&CUR_PIN&&window.PA_UNL[CUR_PIN.n]); }catch(e){ return false; } }   /* v9.9.99zzh */
 function maskAddress(addr){
   if(!addr||typeof addr!=='string')return addr||'-';
+  if(paUnlNow())return addr;
   if(window.currentUserTier==='free'||window.currentUserTier==='salesperson'||
      window.currentUserTier==='subscriber'||window.currentUserTier==='master')return addr;
   var unitRe=/(#[A-Za-z0-9]+-)([A-Za-z0-9]+)/;            // strata: mask trailing unit block after dash
@@ -2386,6 +2388,7 @@ function maskAddress(addr){
 }
 function maskNote(t){
   if(!t||typeof t!=='string')return t||'';
+  if(paUnlNow())return t;
   if(window.currentUserTier==='free'||window.currentUserTier==='salesperson'||
      window.currentUserTier==='subscriber'||window.currentUserTier==='master')return t;
   return t.replace(/\b\d+[A-Za-z]?(?=\s+[A-Z]{2})/g,'***');   // mask house numbers embedded in lineage notes
@@ -2633,6 +2636,12 @@ function bc2TokAll(){ try{ return JSON.parse(localStorage.getItem(BC2_TOK)||'{}'
 function bc2TokGet(k){ return k?bc2TokAll()[k]||null:null; }
 function bc2TokSet(k,t){ try{ var a=bc2TokAll(); if(t) a[k]=t; else delete a[k]; localStorage.setItem(BC2_TOK,JSON.stringify(a)); }catch(e){} }
 function bc2TrkDrop(keys){ try{ var a=JSON.parse(localStorage.getItem(BC2_TRK)||'[]')||[]; a=a.filter(function(x){ return keys.indexOf(x)<0; }); localStorage.setItem(BC2_TRK,JSON.stringify(a)); }catch(e){} keys.forEach(function(k){ bc2TokSet(k,null); }); }
+window.PA_UNL=window.PA_UNL||{};   /* v9.9.99zzh: project names unlocked by a member's track token (this visit only) */
+function bc2UnlCheck(B){ if(!B||!B.pin) return; var tok=bc2TokGet(B.slug)||bc2TokGet(B.slug0); if(!tok||B.unlTok===tok) return; B.unlTok=tok;
+  bc2Rpc('pa_track_card',{p_token:tok}).then(function(j){ if(!j) return;
+    if(j.active===false){ bc2TrkDrop([B.slug,B.slug0]); if(BC2.cur===B) bc2Render(); return; }
+    if(j.member){ window.PA_UNL[B.pin.n]=1; B.unl=1; if(BC2.cur===B) bc2Render();
+      try{ if(typeof BF_OPEN!=='undefined'&&BF_OPEN&&typeof renderBuildingFull==='function') renderBuildingFull(); }catch(e){} } }).catch(function(){}); }
 function bc2Rpc(fn,args){ return fetch(SUPA_REST+'/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+SUPA_ANON},body:JSON.stringify(args)}).then(function(r){ return r.ok?r.json():Promise.reject(r.status); }); }
 function bc2Slug(n){ return String(n||'').toLowerCase().replace(/&/g,' and ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80); }
 function bc2Norm(n){ return String(n||'').toUpperCase().replace(/&/g,' AND ').replace(/[^A-Z0-9]+/g,' ').trim(); }
@@ -2664,7 +2673,9 @@ function bc2Collect(B){
   if(B.h&&B.pin){ try{ rvTitle(B.pin.n,B.h.name); }catch(e){}
     var setQ=function(){ try{ var qi=document.getElementById('q'), hn=String(B.h.name||''), qv=bc2Norm(qi&&qi.value), pn=bc2Norm(B.pin.n);   /* v9.9.99zzf */
       if(qi&&hn&&qv&&pn.indexOf(bc2Norm(hn))>=0&&(qv===pn||pn.indexOf(qv)===0||qv.indexOf(pn)===0)) qi.value=hn; }catch(e){} };
-    setQ(); setTimeout(function(){ if(BC2.cur===B) setQ(); },450); } }
+    setQ(); setTimeout(function(){ if(BC2.cur===B) setQ(); },450); }
+  if(B.pin&&window.PA_UNL[B.pin.n]) B.unl=1;
+  try{ bc2UnlCheck(B); }catch(e){} }
 function bc2Open(seed){
   var src=seed.so||seed.ra||seed.pin; if(!src) return;
   var B={seq:++BC2.seq,pin:seed.pin||null,so:seed.so||null,raSeed:seed.ra||null,n:src.n||'',lat:src.lat,lng:src.lng,zone:null};
@@ -2734,7 +2745,9 @@ function bc2Html(B){
       if(val&&r0.nla&&!part) K.push(['S$'+Math.round(val*1e6/(r0.nla*10.7639)).toLocaleString(),'psf NLA on valuation (PA calc)']);
       var oc=S0.qo!=null&&S0.qo!==''?S0.qo:r0.o, od=S0.qo!=null&&S0.qo!==''?S0.qd:S0.od;
       if(oc!=null&&oc!=='') K.push([oc+'%','Occupancy'+(od?' · '+od:'')]); }
-    else if(p&&p.d){ K.push([(+p.d).toLocaleString(),'Caveats (REALIS)']); if(p.p) K.push([isFinite(+p.p)?'S$'+(+p.p).toLocaleString():psf(p.p),psfLab(p)]); if(p.ls) K.push([fmtSD(p.ls),'Last deal']); } }
+    else if(p&&p.d){ K.push([(+p.d).toLocaleString(),'Caveats (REALIS)']); var m12=(B.h||p.tt===1)?null:bc2Med12(p);   /* v9.9.99zzh */
+      if(m12) K.push(['S$'+m12.toLocaleString(),'12-mo median psf'+(p.p&&isFinite(+p.p)?' · all-time S$'+(+p.p).toLocaleString():'')]);
+      else if(p.p) K.push([isFinite(+p.p)?'S$'+(+p.p).toLocaleString():psf(p.p),psfLab(p)]); if(p.ls) K.push([fmtSD(p.ls),'Last deal']); } }
   var kL=K.reduce(function(a,k){ return Math.max(a,String(k[0]).length); },0), kF=K.length<3?22:kL>10?15:kL>8?17:kL>6?19:21;   /* v9.9.99zzc */
   if(K.length) o.push('<div class="bc2-kpis" style="grid-template-columns:repeat('+K.length+',auto)">'+K.map(function(k){ return '<div class="bc2-kpi"><b style="font-size:'+kF+'px" title="'+esc(String(k[0]))+'">'+esc(String(k[0]))+'</b><span>'+esc(k[1]||'')+'</span></div>'; }).join('')+'</div>');
   /* Owners on record */
@@ -2804,6 +2817,9 @@ function bc2Html(B){
     (tags?' <b>Disclosed</b> = stated by the owner or in a filing. <b>Inferred</b> = a PropertyAtlas link between records.':'')+'</p></div>');
   return o.join('');
 }
+function bc2Med12(p){ try{ if(CUR_PIN!==p||BLD_TXN_KEY!==p.n||!BLD_TXNS) return null; var c0=Date.now()-365*864e5;   /* v9.9.99zzh: same window as the alert email */
+  var v=BLD_TXNS.filter(function(c){ return c.sdRaw&&new Date(c.sdRaw).getTime()>=c0&&+c.psf>0; }).map(function(c){ return +c.psf; }).sort(function(a,b){ return a-b; });
+  if(v.length<3) return null; var h=v.length>>1; return Math.round(v.length%2?v[h]:(v[h-1]+v[h])/2); }catch(e){ return null; } }
 function bc2CavHtml(p){
   if(!p.d&&!(CUR_PIN===p&&BLD_TXNS&&BLD_TXNS.length)) return '';
   if(CUR_PIN!==p||BLD_TXN_KEY!==p.n||!BLD_TXNS) return '<div class="bc2-note">Loading caveats…</div>';
@@ -2813,10 +2829,10 @@ function bc2CavHtml(p){
       var a=sameAddr(c.n,c.addr)?(c.t||''):maskAddress(c.addr||'');
       return '<div class="bc2-cv"><div class="l1"><span>'+esc(c.sd||'')+'</span><b>'+fmtPrice(c.pr)+'</b></div><div class="l2"><span>'+esc(a||c.t||'')+'</span><span>'+(hd?'':(c.psf?'S$'+Math.round(c.psf).toLocaleString()+' psf':'—')+(c.area?' · '+Number(c.area).toLocaleString()+' sf':''))+'</span></div></div>'; }).join('')+
     (hd?'<div class="bc2-note">psf not shown: these caveats may cover land or a part interest.</div>':'')+
+    (BC2.cur&&BC2.cur.unl&&!isMember()?'<div class="bc2-note">Full unit numbers shown because you track this building with your PropertyAtlas account.</div>':'')+
     '<button type="button" class="bc2-more" onclick="openBuildingFull()">All '+R.length.toLocaleString()+' caveat'+(R.length===1?'':'s')+', charts &amp; P&amp;L →</button>';
 }
-function bc2Cav(){ var B=BC2.cur; if(!B||!B.pin) return; var el=document.getElementById('bc2-cav');
-  if(el) el.innerHTML=bc2CavHtml(B.pin); else bc2Render(); }
+function bc2Cav(){ var B=BC2.cur; if(!B||!B.pin) return; bc2Render(); }   /* v9.9.99zzh: KPIs use the loaded caveats too */
 function bc2Url(B){ return location.origin+location.pathname+'?b='+encodeURIComponent(B.slug); }
 function bc2Toast(t){ var d=document.createElement('div'); d.className='bc2-toast'; d.textContent=t; document.body.appendChild(d); setTimeout(function(){ d.remove(); },2200); }
 function bc2Share(){ var B=BC2.cur; if(!B) return; var u=bc2Url(B), ti=(B.title||(B.pin?maskAddress(B.pin.n):B.n))+' | PropertyAtlas';
@@ -2866,6 +2882,10 @@ async function bc2Untrack(){ var B=BC2.cur; if(!B) return; var go=document.getEl
   bc2TrkDrop([B.slug,B.slug0]);
   document.getElementById('bc2mB').innerHTML='<h4>Tracking stopped</h4><p>You will no longer get new-caveat emails for '+nm+'.</p><button type="button" class="go" onclick="bc2MClose()">Done</button>';
   bc2Render(); try{ if(typeof gtag==='function') gtag('event','untrack_building',{item_id:B.slug}); }catch(e){} }
+/* ?b=<key>&t=<token> from an alert email: remember the track on this device (v9.9.99zzh) */
+(function(){ try{ var q=new URLSearchParams(location.search), t=(q.get('t')||'').trim(), b=(q.get('b')||'').trim(); if(!b||!/^[0-9a-f-]{36}$/i.test(t)) return;
+  bc2TokSet(b,t); var a=JSON.parse(localStorage.getItem(BC2_TRK)||'[]')||[]; if(a.indexOf(b)<0){ a.unshift(b); localStorage.setItem(BC2_TRK,JSON.stringify(a.slice(0,100))); }
+  q.delete('t'); var r=q.toString(); history.replaceState(history.state,'',location.pathname+(r?'?'+r:'')+location.hash); }catch(e){} })();
 /* ?untrack=<token> from an alert email */
 (function(){ var t=''; try{ t=(new URLSearchParams(location.search).get('untrack')||'').trim(); }catch(e){} if(!/^[0-9a-f-]{36}$/i.test(t)) return;
   window.addEventListener('load',function(){
