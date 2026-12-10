@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v48.647 (10 Dec 2026, S478: 'Signing you in…' cover while a ?return= sign-in link sends the visitor back) -->
 <!-- v48.646 (10 Dec 2026, S478: closing a ?return= sign-in box goes back to the page it came from; newsroom search read-only until touched, never searches an email) -->
 <!-- v48.645 (10 Dec 2026, S478: sign-up — Google first in the sign-in box; ?return= survives email/Google redirects; &mode=signup and &email= pre-fill; search box ignores browser autofill) -->
 <!-- v48.644 (9 Dec 2026, S475: TALENT_DATA centurion-corp-board-wong-sm-26 filled from SGX Announcement of Appointment (Rule 704(7)), 9 Dec 2026 — NUHS Group CFO, age 62) -->
@@ -30075,6 +30076,10 @@ window.atlasAuthState = window.atlasAuthState || { mode: 'signin', method: 'pass
     var _md=q.get('mode')==='signup'?'signup':'signin', _em=(q.get('email')||'').trim();   /* v48.645 */
     var _cb=/[?&]code=|access_token=|error_description=/.test(location.search+location.hash);
     if(_cb) _has=true;   /* Supabase is finishing a sign-in from a link: wait, it sends the user back */
+    if(_cb&&!/error_description=/.test(location.search+location.hash)){ try{ var _cv=document.createElement('div'); _cv.id='pa-signing-in';   /* v48.647 */
+      _cv.setAttribute('style','position:fixed;inset:0;z-index:2147483000;background:#0f1a2e;color:#e8dcc0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Georgia,serif;text-align:center;padding:24px');
+      _cv.innerHTML='<div style="font-size:26px;font-style:italic;font-weight:bold;color:#fff">Property<span style="color:#c9a96e">Atlas</span></div><div style="margin-top:14px;font-size:15px">Signing you in\u2026 taking you back.</div>';
+      (document.body||document.documentElement).appendChild(_cv); setTimeout(function(){ try{ _cv.remove(); }catch(_){} },9000); }catch(_){} }
     var _open=function(){ if(!window.atlasCurrentUser&&sessionStorage.getItem('pa_return_to')&&typeof atlasOpenLoginModal==='function'){ atlasOpenLoginModal(_md);
       if(_em&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(_em)){ var _e=document.getElementById('atlas-auth-email'); if(_e) _e.value=_em; } } };
     if(!_has){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',_open); else _open(); }
