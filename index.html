@@ -515,6 +515,8 @@ html.bc2-on #detail{display:none!important}
 .bc2m-box{position:relative;width:380px;max-width:100%;background:#0f1d31;color:#eef1f5;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:20px 20px 18px;box-shadow:0 24px 60px rgba(0,0,0,.5);font-family:Inter,system-ui,sans-serif}
 .bc2m-box h4{margin:0 30px 4px 0;font-family:var(--serif);font-style:italic;font-size:22px;font-weight:600}
 .bc2m-box p{margin:0 0 12px;color:#9aa7b8;font-size:12.5px;line-height:1.45}
+.bc2m-box p.bc2-mem{background:rgba(201,169,110,.10);border:1px solid rgba(201,169,110,.35);border-radius:9px;padding:8px 10px;color:#e3c98f}
+.bc2m-box p.bc2-mem a{color:#e3c98f}.bc2m-box p.bc2-mem b{color:#fff}   /* v9.9.99zzg */
 .bc2m-box label{display:block;font-size:11px;color:#9aa7b8;margin:9px 0 4px;letter-spacing:.3px}
 .bc2m-box input,.bc2m-box textarea{width:100%;box-sizing:border-box;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#eef1f5;padding:9px 10px;font:13px Inter,system-ui,sans-serif;outline:none}
 .bc2m-box input:focus,.bc2m-box textarea:focus{border-color:#c9a96e}
@@ -2625,6 +2627,8 @@ window.raOpenDrawer=raOpenDrawer;
 var BC2={cur:null,hand:null,handP:null,seq:0};
 var BC2_COL=['#c9a96e','#14b8a6','#8fb3ff','#e8a0bf','#a3e635','#f59e0b'];
 var BC2_TRK='pa_track_v1', BC2_TOK='pa_track_tok_v1', BC2_FN='https://xywgocvjuygudzrduvwr.supabase.co/functions/v1/track-alerts';   /* v9.9.99zzf */
+function paSessEmail(){ try{ var t=JSON.parse(localStorage.getItem('sb-xywgocvjuygudzrduvwr-auth-token')||'null'), s=t&&t.currentSession?t.currentSession:t;   /* v9.9.99zzg */
+  return (s&&s.user&&s.user.email)||''; }catch(e){ return ''; } }
 function bc2TokAll(){ try{ return JSON.parse(localStorage.getItem(BC2_TOK)||'{}')||{}; }catch(e){ return {}; } }
 function bc2TokGet(k){ return k?bc2TokAll()[k]||null:null; }
 function bc2TokSet(k,t){ try{ var a=bc2TokAll(); if(t) a[k]=t; else delete a[k]; localStorage.setItem(BC2_TOK,JSON.stringify(a)); }catch(e){} }
@@ -2826,7 +2830,9 @@ function bc2Form(kind){ var B=BC2.cur; if(!B) return; var nm=esc(B.title||(B.pin
     document.getElementById('bc2m').classList.add('show'); return; }
   box.innerHTML=kind==='track'
     ?'<h4>Track '+nm+'</h4><p>We will email you every new caveat lodged here, after each URA release (Tuesday and Friday), with the price, where it sits against recent deals and a price chart. Un-track any time from the email or this button.</p>'+
-      '<label for="bc2fE">Email</label><input id="bc2fE" type="email" autocomplete="email"><label for="bc2fN">Name (optional)</label><input id="bc2fN" autocomplete="name">'+
+      (isMember()&&paSessEmail()?'<p class="bc2-mem">✓ Signed in as <b>'+esc(paSessEmail())+'</b>: your alerts show full unit numbers.</p>'
+        :'<p class="bc2-mem">Tip: <a href="#" onclick="toggleTier();return false;">sign up free</a> with the same email and your alerts show full unit numbers (otherwise masked).</p>')+
+      '<label for="bc2fE">Email</label><input id="bc2fE" type="email" autocomplete="email" value="'+esc(isMember()?paSessEmail():'')+'"><label for="bc2fN">Name (optional)</label><input id="bc2fN" autocomplete="name">'+
       '<button type="button" class="go" id="bc2fGo" onclick="bc2Send(\'track\')">Track this building</button><div class="err" id="bc2fErr"></div>'
     :'<h4>Report an error</h4><p>'+nm+'. Tell us what looks wrong and, if you can, where the correct figure comes from.</p>'+
       '<label for="bc2fM">What is wrong?</label><textarea id="bc2fM"></textarea><label for="bc2fE">Your email (so we can reply)</label><input id="bc2fE" type="email" autocomplete="email">'+
