@@ -660,6 +660,141 @@
      "d": "Seller: Cuscaden Peak Investments and United Engineers (JV). 99-year leasehold. Sold through an expression of interest brokered by JLL and Cushman & Wakefield; completion announced 7 Mar 2024."
     }
    ]
+  },
+  "ces-centre": {
+   "name": "CES Centre",
+   "aliases": [
+    "SAN CENTRE"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "havelock-ii": {
+   "name": "Havelock II",
+   "aliases": [
+    "HAVELOCK2"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "lazada-one": {
+   "name": "Lazada One",
+   "aliases": [
+    "MANULIFE CENTRE"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "rex-house": {
+   "name": "Rex House",
+   "aliases": [
+    "TONG NAM BUILDING"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "grace-global-raffles": {
+   "name": "Grace Global Raffles",
+   "aliases": [
+    "BANK OF EAST ASIA BUILDING"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "myp-centre": {
+   "name": "MYP Centre",
+   "aliases": [
+    "STRAITS TRADING BUILDING"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "one-finlayson-green": {
+   "name": "One Finlayson Green",
+   "aliases": [
+    "LUCRUM CAPITAL BUILDING"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "royal-group-building": {
+   "name": "Royal Group Building",
+   "aliases": [
+    "COMMERCE POINT"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "royal-one-phillip": {
+   "name": "Royal One Phillip",
+   "aliases": [
+    "LIPPO BUILDING"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "the-house-of-eden": {
+   "name": "The House of Eden",
+   "aliases": [
+    "CGU INSURANCE CENTRE"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "158-cecil-street": {
+   "name": "158 Cecil Street",
+   "aliases": [
+    "DAPENSO BUILDING"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "18-cross-street": {
+   "name": "18 Cross Street",
+   "aliases": [
+    "CROSS STREET EXCHANGE"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "39-robinson-road": {
+   "name": "39 Robinson Road",
+   "aliases": [
+    "ROBINSON POINT"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "bea-building": {
+   "name": "BEA Building",
+   "aliases": [
+    "OUB BUILDING"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "erh-building": {
+   "name": "ERH Building",
+   "aliases": [
+    "110 ROBINSON ROAD"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "uoi-building": {
+   "name": "UOI Building",
+   "aliases": [
+    "146 ROBINSON ROAD"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "ue-bizhub-west": {
+   "name": "UE BizHub West",
+   "aliases": [
+    "450,452 ALEXANDRA ROAD",
+    "UE Biz Hub West",
+    "UE BizHub West 450",
+    "UE BizHub West 452"
+   ],
+   "reviewed": "2026-12-11",
+   "owners": [
+    {
+     "n": "United Engineers",
+     "basis": "Disclosed",
+     "d": "Owner and manager, per United Engineers (uel.sg)."
+    }
+   ],
+   "sources": [
+    {
+     "t": "United Engineers (uel.sg)",
+     "u": "https://www.uel.sg"
+    }
+   ]
   }
  }
 }
