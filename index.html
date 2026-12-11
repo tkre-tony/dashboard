@@ -195,6 +195,11 @@ body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-sy
 .rec-tbl{width:100%;min-width:1080px;table-layout:fixed;border-collapse:collapse;font-size:13px}
 .rec-tbl th{padding:8px 8px 7px;border-bottom:2px solid var(--navy);font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--mut);text-align:left;white-space:nowrap;vertical-align:bottom}
 .rec-tbl td{padding:7px 8px;overflow-wrap:anywhere;border-bottom:1px solid #f0ebde;vertical-align:top}
+/* v9.9.99zzu (S480): Records column headers stay visible while scrolling (Tony, 11 Dec 2026). Sticky needs no
+   overflow on the ancestors, so on screens wide enough to show the full table (>=1200px) the card and the table
+   wrapper stop clipping; --recbar-h (set by recBarH) parks the header just under the sticky filter bar. */
+@media (min-width:1200px){.rec-seg{overflow:visible}.rec-seg-h{border-radius:12px 12px 0 0}.rec-tw{overflow-x:visible}
+.rec-tbl thead th{position:sticky;top:var(--recbar-h,0px);z-index:6;background:#fff;border-bottom:0;box-shadow:inset 0 -2px 0 var(--navy)}}
 .rec-tbl .r{text-align:right}
 .rec-tbl .nw{white-space:nowrap}
 .rec-tbl .mu{color:var(--mut)}
@@ -11612,9 +11617,13 @@ function recRender(){
     `<nav class="rec-chips" id="recChips" aria-label="Segments"></nav>`+recFilterBarHTML()+`</div>`+
     `<div id="recSegs"></div>`+
     `<div class="rec-disc">${REC_DISC}</div><p class="rec-foot">${esc(recFootText(asAt,false))}</p></div>`;
-  recRenderSegs();
+  recRenderSegs(); recBarH();
   if(keep){ const q=document.getElementById('recFQ'); if(q){ q.focus(); try{ q.setSelectionRange(keep[0],keep[1]); }catch(e){} } }
 }
+/* v9.9.99zzu (S480): measure the sticky filter bar so the table headers can sit right under it */
+function recBarH(){ const fw=document.getElementById('fwRecords'), b=fw&&fw.querySelector('.rec-bar'); if(!fw||!b) return;
+  fw.style.setProperty('--recbar-h',b.offsetHeight+'px');
+  if(window.ResizeObserver&&!b._ro){ b._ro=new ResizeObserver(()=>fw.style.setProperty('--recbar-h',b.offsetHeight+'px')); b._ro.observe(b); } }
 function recJump(k){
   if(REC.f.cls&&REC.f.cls!==k){ REC.f.cls=''; if(REC.f.type&&REC.f.type.split('|')[0]!==k) REC.f.type=''; recRenderSegs(); }
   const s=document.getElementById('rec-seg-'+k), fw=document.getElementById('fwRecords'); if(!s||!fw) return;
