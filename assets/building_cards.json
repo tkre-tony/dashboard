@@ -795,6 +795,77 @@
      "u": "https://www.uel.sg"
     }
    ]
+  },
+  "orchard-gateway-emerald": {
+   "name": "Orchard Gateway @ Emerald",
+   "aliases": [
+    "Orchard Gateway",
+    "orchardgateway@emerald",
+    "218 Orchard Road"
+   ],
+   "reviewed": "2026-12-11",
+   "postal": "238851"
+  },
+  "bni-tower": {
+   "name": "BNI Tower",
+   "aliases": [
+    "CHEVRON HOUSE",
+    "OXLEY @ RAFFLES",
+    "CIMB Plaza",
+    "Chevron House",
+    "Oxley @ Raffles",
+    "30 Raffles Place"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "ysy-building": {
+   "name": "YSY Building",
+   "aliases": [
+    "CECIL HOUSE",
+    "Cecil House",
+    "HD 139",
+    "139 Cecil Street"
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "ue-bizhub-tower": {
+   "name": "UE BizHub Tower",
+   "aliases": [
+    "79 ANSON ROAD",
+    "79 Anson Road"
+   ],
+   "reviewed": "2026-12-11",
+   "owners": [
+    {
+     "n": "United Engineers",
+     "basis": "Disclosed",
+     "d": "Owns the site; bought the tower in 2012 for S$410M. A 50% stake in a planned redevelopment was offered for sale in Feb 2025 (EdgeProp)."
+    }
+   ],
+   "sources": [
+    {
+     "t": "United Engineers (uel.sg)",
+     "u": "https://uel.sg/property/ue-bizhub-tower/"
+    },
+    {
+     "t": "EdgeProp, 11 Feb 2025",
+     "u": "https://www.edgeprop.sg/property-news/50-stake-united-engineers-anson-road-redevelopment-project-sale-325-mil"
+    }
+   ],
+   "chips": [
+    "Office",
+    "Freehold",
+    "Whole building"
+   ]
+  },
+  "fragrance-empire-building": {
+   "name": "Fragrance Empire Building",
+   "aliases": [
+    "NOL BUILDING",
+    "NOL Building",
+    "456 Alexandra Road"
+   ],
+   "reviewed": "2026-12-11"
   }
  }
 }
