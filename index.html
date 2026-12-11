@@ -2498,10 +2498,12 @@ setTimeout(soLoad,1200);
 /* v9.9.99zzp (S479): office buildings in the Corporate Locations guide that hold no caveat, Green Mark or REIT record */
 var OF_BLD=[], OF_READY=false;
 function ofLoad(){ fetch('/assets/office_cards.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.rows) return;
-  OF_BLD=j.rows.map(function(r){ return {n:r[0],sm:r[1],ad:r[2],pc:r[3]||[],lat:r[4],lng:r[5],o:r[6]||null,al:r[7]||[],pn:r[8]||null}; }); OF_READY=true; ofToMap(); }).catch(function(){}); }
+  OF_BLD=j.rows.map(function(r){ return {n:r[0],sm:r[1],ad:r[2],pc:r[3]||[],lat:r[4],lng:r[5],o:r[6]||null,al:r[7]||[],pn:r[8]||null,so:r[9]||null}; }); OF_READY=true; ofToMap(); }).catch(function(){}); }
 function ofToMap(){ try{ if(!map||!map.getSource||!map.getSource('of-pts')) return;
-  map.getSource('of-pts').setData({type:'FeatureCollection',features:OF_BLD.map(function(b,i){ return b.pn?null:{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{i:i,n:b.n,s:b.sm}}; }).filter(Boolean)}); }catch(e){} }
+  map.getSource('of-pts').setData({type:'FeatureCollection',features:OF_BLD.map(function(b,i){ return (b.pn||b.so)?null:{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{i:i,n:b.n,s:b.sm}}; }).filter(Boolean)}); }catch(e){} }
 function ofOpen(b){ if(!b) return;
+  if(b.so&&typeof SO_READY!=='undefined'&&SO_READY){ var sk=bc2Norm(b.so), sb=SO_BLD.find(function(x){ return bc2Norm(x.n)===sk; });   /* v9.9.99zzs: already a whole-building card */
+    if(sb){ try{ PA_DIVE_UNTIL=Date.now()+15000; soOpen(sb); return; }catch(e){} } }
   if(b.pn&&typeof PINS_READY!=='undefined'&&PINS_READY&&PINS.length){ var pb=null; var pk=bc2Norm(b.pn); PINS.forEach(function(q){ if(!q.res&&bc2Norm(q.n)===pk&&(!pb||(q.d||0)>(pb.d||0))) pb=q; });   /* already on the map under an older name: open that card */
     if(pb){ try{ select(PINS.indexOf(pb),true); return; }catch(e){} } }
   try{ if(typeof splitMode!=='undefined'&&splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); } }catch(e){}
