@@ -1,6 +1,37 @@
 {
  "issues": [
   {
+   "id": "res-2026-12-11",
+   "kind": "res",
+   "no": 3,
+   "ver": 1,
+   "rel": "2026-12-11",
+   "title": "Release of 11 Dec 2026",
+   "label": "No. 3 · URA release of Friday 11 December 2026 · 12 pages",
+   "pdf": "/dealwatch/res-2026-12-11.pdf",
+   "cover": "/dealwatch/res-2026-12-11.jpg",
+   "share": "/dealwatch/res-2026-12-11/",
+   "figs": [
+    [
+     "221",
+     "caveats released"
+    ],
+    [
+     "S$658.3M",
+     "total value"
+    ],
+    [
+     "156 / 8",
+     "resales at a gain / loss"
+    ],
+    [
+     "38",
+     "new records set"
+    ]
+   ],
+   "brief": "221 private home caveats worth S$658.3M, 70% more than Tuesday's release. Two detached houses on Siglap Plain in Frankel Estate led, the later one setting a street record at S$16.68M; a rebuilt semi-detached house in Hock Seng Park set a District 21 high at S$14.49M, Forestville and The Rainforest set EC district price highs, and 156 of 164 paired resales sold at a gain."
+  },
+  {
    "id": "res-2026-12-08",
    "kind": "res",
    "no": 2,
