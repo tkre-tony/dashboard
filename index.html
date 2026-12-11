@@ -2789,6 +2789,10 @@ function grEnq(){ var B=BC2.cur; if(!B) return; try{ paEnqOpen(B.pin&&CUR_PIN?'p
     var m=document.getElementById('pa-enq-message'); if(m&&!m.value) m.value='Looking for office space at '+nm+'. Size needed: ___ sq ft. Move-in: ___.';
     if(typeof gtag==='function') gtag('event','space_enquiry_open',{item_id:B.slug}); }catch(e){} }
 window.grEnq=grEnq;
+/* v9.9.99zzt (S479): a pin whose caveats are all on land area (tt=1) was sold whole, not by unit, unless it is a
+   multi-user factory (land-area strata). Shophouses are one property each. */
+function bc2Whole(p){ if(!p||!p.d||p.tt!==1) return ''; if(/multi-user/i.test(p.t||'')) return ''; if(/shophouse/i.test(p.t||'')) return 'prop'; return p.d<=3?'bldg':'lots'; }   /* 4+ land-area sales at one address: repeat whole sales or land-titled units */
+function bc2DateTxt(d){ var m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return ''; return (+m[3])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]+' '+m[1]; }
 function bc2Html(B){
   var H=B.h||{}, p=B.pin, so=B.so, ra=B.ra||[], r0=ra[0]||null, S0=(r0&&r0.s)||{}, tags=false, o=[];
   var name=B.title||H.name||(p?maskAddress(p.n):B.n);   /* v9.9.99zzb, zze */
@@ -2798,7 +2802,7 @@ function bc2Html(B){
   var addr=H.address||(of&&of.ad)||((p&&p.st&&!sameAddr(p.st,p.n))?maskAddress(p.st):'')||((so&&so.pc&&so.pc[0])?'Singapore '+so.pc[0]:'');
   var chips=H.chips||[];
   if(!H.chips){
-    if(so||ra.length) chips.push('Whole building'); else if(p&&p.d) chips.push('Strata');
+    if(so||ra.length||bc2Whole(p)==='bldg') chips.push('Whole building'); else if(bc2Whole(p)==='prop') chips.push('Whole property'); else if(bc2Whole(p)==='lots') chips.push('Land-titled'); else if(p&&p.d) chips.push('Strata');   /* v9.9.99zzt */
     if(p&&p.tn) chips.push(p.tn);
     if(r0&&r0.nla) chips.push('NLA '+bc2Sf(r0.nla)); else if(so&&so.g) chips.push('GFA '+bc2Sf(so.g));
     if(so&&so.r) chips.push('Green Mark '+so.r);
@@ -2851,6 +2855,8 @@ function bc2Html(B){
         (x.d?'<div class="d">'+esc(x.d)+dt+'</div>':'')+'</div><div class="p">'+(+x.pct>0?esc(String(x.pct))+'%':'')+'</div></div>'; }).join('');
     if(chain&&chain.length) html+='<div class="bc2-chain">'+chain.map(function(c,i){ return i<2?'<b>'+esc(c)+'</b>':esc(c); }).join('<i>→</i>')+(H.chainNote?'<br>'+esc(H.chainNote):'')+'</div>';
     o.push(html+'</div>'); }
+  else if(p&&p.d&&bc2Whole(p)){ var _wk=bc2Whole(p), _w=_wk==='bldg', _ld=bc2DateTxt(p.ls);   /* v9.9.99zzt */
+    o.push('<div class="bc2-sec"><div class="bc2-st">Owners on record</div><div class="bc2-own"><span class="bc2-dot" style="background:#3a4b66"></span><div><div class="n">'+(_wk==='lots'?'Sold by land lot':_w?'Held as one whole building':'Held as one property')+'</div><div class="d">'+(_wk==='lots'?'Each sale covers the whole site or one land-titled unit, not a strata unit.':_w?'Sold whole, not by unit.':'Sold as a single property.')+(_ld?' Last recorded sale '+esc(_ld)+(p.d>1?' ('+(+p.d)+' sales on record)':'')+'.':'')+' URA caveats do not name the buyer.</div></div><div class="p"></div></div></div>'); }
   else if(p&&p.d){ o.push('<div class="bc2-sec"><div class="bc2-st">Owners on record</div><div class="bc2-own"><span class="bc2-dot" style="background:#3a4b66"></span><div><div class="n">Strata, many owners</div><div class="d">Units are held by individual owners. Recorded unit sales are listed below.</div></div><div class="p"></div></div></div>'); }
   /* Deals & valuations */
   var EV=H.events||[];
