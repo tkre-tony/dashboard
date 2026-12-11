@@ -866,6 +866,455 @@
     "456 Alexandra Road"
    ],
    "reviewed": "2026-12-11"
+  },
+  "junction-10": {
+   "name": "Junction 10",
+   "aliases": [
+    "Junction 10",
+    "Junction 10 Mall",
+    "DBS Junction 10"
+   ],
+   "postal": "677899",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "Private lot MK11-03636K (edge strips on HDB lot MK11-04092A and lot MK11-03918N)"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "djit-sun-mall": {
+   "name": "Djit Sun Mall",
+   "aliases": [
+    "Djit Sun Mall",
+    "Djitsun Mall",
+    "Djitsun"
+   ],
+   "postal": "569663",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "HDB lot MK18-07865X"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "broadway-plaza": {
+   "name": "Broadway Plaza",
+   "aliases": [
+    "Broadway Plaza"
+   ],
+   "postal": "569841",
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "leisure-park-kallang": {
+   "name": "Leisure Park Kallang",
+   "aliases": [
+    "Leisure Park Kallang",
+    "Kallang Leisure Park",
+    "DBS Kallang Leisure Park",
+    "Leisure Drome"
+   ],
+   "postal": "397693",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "Private lot MK25-02732X"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    },
+    {
+     "t": "Mingtiandi, White Sands sale to Growth Capital (Jack Investment), Jul 2026",
+     "u": "https://www.mingtiandi.com/real-estate/retail/frasers-centrepoint-trust-selling-singapores-white-sands-mall/"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "changi-exhibition-centre": {
+   "name": "Changi Exhibition Centre",
+   "aliases": [
+    "Changi Exhibition Centre",
+    "CEC",
+    "Singapore Airshow venue"
+   ],
+   "postal": "498760",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "CAAS lot MK31-04514X"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "heartland-mall-kovan": {
+   "name": "Heartland Mall Kovan",
+   "aliases": [
+    "Heartland Mall Kovan",
+    "Heartland Mall",
+    "Citibank Heartland Mall"
+   ],
+   "postal": "530205",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "HDB lot MK22-07188C"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    },
+    {
+     "t": "Heartland Mall, Wikipedia (ownership history, citing The Business Times)",
+     "u": "https://en.wikipedia.org/wiki/Heartland_Mall"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "grantral-mall-clementi": {
+   "name": "Grantral Mall @ Clementi",
+   "aliases": [
+    "Grantral Mall @ Clementi",
+    "Grantral Mall",
+    "Grantral Mall Clementi"
+   ],
+   "postal": "129581",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "HDB lot MK05-03466W"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "600-toa-payoh": {
+   "name": "600 @ Toa Payoh",
+   "aliases": [
+    "600 @ Toa Payoh",
+    "600 Toa Payoh",
+    "600@Toa Payoh"
+   ],
+   "postal": "319515",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "HDB lot MK17-03400V"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "jelita-mall": {
+   "name": "Jelita Mall",
+   "aliases": [
+    "Jelita Mall",
+    "Cold Storage Jelita",
+    "Jelita Shopping Centre",
+    "Jelita"
+   ],
+   "postal": "278628",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "Private lots MK04-04017L and MK04-04019M"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "the-punggol-settlement": {
+   "name": "The Punggol Settlement",
+   "aliases": [
+    "The Punggol Settlement",
+    "Punggol Settlement"
+   ],
+   "postal": "828617",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "HDB lots MK21-03248X and MK21-03418P; private lot MK21-01917V"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "321-clementi": {
+   "name": "321 Clementi",
+   "aliases": [
+    "321 Clementi",
+    "321 Clementi Mall"
+   ],
+   "postal": "129905",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "HDB lots MK05-03398A, MK05-08733V, MK05-09095C and MK05-09097W"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "equinix-sg1": {
+   "name": "Equinix SG1",
+   "aliases": [
+    "Equinix SG1",
+    "Equinix Singapore SG1",
+    "SG1 data centre",
+    "20 Ayer Rajah Crescent"
+   ],
+   "postal": "139964",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "JTC lot MK03-05365X"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "global-switch-woodlands": {
+   "name": "Global Switch Woodlands",
+   "aliases": [
+    "Global Switch Woodlands",
+    "Global Switch Singapore Woodlands",
+    "7 Woodlands Height"
+   ],
+   "postal": "737858",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "JTC lot MK13-05685A"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "st-engineering-hub": {
+   "name": "ST Engineering Hub",
+   "aliases": [
+    "ST Engineering Hub",
+    "STE Hub",
+    "ST Engineering campus"
+   ],
+   "postal": "567710",
+   "facts": [
+    [
+     "Land lots (URA Space)",
+     "JTC lots MK18-17995T, MK18-18261L, MK18-18262C and MK18-18263M"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "global-switch-tai-seng": {
+   "name": "Global Switch Tai Seng",
+   "aliases": [
+    "Global Switch Tai Seng",
+    "Global Switch Singapore Tai Seng",
+    "2 Tai Seng Avenue"
+   ],
+   "postal": "534408",
+   "sources": [
+    {
+     "t": "URA Space land lots, checked by PropertyAtlas, 11 Dec 2026"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "rivervale-mall": {
+   "name": "Rivervale Mall",
+   "aliases": [
+    "RIVERVALE MALL",
+    "Rivervale Mall"
+   ],
+   "chips": [
+    "Whole building",
+    "99 yrs from 06/12/1997",
+    "NLA ~81,100 sq ft"
+   ],
+   "owners": [
+    {
+     "n": "Buyer linked to Master Contract Services",
+     "basis": "Inferred",
+     "d": "Bought in Sep 2026 through a share deal, so no caveat was lodged. The buyer is unnamed; press reports link it to Master Contract Services, whose co-owner Leow Ban Leong led the Orchid Hotel purchase in Jun 2026."
+    }
+   ],
+   "events": [
+    {
+     "y": "SEP 2026 · SALE",
+     "tag": "Off-market",
+     "kind": "deal",
+     "t": "Sold by SC Capital Partners (SC Core Fund)",
+     "m": [
+      [
+       "S$276.0m",
+       "price"
+      ],
+      [
+       "~S$3,400",
+       "psf NLA (81,100 sq ft)"
+      ],
+      [
+       "+20%",
+       "vs 2019 price",
+       "up"
+      ]
+     ],
+     "d": "Share deal, completed 30 Sep 2026; no caveat lodged. About 6% above the Jun 2026 valuation. Broker: Savills."
+    },
+    {
+     "y": "MAR 2019 · SALE",
+     "kind": "deal",
+     "t": "Bought by SC Capital Partners from an AEW fund",
+     "m": [
+      [
+       "S$230.0m",
+       "price"
+      ],
+      [
+       "S$2,833",
+       "psf NLA"
+      ]
+     ],
+     "d": "Bought via the company that holds the mall."
+    },
+    {
+     "y": "OCT 2015 · SALE",
+     "kind": "deal",
+     "t": "Bought by AEW from CapitaLand Mall Trust",
+     "m": [
+      [
+       "S$190.5m",
+       "price"
+      ]
+     ]
+    }
+   ],
+   "facts": [
+    [
+     "Net lettable area",
+     "About 81,100 sq ft over three storeys, with a four-storey car park"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "Mingtiandi, SC Capital selling Rivervale Mall, 21 Sep 2026",
+     "u": "https://www.mingtiandi.com/real-estate/retail/sc-capital-selling-singapore-mall-for-20-above-2019-price/"
+    },
+    {
+     "t": "IREI, SC Capital Partners sells Rivervale Mall for S$276m, 30 Sep 2026",
+     "u": "https://irei.com/news/sc-capital-partners-sells-rivervale-mall-in-singapore-for-s230m/"
+    },
+    {
+     "t": "The Business Times (via Lush Home), AEW sells Rivervale Mall for S$230m, Mar 2019",
+     "u": "https://www.lushhomemedia.com/?p=69888"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "orchid-hotel": {
+   "name": "Orchid Hotel",
+   "aliases": [
+    "ORCHID HOTEL",
+    "Orchid Hotel",
+    "1 Tras Link"
+   ],
+   "events": [
+    {
+     "y": "JUN 2026 · HOTEL SALE",
+     "tag": "Off-market",
+     "kind": "deal",
+     "t": "Hotel component sold to a Leow Ban Leong-led venture with Westmont",
+     "m": [
+      [
+       "S$273.0m",
+       "price"
+      ],
+      [
+       "272",
+       "keys"
+      ],
+      [
+       "~S$1.0m",
+       "per key"
+      ]
+     ],
+     "d": "Covers the hotel on levels 3 to 20 and a 5,000 sq ft strata office unit on level 2. Seller Orchid Hotel Pte Ltd (family of the late Chng Gim Huat, CGH Group). Westmont Hospitality Group holds the minority stake and is expected to asset-manage. Other strata units in the building trade separately (listed below)."
+    }
+   ],
+   "facts": [
+    [
+     "Building",
+     "20 storeys; site won at a state tender in 2007. The hotel takes levels 3 to 20"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "Mingtiandi, Leow Ban Leong and Westmont buy Orchid Hotel, 20 Jun 2026",
+     "u": "https://www.mingtiandi.com/real-estate/finance/singapore-investor-westmont-buy-tanjong-pagar-hotel-for-211m/"
+    },
+    {
+     "t": "IREI, Singapore hotel sells for $211m, 22 Jun 2026",
+     "u": "https://irei.com/news/singapore-hotel-sells-for-211m/"
+    }
+   ],
+   "reviewed": "2026-12-11"
   }
  }
 }

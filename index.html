@@ -2504,16 +2504,16 @@ setTimeout(soLoad,1200);
 /* v9.9.99zzp (S479): office buildings in the Corporate Locations guide that hold no caveat, Green Mark or REIT record */
 var OF_BLD=[], OF_READY=false;
 function ofLoad(){ fetch('/assets/office_cards.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.rows) return;
-  OF_BLD=j.rows.map(function(r){ return {n:r[0],sm:r[1],ad:r[2],pc:r[3]||[],lat:r[4],lng:r[5],o:r[6]||null,al:r[7]||[],pn:r[8]||null,so:r[9]||null}; }); OF_READY=true; ofToMap(); }).catch(function(){}); }
+  OF_BLD=j.rows.map(function(r){ return {n:r[0],sm:r[1],ad:r[2],pc:r[3]||[],lat:r[4],lng:r[5],o:r[6]||null,al:r[7]||[],pn:r[8]||null,so:r[9]||null,k:r[10]||'Office'}; }); OF_READY=true;   /* v9.9.99zzx (S480): kind, e.g. Retail or Data centre */ ofToMap(); }).catch(function(){}); }
 function ofToMap(){ try{ if(!map||!map.getSource||!map.getSource('of-pts')) return;
-  map.getSource('of-pts').setData({type:'FeatureCollection',features:OF_BLD.map(function(b,i){ return (b.pn||b.so)?null:{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{i:i,n:b.n,s:b.sm}}; }).filter(Boolean)}); }catch(e){} }
+  map.getSource('of-pts').setData({type:'FeatureCollection',features:OF_BLD.map(function(b,i){ return (b.pn||b.so)?null:{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{i:i,n:b.n,s:b.sm,k:b.k||'Office'}}; }).filter(Boolean)}); }catch(e){} }
 function ofOpen(b){ if(!b) return;
   if(b.so&&typeof SO_READY!=='undefined'&&SO_READY){ var sk=bc2Norm(b.so), sb=SO_BLD.find(function(x){ return bc2Norm(x.n)===sk; });   /* v9.9.99zzs: already a whole-building card */
     if(sb){ try{ PA_DIVE_UNTIL=Date.now()+15000; soOpen(sb); return; }catch(e){} } }
   if(b.pn&&typeof PINS_READY!=='undefined'&&PINS_READY&&PINS.length){ var pb=null; var pk=bc2Norm(b.pn); PINS.forEach(function(q){ if(!q.res&&bc2Norm(q.n)===pk&&(!pb||(q.d||0)>(pb.d||0))) pb=q; });   /* already on the map under an older name: open that card */
     if(pb){ try{ select(PINS.indexOf(pb),true); return; }catch(e){} } }
   try{ if(typeof splitMode!=='undefined'&&splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); } }catch(e){}
-  CUR_PIN=null; selIdx=null; SO_CUR={n:b.n,pc:b.pc,c:'Office'};
+  CUR_PIN=null; selIdx=null; SO_CUR={n:b.n,pc:b.pc,c:b.k||'Office'};
   try{ document.getElementById('detail').classList.remove('show'); }catch(e){}
   try{ if(map&&map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{}}]}); }catch(e){}
   try{ bc2Open({of:b}); }catch(e){} try{ PA_DIVE_UNTIL=Date.now()+15000; }catch(e){} }   /* v9.9.99zzr */
@@ -2804,7 +2804,7 @@ function bc2Html(B){
   var name=B.title||H.name||(p?maskAddress(p.n):B.n);   /* v9.9.99zzb, zze */
   /* header */
   var of=B.of;   /* v9.9.99zzp */
-  var kick=H.kicker||(of&&!p&&!so&&!r0?'Office · '+of.sm:'')||[(p&&p.t)||(r0&&r0.t)||(so&&so.c)||'', p&&p.rg, p&&p.di?'District '+String(p.di).replace(/\D/g,''):''].filter(Boolean).join(' · ');
+  var kick=H.kicker||(of&&!p&&!so&&!r0?(of.k||'Office')+' · '+of.sm:'')||[(p&&p.t)||(r0&&r0.t)||(so&&so.c)||'', p&&p.rg, p&&p.di?'District '+String(p.di).replace(/\D/g,''):''].filter(Boolean).join(' · ');
   var addr=H.address||(of&&of.ad)||((p&&p.st&&!sameAddr(p.st,p.n))?maskAddress(p.st):'')||((so&&so.pc&&so.pc[0])?'Singapore '+so.pc[0]:'');
   var chips=H.chips||[];
   if(!H.chips){
@@ -2812,7 +2812,7 @@ function bc2Html(B){
     if(p&&p.tn) chips.push(p.tn);
     if(r0&&r0.nla) chips.push('NLA '+bc2Sf(r0.nla)); else if(so&&so.g) chips.push('GFA '+bc2Sf(so.g));
     if(so&&so.r) chips.push('Green Mark '+so.r);
-    if(of&&!chips.length) chips.push('Office'); }
+    if(of&&!chips.length) chips.push(of.k||'Office'); }   /* v9.9.99zzx */
   var trk=bc2Tracked(B.slug)||bc2Tracked(B.slug0), sv=B.lat!=null?'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+(+B.lat).toFixed(6)+','+(+B.lng).toFixed(6):'';
   o.push('<div class="bc2-hdl" id="bc2hdl" title="Drag or tap to resize"></div><div class="bc2-hd">'+
     (kick?'<div class="bc2-kick">'+esc(kick)+'</div>':'')+'<h2>'+esc(name)+'</h2>'+(addr?'<div class="bc2-addr">'+esc(addr)+'</div>':'')+
@@ -9478,7 +9478,7 @@ function buildSuggest(raw){
   if(SO_READY&&(lens==='caveats'||lens==='directory')){ SO_BLD.forEach(function(b,i){ var nl=b.n.toLowerCase(); if(!nl.includes(q)) return;   /* v9.9.99t */
       var key='so|'+nl; if(!byName[key]) byName[key]={idx:-1,si:i,so:1,name:b.n,sub:b.c,area:'',tier:nl.startsWith(q)?0:1,count:1,d:0,seg:'so'}; }); }
   if(typeof OF_READY!=='undefined'&&OF_READY&&(lens==='caveats'||lens==='directory')){ OF_BLD.forEach(function(b,i){ var nl=b.n.toLowerCase(), al=(b.al||[]).join(' ').toLowerCase(), hay=nl+' '+al+' '+String(b.ad||'').toLowerCase();   /* v9.9.99zzp */
-      if(!hay.includes(q)) return; var key='of|'+nl; if(!byName[key]) byName[key]={idx:-1,oi:i,of:1,name:b.n,sub:'Office · '+b.sm,area:'',tier:nl.startsWith(q)?0:(nl.includes(q)||al.includes(q))?1:2,count:1,d:0,seg:'of'}; }); }
+      if(!hay.includes(q)) return; var key='of|'+nl; if(!byName[key]) byName[key]={idx:-1,oi:i,of:1,name:b.n,sub:(b.k||'Office')+' · '+b.sm,area:'',tier:nl.startsWith(q)?0:(nl.includes(q)||al.includes(q))?1:2,count:1,d:0,seg:'of'}; }); }
   return Object.values(byName).sort((a,b)=>a.tier-b.tier||b.d-a.d||a.name.localeCompare(b.name)).slice(0,8);
 }
 function acHL(text,raw){
@@ -9492,7 +9492,7 @@ function renderAC(){
   if(!acItems.length){box.classList.remove('show');box.innerHTML='';return;}
   const q=document.getElementById('q').value;
   box.innerHTML=acItems.map((s,k)=>{
-    const badge=s.so?'Whole building':s.of?'Office':((s.d||0)+' deals');
+    const badge=s.so?'Whole building':s.of?((OF_BLD[s.oi]&&OF_BLD[s.oi].k)||'Office'):((s.d||0)+' deals');
     const sub=esc(s.sub||'')+(s.area?' · '+esc(s.area):'');
     return `<div class="ac-row${k===acActive?' on':''}" data-k="${k}" onmousedown="event.preventDefault();pickAC(${k})" onmouseenter="acActive=${k};paintAC()">
       <div class="ac-main"><div class="ac-name">${acHL(s.name,q)}</div><div class="ac-sub">${sub}</div></div>
@@ -9688,7 +9688,7 @@ function init(){
         map.addLayer({id:'of-pts',type:'circle',source:'of-pts',minzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3.5,17,6],'circle-color':'#15233f','circle-opacity':0.85,'circle-stroke-color':'#c9a96e','circle-stroke-width':1.6}});
         ofToMap();
         var _ofPop=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:8});
-        map.on('mouseenter','of-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _ofPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">Office · '+esc(f.properties.s)+'</span>').addTo(map); });
+        map.on('mouseenter','of-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _ofPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">'+esc(f.properties.k||'Office')+' · '+esc(f.properties.s)+'</span>').addTo(map); });
         map.on('mouseleave','of-pts',function(){ map.getCanvas().style.cursor=''; _ofPop.remove(); });
         map.on('click','of-pts',function(e){ ofOpen(OF_BLD[e.features[0].properties.i]); });
         map.on('idle',function(){ if(_paSelLL&&!_paSelDone) paBldgSel(); });
