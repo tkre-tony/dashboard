@@ -11430,7 +11430,7 @@ function recSummary(j){
   return `${pl(j.caveats,'caveat')} · ${recMoney(j.value||0)} · ${pl(j.resales,'resale')} / ${pl(j.new_sales,'new sale')}`+
     (Number(j.sub_sales)?` / ${pl(j.sub_sales,'sub sale')}`:'');
 }
-const REC_HEAD=['Sale','Caveat date','REALIS date','Area sq ft','Tenure','Price ($)','Last record ($)','Last record caveat date','Change (%)'];
+const REC_HEAD=['Sale','Caveat date','REALIS date','Area sq ft','Tenure','Price ($)','Last record ($)','Last record<br>caveat date','Change (%)'];  /* v9.9.99zzw (S480): break before "caveat" so the two lines read evenly */
 function recRowHTML(r,pdf){
   const p=recPlace(r,pdf);
   let h=`<tr><td class="pl"><b>${esc(p.place)}</b>${p.detail?'<small>'+esc(p.detail)+'</small>':''}</td>`+
