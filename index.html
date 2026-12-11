@@ -506,6 +506,15 @@ html.bc2-on #detail{display:none!important}
 .bc2-enq button{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bl);background:rgba(255,255,255,.05);color:var(--bi);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
 .bc2-enq button:hover{background:rgba(255,255,255,.1)}
 .bc2-enq small{display:block;text-align:center;color:var(--bm);font-size:11px;margin-top:6px}
+.bc2-gr-row{display:flex;align-items:center;justify-content:space-between;gap:12px}   /* v9.9.99zzp */
+.bc2-gr-row b{display:block;font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.05;color:var(--bi);letter-spacing:-.3px;white-space:nowrap}
+.bc2-gr-row span{display:block;font-size:11px;color:var(--bm);margin-top:5px}
+.bc2-gr-sp{flex:none}
+.bc2-gr-chg{font-size:11.5px;color:var(--bm);margin-top:8px}.bc2-gr-chg b{font-weight:700;color:var(--bi)}.bc2-gr-chg b.up{color:#7ad3a0}.bc2-gr-chg b.dn{color:#f0a3a3}
+.bc2-gr-note{font-size:11.5px;color:var(--bm);line-height:1.5;margin-top:8px}.bc2-gr-note a{color:var(--bg2)}
+.bc2-gr-cta{width:100%;margin:12px 0 0;padding:11px;border-radius:10px;border:1px solid var(--bg1);background:var(--bg1);color:#1b1408;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
+.bc2-gr-cta:hover{background:var(--bg2)}
+.bc2-gr-sm{display:block;text-align:center;color:var(--bm);font-size:11px;margin:6px 0 4px}
 .bc2-src{padding:16px 22px 22px;margin-top:12px;border-top:1px solid var(--bl)}
 .bc2-src ol{padding-left:16px;margin:0;font-size:11.5px;line-height:1.65;color:#c7d0dc}
 .bc2-src a{color:var(--bg2);text-decoration:underline;text-decoration-color:rgba(227,201,143,.35)}
@@ -2486,6 +2495,22 @@ function soOpen(b){
 }
 window.soOpen=soOpen;
 setTimeout(soLoad,1200);
+/* v9.9.99zzp (S479): office buildings in the Corporate Locations guide that hold no caveat, Green Mark or REIT record */
+var OF_BLD=[], OF_READY=false;
+function ofLoad(){ fetch('/assets/office_cards.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j||!j.rows) return;
+  OF_BLD=j.rows.map(function(r){ return {n:r[0],sm:r[1],ad:r[2],pc:r[3]||[],lat:r[4],lng:r[5],o:r[6]||null,al:r[7]||[],pn:r[8]||null}; }); OF_READY=true; ofToMap(); }).catch(function(){}); }
+function ofToMap(){ try{ if(!map||!map.getSource||!map.getSource('of-pts')) return;
+  map.getSource('of-pts').setData({type:'FeatureCollection',features:OF_BLD.map(function(b,i){ return b.pn?null:{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{i:i,n:b.n,s:b.sm}}; }).filter(Boolean)}); }catch(e){} }
+function ofOpen(b){ if(!b) return;
+  if(b.pn&&typeof PINS_READY!=='undefined'&&PINS_READY&&PINS.length){ var pb=null; var pk=bc2Norm(b.pn); PINS.forEach(function(q){ if(!q.res&&bc2Norm(q.n)===pk&&(!pb||(q.d||0)>(pb.d||0))) pb=q; });   /* already on the map under an older name: open that card */
+    if(pb){ try{ select(PINS.indexOf(pb),true); return; }catch(e){} } }
+  try{ if(typeof splitMode!=='undefined'&&splitMode!=='map'&&!paMob()){ _preDetailSplit=splitMode; setSplit('map'); } }catch(e){}
+  CUR_PIN=null; selIdx=null; SO_CUR={n:b.n,pc:b.pc,c:'Office'};
+  try{ document.getElementById('detail').classList.remove('show'); }catch(e){}
+  try{ if(map&&map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[b.lng,b.lat]},properties:{}}]}); }catch(e){}
+  try{ bc2Open({of:b}); }catch(e){} }
+window.ofOpen=ofOpen;
+setTimeout(ofLoad,1300);
 /* v9.9.99v (S474): street-level places are opt-in by category, so the map stays readable */
 var POI_CAT=[
   {k:'mall',l:'Malls',c:['mall','department_store'],on:1},
@@ -2510,7 +2535,7 @@ function poiPanel(){ var pn=document.getElementById('poiPanel'); if(!pn) return;
   if(pn.classList.contains('show')&&map&&map.getZoom()<16) map.easeTo({zoom:16}); }
 /* v9.9.99v: Search / Enter on a name that only matches a single-owner building opens it (no caveats to list) */
 function soTry(){ try{ var q=(document.getElementById('q').value||'').trim(); if(!SO_READY||q.length<2) return false;
-  var it=buildSuggest(q); if(it.length&&it.every(function(x){return x.so;})){ acItems=it; pickAC(0); return true; } }catch(e){} return false; }
+  var it=buildSuggest(q); if(it.length&&it.every(function(x){return x.so||x.of;})){ acItems=it; pickAC(0); return true; } }catch(e){} return false; }
 /* v9.9.99z (S474): REIT / developer portfolio layer. Pick an owner, its Singapore C&I assets light up on the map.
    Data: /assets/reit_assets_map.json, precomputed from the Asset Directory (reit_assets). */
 var RA={E:[],R:[],ready:false,loading:false,sel:[],tab:'REIT',q:''};
@@ -2550,8 +2575,8 @@ function raToggle(i){ var k=RA.sel.indexOf(i); if(k>=0) RA.sel.splice(k,1); else
   if(!RA.sel.length) raRestoreSplit();
   raRender(k<0); raRenderList(); }
 function raHideBg(){ try{ if(!map||!map.getLayer) return; var on=RA.sel.length>0;
-  ['cav-pts','dir-pts','dir-clusters','dir-count','so-pts'].forEach(function(id){ if(!map.getLayer(id)) return;
-    var v=on?'none':(id==='so-pts'?'visible':(id==='cav-pts'?(lens==='caveats'?'visible':'none'):(lens==='directory'?'visible':'none')));
+  ['cav-pts','dir-pts','dir-clusters','dir-count','so-pts','of-pts'].forEach(function(id){ if(!map.getLayer(id)) return;
+    var v=on?'none':(id==='so-pts'||id==='of-pts'?'visible':(id==='cav-pts'?(lens==='caveats'?'visible':'none'):(lens==='directory'?'visible':'none')));
     map.setLayoutProperty(id,'visibility',v); }); }catch(e){} }
 function raRestoreSplit(){ try{ if(RA.prevSplit&&!paMob()){ var m=RA.prevSplit; RA.prevSplit=null; setSplit(m); if(map) map.resize(); } }catch(e){} }
 function raClear(){ RA.sel=[]; raRestoreSplit(); raRender(false); raRenderList(); }
@@ -2685,12 +2710,12 @@ function bc2Collect(B){
   if(B.pin&&window.PA_UNL[B.pin.n]) B.unl=1;
   try{ bc2UnlCheck(B); }catch(e){} }
 function bc2Open(seed){
-  var src=seed.so||seed.ra||seed.pin; if(!src) return;
-  var B={seq:++BC2.seq,pin:seed.pin||null,so:seed.so||null,raSeed:seed.ra||null,n:src.n||'',lat:src.lat,lng:src.lng,zone:null};
+  var src=seed.so||seed.ra||seed.pin||seed.of; if(!src) return;   /* v9.9.99zzp: office */
+  var B={seq:++BC2.seq,pin:seed.pin||null,so:seed.so||null,of:seed.of||null,raSeed:seed.ra||null,n:src.n||'',lat:src.lat,lng:src.lng,zone:null};
   B.slug=B.slug0=bc2Slug(B.n); BC2.cur=B;
-  bc2Collect(B); bc2Show(); bc2Render(true);
-  if(!RA.ready) raLoad(function(){ if(BC2.cur!==B) return; bc2Collect(B); bc2Render(); });
-  if(!BC2.hand) bc2HandLoad().then(function(){ if(BC2.cur!==B) return; bc2Collect(B); bc2Render(); });
+  bc2Collect(B); bc2Show(); bc2Render(true); grLoad(B);
+  if(!RA.ready) raLoad(function(){ if(BC2.cur!==B) return; bc2Collect(B); bc2Render(); grLoad(B); });
+  if(!BC2.hand) bc2HandLoad().then(function(){ if(BC2.cur!==B) return; bc2Collect(B); bc2Render(); grLoad(B); });
   try{ bc2ResCheck(B); }catch(e){}   /* v9.9.99zze */
   try{ if(B.lat!=null&&typeof window.paPlotFind==='function') window.paPlotFind(B.lng,B.lat).then(function(h){
       if(BC2.cur!==B) return; var nm=(h&&typeof PA_LU!=='undefined'&&PA_LU[h.u])?PA_LU[h.u][0]:'';
@@ -2721,18 +2746,60 @@ function bc2Tracked(sl){ try{ return (JSON.parse(localStorage.getItem(BC2_TRK)||
 function bc2Render(top){ var el=document.getElementById('bc2'), B=BC2.cur; if(!el||!B) return;
   var st=el.scrollTop; el.innerHTML=bc2Html(B); el.scrollTop=top?0:st; bc2Drag(); }
 function bc2Kv(k,v){ return '<dt>'+esc(k)+'</dt><dd>'+v+'</dd>'; }
+/* v9.9.99zzp (S479): Corporate Locations guide asking rent on office cards. Name map: /assets/guide_rent_index.json; series: rpc pa_guide_rent */
+var GR={ix:null,p:null,c:{}};
+function grIdx(){ if(GR.p) return GR.p;
+  GR.p=fetch('/assets/guide_rent_index.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ GR.ix=(j&&j.ix)?j:{ix:{}}; return GR.ix; }).catch(function(){ GR.ix={ix:{}}; return GR.ix; });
+  return GR.p; }
+function grQ(q){ var m=String(q||'').match(/^(\d{4})-Q(\d)$/); return m?'Q'+m[2]+' '+m[1]:String(q||''); }
+function grNames(B){ var I=GR.ix&&GR.ix.ix; if(!I) return []; var K=bc2Names(B.n).slice(), out=[];
+  function k(x){ if(x) K.push(bc2Norm(x)); }
+  k(B.title); if(B.h){ k(B.h.name); (B.h.aliases||[]).forEach(k); } if(B.so) k(B.so.n); (B.ra||[]).forEach(function(r){ k(r.n); }); if(B.of) (B.of.al||[]).forEach(k);
+  K.forEach(function(x){ (I[x]||[]).forEach(function(n){ if(out.indexOf(n)<0) out.push(n); }); }); return out.slice(0,6); }
+function grBuild(rows){ var by={}; (rows||[]).forEach(function(r){ (by[r.q]=by[r.q]||[]).push(r); });
+  var S=Object.keys(by).sort().map(function(q){ var a=by[q], rt=a.filter(function(r){ return r.s==='Rate'&&r.lo!=null; });
+    if(rt.length){ var lo=Math.min.apply(null,rt.map(function(r){ return +r.lo; })), hi=Math.max.apply(null,rt.map(function(r){ return +(r.hi!=null?r.hi:r.lo); }));
+      return {q:q,s:'Rate',lo:lo,hi:hi,mid:rt.reduce(function(t,r){ return t+(+r.lo+(+(r.hi!=null?r.hi:r.lo)))/2; },0)/rt.length}; }
+    if(a.some(function(r){ return r.s==='Full'; })) return {q:q,s:'Full'};
+    return {q:q,s:a[0].s}; });
+  var use=S.filter(function(x){ return x.s==='Rate'||x.s==='Full'; }), pts=S.filter(function(x){ return x.s==='Rate'; });
+  return {S:S,last:use.length?use[use.length-1]:null,pts:pts}; }
+function grLoad(B){ grIdx().then(function(){ var nm=grNames(B), key=nm.join('|'); if(B.grKey===key) return; B.grKey=key;
+  if(!nm.length){ B.gr=null; return; }
+  if(GR.c[key]){ B.gr=GR.c[key]; if(BC2.cur===B) bc2Render(); return; }
+  bc2Rpc('pa_guide_rent',{p_names:nm}).then(function(j){ GR.c[key]=grBuild(Array.isArray(j)?j:[]); if(B.grKey!==key) return; B.gr=GR.c[key]; if(BC2.cur===B) bc2Render(); }).catch(function(){}); }); }
+function grMoney(v){ return 'S$'+(+v).toFixed(2); }
+function grSpark(P){ if(P.length<2) return ''; var W=118,H=36,pd=4, v=P.map(function(x){ return x.mid; }), mn=Math.min.apply(null,v), mx=Math.max.apply(null,v), rg=(mx-mn)||1;
+  var xy=P.map(function(x,i){ return [pd+i*(W-2*pd)/(P.length-1), H-pd-((x.mid-mn)/rg)*(H-2*pd)]; }), L=xy[xy.length-1];
+  return '<svg class="bc2-gr-sp" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><polyline fill="none" stroke="var(--bg1)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="'+xy.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ')+'"/><circle cx="'+L[0].toFixed(1)+'" cy="'+L[1].toFixed(1)+'" r="3" fill="var(--bg1)"/></svg>'; }
+function grHtml(B){ var G=B.gr; if(!G||!G.last) return ''; var L=G.last, P=G.pts, full=L.s==='Full';
+  var big=full?'Fully let':(L.lo===L.hi?grMoney(L.lo):grMoney(L.lo)+'–'+(+L.hi).toFixed(2)), chg='';
+  if(P.length>=2){ var a=P[0], z=P[P.length-1], c=(z.mid/a.mid-1)*100; if(isFinite(c)) chg='<div class="bc2-gr-chg"><b class="'+(c>=0.05?'up':c<=-0.05?'dn':'')+'">'+(c>0?'+':'')+c.toFixed(1)+'%</b> mid-point, '+esc(grQ(a.q))+' to '+esc(grQ(z.q))+' · '+P.length+' quarters</div>'; }
+  return '<div class="bc2-sec bc2-gr"><div class="bc2-st">Office asking rent <em>'+esc(grQ(L.q))+' guide</em></div>'+
+    '<div class="bc2-gr-row"><div><b>'+esc(big)+'</b><span>'+(full?'No space on offer in the '+esc(grQ(L.q))+' guide':'psf per month, incl. service charge')+'</span></div>'+grSpark(P)+'</div>'+chg+
+    '<div class="bc2-gr-note">Guide asking rate before negotiation; Corporate Locations suggests allowing about 10% for the best effective rate. Source: <a href="'+esc(GR.ix.url)+'" target="_blank" rel="noopener">Corporate Locations, Singapore Office Market Review '+esc(grQ(L.q))+'</a>.</div>'+
+    '<button type="button" class="bc2-gr-cta" onclick="grEnq()">'+(full?'Looking for space here? Ask about upcoming units':'Looking for space here? Get available units')+'</button>'+
+    '<small class="bc2-gr-sm">Direct to TK Real Estate · response within the day</small></div>'; }
+function grEnq(){ var B=BC2.cur; if(!B) return; try{ paEnqOpen(B.pin&&CUR_PIN?'pin':'so'); }catch(e){}
+  try{ var nm=B.title||B.n, q=B.gr&&B.gr.last?grQ(B.gr.last.q):''; ENQ_CTX.reit='PropertyAtlas Office Space'; ENQ_CTX.addr=nm+(B.of&&B.of.ad?' — '+B.of.ad:''); ENQ_CTX.unit='OFFICE SPACE · CL guide '+q;
+    document.getElementById('pa-enq-ctx').textContent=nm+' · office space';
+    var m=document.getElementById('pa-enq-message'); if(m&&!m.value) m.value='Looking for office space at '+nm+'. Size needed: ___ sq ft. Move-in: ___.';
+    if(typeof gtag==='function') gtag('event','space_enquiry_open',{item_id:B.slug}); }catch(e){} }
+window.grEnq=grEnq;
 function bc2Html(B){
   var H=B.h||{}, p=B.pin, so=B.so, ra=B.ra||[], r0=ra[0]||null, S0=(r0&&r0.s)||{}, tags=false, o=[];
   var name=B.title||H.name||(p?maskAddress(p.n):B.n);   /* v9.9.99zzb, zze */
   /* header */
-  var kick=H.kicker||[(p&&p.t)||(r0&&r0.t)||(so&&so.c)||'', p&&p.rg, p&&p.di?'District '+String(p.di).replace(/\D/g,''):''].filter(Boolean).join(' · ');
-  var addr=H.address||((p&&p.st&&!sameAddr(p.st,p.n))?maskAddress(p.st):'')||((so&&so.pc&&so.pc[0])?'Singapore '+so.pc[0]:'');
+  var of=B.of;   /* v9.9.99zzp */
+  var kick=H.kicker||(of&&!p&&!so&&!r0?'Office · '+of.sm:'')||[(p&&p.t)||(r0&&r0.t)||(so&&so.c)||'', p&&p.rg, p&&p.di?'District '+String(p.di).replace(/\D/g,''):''].filter(Boolean).join(' · ');
+  var addr=H.address||(of&&of.ad)||((p&&p.st&&!sameAddr(p.st,p.n))?maskAddress(p.st):'')||((so&&so.pc&&so.pc[0])?'Singapore '+so.pc[0]:'');
   var chips=H.chips||[];
   if(!H.chips){
     if(so||ra.length) chips.push('Whole building'); else if(p&&p.d) chips.push('Strata');
     if(p&&p.tn) chips.push(p.tn);
     if(r0&&r0.nla) chips.push('NLA '+bc2Sf(r0.nla)); else if(so&&so.g) chips.push('GFA '+bc2Sf(so.g));
-    if(so&&so.r) chips.push('Green Mark '+so.r); }
+    if(so&&so.r) chips.push('Green Mark '+so.r);
+    if(of&&!chips.length) chips.push('Office'); }
   var trk=bc2Tracked(B.slug)||bc2Tracked(B.slug0), sv=B.lat!=null?'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+(+B.lat).toFixed(6)+','+(+B.lng).toFixed(6):'';
   o.push('<div class="bc2-hdl" id="bc2hdl" title="Drag or tap to resize"></div><div class="bc2-hd">'+
     (kick?'<div class="bc2-kick">'+esc(kick)+'</div>':'')+'<h2>'+esc(name)+'</h2>'+(addr?'<div class="bc2-addr">'+esc(addr)+'</div>':'')+
@@ -2758,6 +2825,7 @@ function bc2Html(B){
       else if(p.p) K.push([isFinite(+p.p)?'S$'+(+p.p).toLocaleString():psf(p.p),psfLab(p)]); if(p.ls) K.push([fmtSD(p.ls),'Last deal']); } }
   var kL=K.reduce(function(a,k){ return Math.max(a,String(k[0]).length); },0), kF=K.length<3?22:kL>10?15:kL>8?17:kL>6?19:21;   /* v9.9.99zzc */
   if(K.length) o.push('<div class="bc2-kpis" style="grid-template-columns:repeat('+K.length+',auto)">'+K.map(function(k){ return '<div class="bc2-kpi"><b style="font-size:'+kF+'px" title="'+esc(String(k[0]))+'">'+esc(String(k[0]))+'</b><span>'+esc(k[1]||'')+'</span></div>'; }).join('')+'</div>');
+  o.push(grHtml(B));   /* v9.9.99zzp: guide asking rent */
   /* Owners on record */
   var OW=null, em='', chain=null;
   if(H.owners){ OW=H.owners; em=H.ownerEm||''; chain=H.chain||null; }
@@ -2767,6 +2835,7 @@ function bc2Html(B){
     var sum=OW.reduce(function(a,x){ return a+(+x.pct||0); },0);
     if(sum>0&&sum<99.5) OW.push({n:'Other interest(s)',pct:Math.round((100-sum)*10)/10,d:'Not yet on record in PropertyAtlas.',grey:1}); }
   else if(so&&so.o&&so.o.length){ OW=so.o.map(function(x){ return {n:x[0],pct:x[1]||null,basis:'Disclosed',d:'Source: PropertyAtlas Asset Directory.'}; }); }
+  else if(of&&of.o){ OW=[{n:of.o[0],pct:of.o[1]||null,basis:of.o[2]||'Disclosed',d:of.o[3]||''}]; }   /* v9.9.99zzp */
   else if(so&&so.dv&&bc2Co(so.dv)){ OW=[{n:so.dv,basis:'Inferred',d:'Green Mark certificate applicant'+(so.cd?' ('+soYM(so.cd)+')':'')+'. Usually the owner, but can be the developer or the building manager.'}]; }
   if(OW&&OW.length){
     var pc=OW.filter(function(x){ return +x.pct>0; });
@@ -2818,6 +2887,9 @@ function bc2Html(B){
     if(r0) SR.push('PropertyAtlas Asset Directory, from issuer reports'+(S0.ol?' ('+esc(S0.ol)+')':''));
     if(so) SR.push('BCA Green Mark Buildings, data.gov.sg (Singapore Open Data Licence v1.0)');
     if(p) SR.push('URA REALIS caveats'); }
+  if(of&&of.o&&of.o[4]) SR.push('<a href="'+esc(of.o[4])+'" target="_blank" rel="noopener">'+esc(of.o[0])+' (owner website)</a>');
+  if(of) SR.push('Location: OneMap-derived postal data, checked on URA Space');
+  if(B.gr&&B.gr.last) SR.push('<a href="'+esc(GR.ix.url)+'" target="_blank" rel="noopener">Corporate Locations, Singapore Office Market Review</a> (guide asking rents, '+esc(grQ(B.gr.last.q))+')');
   if(B.lat!=null) SR.push('URA Master Plan 2025 (zoning)');
   if(mrt.length) SR.push('LTA (MRT stations, straight-line distance)');
   o.push('<div class="bc2-src"><div class="bc2-st">Sources</div><ol>'+SR.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ol>'+
@@ -2990,6 +3062,7 @@ function bc2Goto(sl){
   var hr=BC2.hand&&BC2.hand[sl], al=hr?(hr.aliases||[]).map(bc2Norm):[], hit=function(n){ return bc2Slug(n)===sl||al.indexOf(bc2Norm(n))>=0; };
   if(!BC2.hand){ bc2HandLoad(); return false; }
   if(typeof SO_READY!=='undefined'&&SO_READY){ var b=SO_BLD.find(function(x){ return hit(x.n); }); if(b){ soOpen(b); bc2Fly(b.lng,b.lat); return true; } }
+  if(typeof OF_READY!=='undefined'&&OF_READY){ var ob=OF_BLD.find(function(x){ return hit(x.n)||(x.al||[]).some(hit); }); if(ob){ ofOpen(ob); bc2Fly(ob.lng,ob.lat); return true; } }   /* v9.9.99zzp */
   if(PINS_READY&&PINS.length){ var best=null; PINS.forEach(function(q){ if(!q.res&&hit(q.n)&&(!best||(q.d||0)>(best.d||0))) best=q; });
     if(best){ select(PINS.indexOf(best),true); return true; } }
   if(RA.ready){ var a=RA.R.find(function(x){ return hit(x.n); }); if(a){ raShow(a); bc2Fly(a.lng,a.lat); return true; } } else raLoad();
@@ -9378,6 +9451,8 @@ function buildSuggest(raw){
   }
   if(SO_READY&&(lens==='caveats'||lens==='directory')){ SO_BLD.forEach(function(b,i){ var nl=b.n.toLowerCase(); if(!nl.includes(q)) return;   /* v9.9.99t */
       var key='so|'+nl; if(!byName[key]) byName[key]={idx:-1,si:i,so:1,name:b.n,sub:b.c,area:'',tier:nl.startsWith(q)?0:1,count:1,d:0,seg:'so'}; }); }
+  if(typeof OF_READY!=='undefined'&&OF_READY&&(lens==='caveats'||lens==='directory')){ OF_BLD.forEach(function(b,i){ var nl=b.n.toLowerCase(), al=(b.al||[]).join(' ').toLowerCase(), hay=nl+' '+al+' '+String(b.ad||'').toLowerCase();   /* v9.9.99zzp */
+      if(!hay.includes(q)) return; var key='of|'+nl; if(!byName[key]) byName[key]={idx:-1,oi:i,of:1,name:b.n,sub:'Office · '+b.sm,area:'',tier:nl.startsWith(q)?0:(nl.includes(q)||al.includes(q))?1:2,count:1,d:0,seg:'of'}; }); }
   return Object.values(byName).sort((a,b)=>a.tier-b.tier||b.d-a.d||a.name.localeCompare(b.name)).slice(0,8);
 }
 function acHL(text,raw){
@@ -9391,7 +9466,7 @@ function renderAC(){
   if(!acItems.length){box.classList.remove('show');box.innerHTML='';return;}
   const q=document.getElementById('q').value;
   box.innerHTML=acItems.map((s,k)=>{
-    const badge=s.so?'Whole building':((s.d||0)+' deals');
+    const badge=s.so?'Whole building':s.of?'Office':((s.d||0)+' deals');
     const sub=esc(s.sub||'')+(s.area?' · '+esc(s.area):'');
     return `<div class="ac-row${k===acActive?' on':''}" data-k="${k}" onmousedown="event.preventDefault();pickAC(${k})" onmouseenter="acActive=${k};paintAC()">
       <div class="ac-main"><div class="ac-name">${acHL(s.name,q)}</div><div class="ac-sub">${sub}</div></div>
@@ -9402,6 +9477,7 @@ function renderAC(){
 function paintAC(){document.querySelectorAll('#ac .ac-row').forEach((r,k)=>r.classList.toggle('on',k===acActive));}
 function pickAC(k){
   const s=acItems[k]; if(!s)return;
+  if(s.of){ var _o=OF_BLD[s.oi]; document.getElementById('q').value=s.name; closeAC(); if(_o){ ofOpen(_o); if(map) map.flyTo({center:[_o.lng,_o.lat],zoom:Math.max(map.getZoom(),16),speed:1.4}); } return; }   /* v9.9.99zzp */
   if(s.so){ var _b=SO_BLD[s.si]; document.getElementById('q').value=s.name; closeAC(); if(_b){ soOpen(_b); if(map) map.flyTo({center:[_b.lng,_b.lat],zoom:Math.max(map.getZoom(),16),speed:1.4}); } return; }   /* v9.9.99t */
   document.getElementById('q').value=s.name.replace(/\s*#.*$/,'');
   var _seg=(lens==='caveats')?(s.seg||''):'';
@@ -9581,6 +9657,14 @@ function init(){
         map.on('mouseenter','so-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _soPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">'+(f.properties.o?esc(f.properties.o):'Whole building, not strata')+'</span>').addTo(map); });
         map.on('mouseleave','so-pts',function(){ map.getCanvas().style.cursor=''; _soPop.remove(); });
         map.on('click','so-pts',function(e){ soOpen(SO_BLD[e.features[0].properties.i]); });
+        /* v9.9.99zzp: office cards (Corporate Locations guide list) */
+        map.addSource('of-pts',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+        map.addLayer({id:'of-pts',type:'circle',source:'of-pts',minzoom:14,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,3.5,17,6],'circle-color':'#15233f','circle-opacity':0.85,'circle-stroke-color':'#c9a96e','circle-stroke-width':1.6}});
+        ofToMap();
+        var _ofPop=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:8});
+        map.on('mouseenter','of-pts',function(e){ map.getCanvas().style.cursor='pointer'; var f=e.features[0]; _ofPop.setLngLat(f.geometry.coordinates).setHTML('<b>'+esc(f.properties.n)+'</b><br><span style="font-size:11px;color:#666">Office · '+esc(f.properties.s)+'</span>').addTo(map); });
+        map.on('mouseleave','of-pts',function(){ map.getCanvas().style.cursor=''; _ofPop.remove(); });
+        map.on('click','of-pts',function(e){ ofOpen(OF_BLD[e.features[0].properties.i]); });
         map.on('idle',function(){ if(_paSelLL&&!_paSelDone) paBldgSel(); });
         /* v9.9.57: street-level places (z16+) from the base-map tiles - bus stops, carparks, food, shops and malls,
            schools, clinics and hospitals, banks. Own icons drawn here (no sprite needed); names from z17. */
@@ -9719,7 +9803,7 @@ function init(){
     map.on('click',function(e){
       try{
         if(map.getZoom()<15||!PINS_READY||!PINS.length) return;
-        var busy=['cav-pts','dir-pts','dir-clusters','pa-poi','mrt-dot','mrt-label','mrt-exit','mrt-exit-lbl','so-pts','ra-pts'].filter(function(id){return map.getLayer(id);});
+        var busy=['cav-pts','dir-pts','dir-clusters','pa-poi','mrt-dot','mrt-label','mrt-exit','mrt-exit-lbl','so-pts','of-pts','ra-pts'].filter(function(id){return map.getLayer(id);});
         if(map.getLayer('mp-fill')&&map.getLayoutProperty('mp-fill','visibility')==='visible') busy.push('mp-fill');
         if(busy.length&&map.queryRenderedFeatures(e.point,{layers:busy}).length) return;
         if(map.queryRenderedFeatures(e.point).some(function(f){return f.source==='near'||f.source==='near-bldg';})) return;
