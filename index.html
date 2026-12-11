@@ -3101,12 +3101,22 @@ function paEnqOpen(kind){
     document.getElementById('pa-enq-ok').style.display='none';
     var b=document.getElementById('pa-enq-send');b.disabled=false;b.textContent='Send Enquiry';
     document.getElementById('pa-enq-err').style.display='none';
+    paEnqLockQ(true);   /* v9.9.99zzq */
     document.getElementById('pa-enq-overlay').style.display='block';
     document.getElementById('pa-enq-modal').style.display='block';
     setTimeout(function(){document.getElementById('pa-enq-name').focus();},80);
   }catch(e){}
 }
+/* v9.9.99zzq (S479): Chrome address autofill in the enquiry form also filled the map search box, which ran a search
+   and closed the building card. Lock the search boxes while the form is open and put back what was in them. */
+var _paEnqQ=null;
+function paEnqOpenNow(){ var m=document.getElementById('pa-enq-modal'); return !!(m&&m.style.display==='block'); }
+function paEnqLockQ(on){ ['q','mq','ndQ'].forEach(function(id){ var el=document.getElementById(id); if(!el) return;
+  if(on){ if(!_paEnqQ) _paEnqQ={}; _paEnqQ[id]=el.value; el.setAttribute('readonly','readonly'); }
+  else{ if(_paEnqQ&&id in _paEnqQ&&el.value!==_paEnqQ[id]) el.value=_paEnqQ[id]; if(id==='mq') el.removeAttribute('readonly'); } });
+  if(!on) _paEnqQ=null; }
 function paEnqClose(){
+  paEnqLockQ(false);
   document.getElementById('pa-enq-overlay').style.display='none';
   document.getElementById('pa-enq-modal').style.display='none';
 }
@@ -9252,6 +9262,7 @@ document.querySelectorAll('#types .chip').forEach(c=>c.onclick=()=>{document.que
   if(!mq||!mtChips) return;
   var _mqT;
   mq.addEventListener('input',function(){
+    if(typeof paEnqOpenNow==='function'&&paEnqOpenNow()) return;   /* v9.9.99zzq */
     clearTimeout(_mqT);
     _mqT=setTimeout(function(){
       var qel=document.getElementById('q'); if(qel) qel.value=mq.value;
@@ -9522,7 +9533,7 @@ function paSearchDive(){ try{ if(lens!=='caveats') return;   /* v9.9.99zo */
 function closeAC(){acItems=[];acActive=-1;const b=document.getElementById('ac');if(b){b.classList.remove('show');b.innerHTML='';}}
 
 const qEl=document.getElementById('q');
-qEl.addEventListener('input',()=>{acItems=buildSuggest(qEl.value);acActive=-1;renderAC();});
+qEl.addEventListener('input',()=>{ if(paEnqOpenNow()) return; acItems=buildSuggest(qEl.value);acActive=-1;renderAC();});   /* v9.9.99zzq */
 /* v9.9.78b (S454): preload residential suggestion lists so the first keystroke already finds condo / landed / EC names */
 function resAcPreload(){ ['nonlanded','landed','ec'].forEach(function(g){ if(!RES_AC[g]) resAcLoad(g); }); }
 window.addEventListener('load',function(){ setTimeout(function(){ try{ resAcPreload(); }catch(e){} },2500); });   /* v9.9.99zzo: names ready before the first keystroke */
