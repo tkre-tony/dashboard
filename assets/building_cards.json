@@ -1453,6 +1453,132 @@
     }
    ],
    "reviewed": "2026-12-11"
+  },
+  "katong-square": {
+   "name": "Katong Square",
+   "aliases": [
+    "Katong Square",
+    "Hotel Indigo Singapore Katong",
+    "Holiday Inn Express Singapore Katong"
+   ],
+   "postal": "428788",
+   "address": "86 & 88 East Coast Road, Singapore 428788",
+   "ownerEm": "via Katong Holdings",
+   "owners": [
+    {
+     "n": "Master Contract Services",
+     "pct": 70,
+     "basis": "Disclosed",
+     "d": "Lead partner in Katong Holdings Pte Ltd, the joint venture that won the site in 2014. Stakes as reported at the tender."
+    },
+    {
+     "n": "Keong Hong Holdings",
+     "pct": 20,
+     "basis": "Disclosed",
+     "d": "SGX-listed builder; reports Katong Square and both hotels as jointly owned."
+    },
+    {
+     "n": "Asia Development",
+     "pct": 10,
+     "basis": "Disclosed",
+     "d": "Joint venture partner at the 2014 tender."
+    }
+   ],
+   "events": [
+    {
+     "y": "2014 · URA SITE TENDER",
+     "kind": "deal",
+     "t": "Former Joo Chiat Police Station site won by Katong Holdings",
+     "m": [
+      [
+       "S$352.8m",
+       "top bid"
+      ],
+      [
+       "S$1,326",
+       "psf ppr"
+      ]
+     ],
+     "d": "Redeveloped into Katong Square: two hotels run by IHG, opened 2016."
+    }
+   ],
+   "facts": [
+    [
+     "Hotels",
+     "Hotel Indigo Singapore Katong (131 rooms) and Holiday Inn Express Singapore Katong (451 rooms), run by IHG"
+    ],
+    [
+     "Retail",
+     "Two-storey F&B and retail podium, with the conserved former Joo Chiat Police Station"
+    ],
+    [
+     "Gross floor area",
+     "About 25,000 m²"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "EdgeProp, Rejuvenating the Katong-Joo Chiat precinct (JV stakes, price)",
+     "u": "https://edgeprop.sg/property-news/rejuvenating-katong-joo-chiat-precinct"
+    },
+    {
+     "t": "Master Contract Services, Developments: Hospitality",
+     "u": "https://www.mastercontract.com.sg/developments-hospitality.html"
+    },
+    {
+     "t": "IHG, first Hotel Indigo in Singapore signed with Katong Holdings, Oct 2014",
+     "u": "https://www.ihgplc.com/en/news-and-media/news-releases/2014/first-hotel-indigo-in-singapore-inked-for-prime-heritage-site"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "hotel-traveltine": {
+   "name": "Hotel Traveltine",
+   "aliases": [
+    "INCITY LOFTS",
+    "InCity Lofts",
+    "Hotel Traveltine",
+    "700 Beach Road",
+    "Destination Singapore Beach Road"
+   ],
+   "kicker": "Hotel · Central · District 7",
+   "address": "700 Beach Road, Singapore 199598",
+   "chips": [
+    "Whole building",
+    "Hotel · 300 rooms"
+   ],
+   "owners": [
+    {
+     "n": "Master Contract Services",
+     "basis": "Disclosed",
+     "d": "Owner through its subsidiary FG Property No 1 (EdgeProp). The group redeveloped the site into the hotel; its co-owner Leow Ban Leong also led the Orchid Hotel purchase in Jun 2026."
+    }
+   ],
+   "facts": [
+    [
+     "Hotel",
+     "15 storeys, 300 rooms. Formerly Destination Singapore Beach Road (Park Hotel Group) and before that Premier Inn; now in Wyndham's Trademark Collection"
+    ],
+    [
+     "Earlier building",
+     "InCity Lofts (the strata caveats listed below are from that building)"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "EdgeProp, Park Hotel Group to run 700 Beach Road for Master Contract Services",
+     "u": "https://www.edgeprop.sg/amp/property-news/park-hotel-group-launches-new-hotel-brand-destination"
+    },
+    {
+     "t": "Master Contract Services, Developments: Hospitality",
+     "u": "https://www.mastercontract.com.sg/developments-hospitality.html"
+    },
+    {
+     "t": "Mingtiandi, Leow Ban Leong and Westmont buy Orchid Hotel, 20 Jun 2026",
+     "u": "https://www.mingtiandi.com/real-estate/finance/singapore-investor-westmont-buy-tanjong-pagar-hotel-for-211m/"
+    }
+   ],
+   "reviewed": "2026-12-11"
   }
  }
 }
