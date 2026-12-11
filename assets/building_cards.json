@@ -1315,6 +1315,144 @@
     }
    ],
    "reviewed": "2026-12-11"
+  },
+  "rochester-mall": {
+   "name": "Rochester Mall",
+   "aliases": [
+    "Rochester Mall",
+    "Rochester Commons mall"
+   ],
+   "postal": "138639",
+   "facts": [
+    [
+     "Building",
+     "Three-storey mall in a mixed-use development with residential and hotel parts"
+    ],
+    [
+     "Nearby",
+     "Short walk to Buona Vista MRT"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "United Engineers, Rochester Mall (uel.sg)",
+     "u": "https://uel.sg/property/rochester-mall/"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "park-avenue-rochester": {
+   "name": "Park Avenue Rochester",
+   "aliases": [
+    "Park Avenue Rochester",
+    "Park Avenue Rochester Hotel"
+   ],
+   "postal": "138637",
+   "facts": [
+    [
+     "Rooms",
+     "230 hotel rooms and 121 serviced suites"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "United Engineers, Park Avenue Rochester (uel.sg)",
+     "u": "https://uel.sg/hospitality/park-avenue-rochester/"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "park-avenue-robertson": {
+   "name": "Park Avenue Robertson",
+   "aliases": [
+    "Park Avenue Robertson",
+    "Park Avenue Residences"
+   ],
+   "postal": "239375",
+   "facts": [
+    [
+     "Units",
+     "31 serviced suites and 5 townhouses"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "United Engineers, Park Avenue Robertson (uel.sg)",
+     "u": "https://uel.sg/hospitality/park-avenue-robertson/"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "ue-bizhub-city": {
+   "name": "UE BizHub City (UE Square)",
+   "aliases": [
+    "UE Square Shopping Mall, Park Avenue Suites & Shell House @UE Square",
+    "UE BizHub City",
+    "UE Square",
+    "UE Square Shopping Mall"
+   ],
+   "postal": "239917",
+   "address": "81 Clemenceau Avenue, Singapore 239917",
+   "owners": [
+    {
+     "n": "United Engineers",
+     "basis": "Disclosed",
+     "d": "Its flagship building, per United Engineers (uel.sg). Also Green Mark applicant (Mar 2008)."
+    }
+   ],
+   "facts": [
+    [
+     "Components",
+     "18-storey office building; 15-storey block of serviced apartments and serviced offices; 4-storey shopping podium (UE Square Shopping Mall)"
+    ],
+    [
+     "Serviced apartments",
+     "Park Avenue Clemenceau, 150 units (81A Clemenceau Avenue)"
+    ],
+    [
+     "Formerly",
+     "UE Square"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "United Engineers, UE BizHub City (uel.sg)",
+     "u": "https://uel.sg/property/ue-bizhub-city/"
+    },
+    {
+     "t": "United Engineers, UE Square Shopping Mall (uel.sg)",
+     "u": "https://uel.sg/property/ue-square-shopping-mall/"
+    },
+    {
+     "t": "United Engineers, Park Avenue Clemenceau (uel.sg)",
+     "u": "https://uel.sg/hospitality/park-avenue-clemenceau/"
+    }
+   ],
+   "reviewed": "2026-12-11"
+  },
+  "esr-bizpark-changi": {
+   "name": "ESR BizPark @ Changi",
+   "aliases": [
+    "UE Biz Hub East (North & South Tower)",
+    "UE BizHub East",
+    "UE Biz Hub East",
+    "ESR BizPark Changi"
+   ],
+   "postal": "486017",
+   "address": "6 & 8 Changi Business Park Avenue 1, Singapore 486017 / 486018",
+   "facts": [
+    [
+     "Formerly",
+     "UE BizHub East (business park blocks); the hotel blocks are at 2 & 4 Changi Business Park Avenue 1"
+    ]
+   ],
+   "sources": [
+    {
+     "t": "ESR, ESR BizPark @ Changi",
+     "u": "https://esr.com/our-properties/singapore/esr-bizpark-changi"
+    }
+   ],
+   "reviewed": "2026-12-11"
   }
  }
 }
