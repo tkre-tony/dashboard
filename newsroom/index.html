@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v48.656 (S480: Vacancy — 8M chip + banner pill; monthly-rent landlords (8M, Clifton) show $/mo + psf from rent_value; non-numeric rents show without "psf/mth"; sqm hidden when absent; Office zone + East cluster filters; cache key v3) -->
 <!-- v48.655 (S480: id:387 masking fix (gains table street numbers)) -->
 <!-- v48.654 (S480: id:387 lead rewritten as JTC IGLS award (5 Tuas Avenue 13 to Soon Hock (3), S$43.388M)) -->
 <!-- v48.653 (S480: id:387 weekly C&I caveats 8 & 11 Dec 2026 (Tuas Avenue 13 S$43.39M new 33-yr lease; Suntec Tower Three loss)) -->
@@ -5365,6 +5366,7 @@ body.article-takeover .ed-foot{display:none!important}
         <span style="font-size:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.5);padding:2px 8px;border-radius:10px;letter-spacing:.04em">PILOT · ESR-REIT<span data-reit-latest="ESR-REIT" data-pre=" · "></span></span>
         <span style="font-size:9px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.35);color:rgba(253,186,116,.85);padding:2px 8px;border-radius:10px;letter-spacing:.04em">AI REIT<span data-reit-latest="Alpha Integrated REIT" data-pre=" · "></span></span>
         <span style="font-size:9px;background:rgba(232,96,76,.15);border:1px solid rgba(232,96,76,.35);color:rgba(255,176,158,.85);padding:2px 8px;border-radius:10px;letter-spacing:.04em">NEW · Perennial<span data-reit-latest="Perennial" data-pre=" · "></span></span>
+        <span style="font-size:9px;background:rgba(138,109,59,.18);border:1px solid rgba(201,162,92,.4);color:rgba(232,205,150,.9);padding:2px 8px;border-radius:10px;letter-spacing:.04em">NEW · 8M<span data-reit-latest="8M" data-pre=" · "></span></span>
       </div>
     </div>
     <div class="inv-hero-stats">
@@ -5377,6 +5379,7 @@ body.article-takeover .ed-foot{display:none!important}
   <!-- REIT selector -->
   <div class="inv-reit-selector" id="inv-reit-btns">
     <button class="inv-reit-btn on" data-reit="all" onclick="invSetReit(this,'all')">All REITs</button>
+    <button class="inv-reit-btn" data-reit="8M" onclick="invSetReit(this,'8M')" style="border-color:rgba(138,109,59,.4)"><span class="inv-reit-btn-dot" style="background:#8a6d3b"></span>8M <span style="opacity:.5;font-weight:400" data-reit-latest="8M"></span></button>
     <button class="inv-reit-btn" data-reit="Alpha Integrated REIT" onclick="invSetReit(this,'Alpha Integrated REIT')" style="border-color:rgba(245,158,11,.35)"><span class="inv-reit-btn-dot" style="background:#f59e0b"></span>AI REIT <span style="opacity:.5;font-weight:400" data-reit-latest="Alpha Integrated REIT"></span></button>
     <button class="inv-reit-btn" data-reit="AIMS APAC REIT" onclick="invSetReit(this,'AIMS APAC REIT')"><span class="inv-reit-btn-dot" style="background:#c47d00"></span>AIMS APAC REIT <span style="opacity:.5;font-weight:400" data-reit-latest="AIMS APAC REIT"></span></button>
     <button class="inv-reit-btn" data-reit="ESR-REIT" onclick="invSetReit(this,'ESR-REIT')"><span class="inv-reit-btn-dot"></span>ESR-REIT <span style="opacity:.5;font-weight:400" data-reit-latest="ESR-REIT"></span></button>
@@ -5397,6 +5400,7 @@ body.article-takeover .ed-foot{display:none!important}
       <option value="B2">B2 Industrial</option>
       <option value="Retail">Retail / F&B</option>
       <option value="Shophouse">Shophouse</option>
+      <option value="Office">Office</option>
     </select>
     <select class="inv-sel" id="inv-cluster" onchange="invRender()">
       <option value="">All clusters</option>
@@ -5404,6 +5408,7 @@ body.article-takeover .ed-foot{display:none!important}
       <option value="Central East">Central East</option>
       <option value="Central">Central</option>
       <option value="North">North</option>
+      <option value="East">East</option>
       <option value="West">West</option>
     </select>
     <select class="inv-sel" id="inv-avail" onchange="invRender()">
@@ -31224,8 +31229,8 @@ function _vacMonthLabel(dm){
   if(mi < 0 || mi > 11) return '';
   return _VAC_MONTHS[mi] + ' ' + m[1];
 }
-var VACANCY_FIELDS = 'reit,reit_color,addr,addr_full,unit,sqft,sqm,rent_raw,avail,zone,cluster,fit,remarks,status,data_month,loading_kn_m2,loading_raw,ceiling_height_m,ceiling_height_raw,building_description,id';
-var VAC_CACHE_KEY = 'atlas_vacancy_listings_v2';  /* v48.441 (S363): bumped so pre-hide cached blobs containing Clifton rows are discarded. */
+var VACANCY_FIELDS = 'reit,reit_color,addr,addr_full,unit,sqft,sqm,rent_raw,rent_value,avail,zone,cluster,fit,remarks,status,data_month,loading_kn_m2,loading_raw,ceiling_height_m,ceiling_height_raw,building_description,id';
+var VAC_CACHE_KEY = 'atlas_vacancy_listings_v3';  /* v48.656 (S480): v3 adds rent_value. */  /* v48.441 (S363): bumped so pre-hide cached blobs containing Clifton rows are discarded. */
 var VAC_CACHE_TTL_MS = 30 * 60 * 1000;
 var vacancyLoaded = false, vacancyLoading = false, _vacCbs = [];
 
@@ -31241,6 +31246,7 @@ function _vacMapRow(r){
     sqft: (r.sqft != null ? Number(r.sqft) : 0),
     sqm: r.sqm,
     rent: r.rent_raw,
+    rent_value: (r.rent_value != null ? Number(r.rent_value) : null),
     avail: r.avail,
     zone: r.zone,
     cluster: r.cluster,
@@ -31411,6 +31417,22 @@ function invAvailClass(a) {
   return 'p-soon';
 }
 
+/* v48.656 (S480): one rent formatter for cards, table and stats.
+   Monthly-rent landlords quote a total per month; psf comes from rent_value (stored psf per month),
+   else from a single number divided by area. Rents without a number (Call to Enquire) show as is. */
+var INV_MONTHLY_RENT = {'Clifton Partners':1,'8M':1};
+function invRentInfo(d){
+  var r = d.rent; if(!r) return null;
+  if(!/\d/.test(r)) return {label:r, psf:null, monthly:false, plain:true};
+  if(INV_MONTHLY_RENT[d.reit]){
+    var nums = (r.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(function(x){return parseFloat(x.replace(/,/g,''));});
+    var psf = (d.rent_value != null) ? d.rent_value : ((nums.length===1 && d.sqft) ? nums[0]/d.sqft : null);
+    var isRange = nums.length > 1;
+    return {label:r+'/mo', psf:psf, psfLabel:(psf!=null && !isRange) ? '$'+psf.toFixed(2)+' psf/mo' : null, monthly:true};
+  }
+  var v = parseFloat(r.replace(/[^0-9.]/g,''));
+  return {label:r+' psf/mth', psf:isNaN(v)?null:v, monthly:false};
+}
 function invZoneBadge(z) {
   if(z==='Business Park') return 'zb-bp';
   if(z==='B1') return 'zb-b1';
@@ -31561,11 +31583,9 @@ function invRender() {
   var imm = INV_SHOW_ABSORBED
     ? absorbed.length
     : active.filter(function(d){return /immediate/i.test(d.avail)}).length;
-  var rents = active.filter(function(d){return d.rent}).map(function(d){
-    var raw = parseFloat(d.rent.replace(/[^0-9.]/g,''));
-    // Clifton stores monthly rent — convert to psf/mo for comparison
-    if(d.reit === 'Clifton Partners' && d.sqft) return raw / d.sqft;
-    return raw;
+  var rents = active.map(function(d){
+    var _ri = invRentInfo(d);
+    return (_ri && _ri.psf != null) ? _ri.psf : NaN;
   }).filter(function(x){ return !isNaN(x) && x > 0; });
   var loRent = rents.length ? Math.min.apply(null,rents).toFixed(2) : null;
   var hiRent = rents.length ? Math.max.apply(null,rents).toFixed(2) : null;
@@ -31622,17 +31642,12 @@ function invRender() {
       var usageBadge = isClifton && d.usage ? '<span style="font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:rgba(124,92,191,.12);color:#9b7de0;border:1px solid rgba(124,92,191,.25);padding:2px 8px;border-radius:4px">'+d.usage+'</span>' : '';
       var areaLine = isClifton
         ? d.sqft.toLocaleString()+'<span class="inv-area-unit">sqft</span>'
-        : d.sqft.toLocaleString()+'<span class="inv-area-unit">sqft &nbsp;/&nbsp; '+d.sqm.toLocaleString()+' sqm</span>';
+        : d.sqft.toLocaleString()+'<span class="inv-area-unit">sqft'+(d.sqm != null ? ' &nbsp;/&nbsp; '+Number(d.sqm).toLocaleString()+' sqm' : '')+'</span>';
       var rentPill = '';
-      if(d.rent) {
-        if(isClifton) {
-          var monthlyRaw = parseFloat(d.rent.replace(/[^0-9.]/g,''));
-          var psfMo = d.sqft ? (monthlyRaw / d.sqft).toFixed(2) : null;
-          rentPill = '<span class="inv-pill">'+d.rent+'/mo</span>'
-                   + (psfMo ? '<span class="inv-pill" style="background:rgba(124,92,191,.08);color:#9b7de0;border-color:rgba(124,92,191,.25)">$'+psfMo+' psf/mo</span>' : '');
-        } else {
-          rentPill = '<span class="inv-pill">'+d.rent+' psf/mth</span>';
-        }
+      var _ri = invRentInfo(d);
+      if(_ri) {
+        rentPill = '<span class="inv-pill">'+_ri.label+'</span>'
+                 + (_ri.psfLabel ? '<span class="inv-pill" style="background:rgba(124,92,191,.08);color:#9b7de0;border-color:rgba(124,92,191,.25)">'+_ri.psfLabel+'</span>' : '');
       }
       var loadTxt = (d.loading_raw ? d.loading_raw : (d.loading_kn_m2 != null ? d.loading_kn_m2 + ' kN/m²' : ''));
       var ceilTxt = (d.ceiling_height_raw ? d.ceiling_height_raw : (d.ceiling_height_m != null ? d.ceiling_height_m + ' m' : ''));
@@ -31703,13 +31718,9 @@ function invRender() {
         '<td>'+availCell+'</td>'+
         '<td style="font-size:11px;color:var(--mut)">'+d.fit+'</td>'+
         '<td style="font-family:\'DM Mono\',monospace;font-size:12px">'+(function(d){
-          if(!d.rent) return '—';
-          if(d.reit === 'Clifton Partners') {
-            var mo = parseFloat(d.rent.replace(/[^0-9.]/g,''));
-            var ppa = d.sqft ? '$'+(mo/d.sqft).toFixed(2)+' psf/mo' : '';
-            return d.rent+'/mo'+(ppa ? '<div style="font-size:9px;color:var(--mut);font-weight:400">'+ppa+'</div>' : '');
-          }
-          return d.rent+' psf/mth';
+          var _ri = invRentInfo(d);
+          if(!_ri) return '—';
+          return _ri.label+(_ri.psfLabel ? '<div style="font-size:9px;color:var(--mut);font-weight:400">'+_ri.psfLabel+'</div>' : '');
         })(d)+'</td>'+
         '<td style="font-size:11px;color:var(--mut);max-width:220px">'+d.remarks+'</td>'+
         '<td style="padding:4px 8px">'+(!isAbsorbed ? '<button class="enq-btn" data-reit="'+encodeURIComponent(d.reit)+'" data-addr="'+encodeURIComponent(d.addr)+'" data-unit="'+encodeURIComponent(d.unit)+'" data-vid="'+(d.id||'')+'" style="white-space:nowrap;height:28px;padding:0 10px;background:var(--g1);color:#fff;border:none;border-radius:5px;font-size:11px;font-weight:600;font-family:\'DM Sans\',sans-serif;cursor:pointer">📩 Enquire</button>' : '')+'</td>'+
