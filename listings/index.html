@@ -553,6 +553,17 @@ body{background:var(--l-cream-lt);margin:0}
 .lst-lgrid.stack .lst-lcard .ph{position:relative;min-height:250px}
 .lst-lgrid.stack .lst-lcard .ph img{position:absolute;inset:0;width:100%;height:100%}
 @media(max-width:860px){.lst-split{grid-template-columns:1fr;gap:0} .lst-side{position:static} .lst-lgrid.stack .lst-lcard{grid-template-columns:1fr} .lst-lgrid.stack .lst-lcard .ph{min-height:0} .lst-lgrid.stack .lst-lcard .ph img{position:static;height:220px}}
+.lst-bar{position:sticky;top:44px;z-index:20;background:#fff;border-bottom:1px solid var(--l-line);box-shadow:0 4px 14px rgba(11,43,92,.06)}
+.lst-bar-in{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-top:12px;padding-bottom:12px}
+.lst-tabs{display:flex;background:var(--l-cream);border-radius:999px;padding:3px}
+.lst-tabs button{font:600 13px/1 'DM Sans',sans-serif;color:var(--l-navy);background:transparent;border:0;border-radius:999px;padding:9px 16px;cursor:pointer}
+.lst-tabs button.on{background:var(--l-navy);color:#fff}
+.lst-fl{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+.lst-fl input,.lst-fl select{font:400 13px/1 'DM Sans',sans-serif;color:var(--l-ink);background:#fff;border:1px solid rgba(11,43,92,.2);border-radius:6px;padding:9px 10px;min-width:0}
+.lst-fl input{flex:1 1 180px}
+.lst-reset{font:500 13px/1 'DM Sans',sans-serif;color:var(--l-blue);background:transparent;border:0;cursor:pointer;padding:9px 6px}
+.lst-split .lst-side{top:124px}
+@media(max-width:860px){.lst-bar{top:0;position:relative}.lst-fl select{flex:1 1 45%}}
 </style>
 </head>
 <body>
@@ -562,57 +573,71 @@ body{background:var(--l-cream-lt);margin:0}
 <div class="lst-kick">On the Market</div>
 <h1>Listings, read through the data</h1>
 <p>Commercial and industrial property for sale and lease in Singapore. Every listing comes with the caveats around it: what comparable units sold for, how resales have fared, and what the space rents for.</p>
-<div class="lst-filters" role="group" aria-label="Filter listings"><button class="on" data-f="all">All</button><button data-f="lease">For lease</button><button data-f="sale">For sale</button></div>
+
 </div></section>
+<div class="lst-bar" id="lst-bar"><div class="lst-wrap lst-bar-in">
+<div class="lst-tabs" role="tablist" aria-label="Sale or lease"><button class="on" data-f="all">All</button><button data-f="lease">For lease</button><button data-f="sale">For sale</button></div>
+<div class="lst-fl">
+<input id="f-q" type="search" placeholder="Street, building or area" aria-label="Search street or building">
+<select id="f-type" aria-label="Property type"><option value="">All types</option></select>
+<select id="f-dist" aria-label="District"><option value="">All districts</option></select>
+<select id="f-size" aria-label="Size"><option value="">Any size</option><option value="0-1000">Under 1,000 sq ft</option><option value="1000-2000">1,000 – 2,000 sq ft</option><option value="2000-5000">2,000 – 5,000 sq ft</option><option value="5000-1e9">Over 5,000 sq ft</option></select>
+<select id="f-price" aria-label="Asking price"><option value="">Any price</option>
+<optgroup label="Rent a month" data-g="lease"><option value="L:0-10000">Under S$10,000</option><option value="L:10000-20000">S$10,000 – 20,000</option><option value="L:20000-1e9">Over S$20,000</option><option value="L:offer">View to offer</option></optgroup>
+<optgroup label="Sale price" data-g="sale"><option value="S:0-2000000">Under S$2M</option><option value="S:2000000-5000000">S$2M – 5M</option><option value="S:5000000-1e12">Over S$5M</option></optgroup></select>
+<select id="f-avail" aria-label="Availability"><option value="">Any availability</option><option value="now">Available now</option></select>
+<select id="f-sort" aria-label="Sort"><option value="new">Newest</option><option value="pa">Price: low to high</option><option value="pd">Price: high to low</option><option value="psf">psf: low to high</option><option value="sz">Size: large to small</option></select>
+<button id="f-reset" class="lst-reset" type="button">Reset</button>
+</div></div></div>
 <div class="lst-wrap">
 <div class="lst-split">
 <section class="lst-sec" id="lst-open">
 <div class="lst-kick">14 listings</div>
 <h2>On the market</h2>
-<div class="lst-lgrid stack"><a class="lst-lcard" href="/listings/central-link-01-01/" data-deal="sale">
+<div class="lst-lgrid stack"><a class="lst-lcard" href="/listings/central-link-01-01/" data-deal="sale" data-type="Industrial" data-district="D03" data-street="Jalan Kilang Barat" data-sqft="2993" data-date="2026-11-19" data-avail="now" data-price="1699999" data-psf="568">
 <div class="ph"><img src="/images/listings/central-link-01-01-frontage.jpg" alt="Central-Link #01-01 glass frontage, 8 Jalan Kilang Barat"></div>
 <div class="bd"><span class="lst-tag gold">For sale</span><span class="lst-tag">Industrial · B1</span><span class="lst-tag">Alexandra</span><h4>Central-Link #01-01: A First-Hand Ground-Floor Unit Priced Below Its Own Building's Resales</h4><p class="lst-blurb">A 2,993 sq ft ground-floor corner unit at 8 Jalan Kilang Barat, offered below three of the four ground-floor resales in the building since 2024.</p><div class="lst-facts sm"><div><b>S$1,699,999</b>Asking</div><div><b>S$568 psf</b>On strata area</div><div><b>2,993 sq ft</b>Strata area</div><div><b>Approx. 7.5m</b>Ceiling height</div></div></div></a>
-<a class="lst-lcard" href="/listings/central-link-01-01/#lease" data-deal="lease">
+<a class="lst-lcard" href="/listings/central-link-01-01/#lease" data-deal="lease" data-type="Industrial" data-district="D03" data-street="Jalan Kilang Barat" data-sqft="2993" data-date="2026-11-19" data-avail="now" data-price="8800" data-psf="2.94">
 <div class="ph"><img src="/images/listings/central-link-01-01-interior.jpg" alt="Central-Link #01-01 ground level with mezzanine and staircase"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">Industrial · B1</span><span class="lst-tag">Alexandra</span><h4>Central-Link #01-01 For Lease: Ground-Floor Corner B1 With Approx. 7.5m Ceiling</h4><p class="lst-blurb">The same bare corner unit, offered for lease at S$8,800 a month, inside the 3Q 2026 rent range for industrial space on Jalan Kilang Barat.</p><div class="lst-facts sm"><div><b>S$8,800/mth</b>Asking rent</div><div><b>S$2.94 psf</b>On strata area</div><div><b>2,993 sq ft</b>Strata area</div><div><b>Approx. 7.5m</b>Ceiling height</div></div></div></a>
-<a class="lst-lcard" href="/listings/10-stanley-street/" data-deal="lease">
+<a class="lst-lcard" href="/listings/10-stanley-street/" data-deal="lease" data-date="2026-12-12" data-type="Office" data-district="D01" data-street="Stanley Street" data-sqft="1100" data-price="9800" data-psf="8.91" data-avail="later" data-extra="F&amp;B">
 <div class="ph"><img src="/images/listings/8m-10-stanley-street-1.jpg" alt="10 Stanley Street" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">F&amp;B · Office</span><span class="lst-tag">Telok Ayer</span><h4>10 Stanley Street: A Restaurant Floor And A Fitted Office In A Telok Ayer Shophouse</h4><p class="lst-blurb">A second-floor restaurant space and a fully fitted third-floor office in a freehold Telok Ayer shophouse. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$9,800/mth</b>Office #03-01</div><div><b>S$8.91 psf</b>Office, a month</div><div><b>889 sq ft</b>F&amp;B #02-02, view to offer</div><div><b>Freehold</b>Shophouse</div></div></div></a>
-<a class="lst-lcard" href="/listings/39-tanjong-pagar-road/" data-deal="lease">
+<a class="lst-lcard" href="/listings/39-tanjong-pagar-road/" data-deal="lease" data-date="2026-12-12" data-type="F&amp;B" data-district="D02" data-street="Tanjong Pagar Road" data-sqft="1285" data-price="18000" data-psf="14.01" data-avail="later">
 <div class="ph"><img src="/images/listings/8m-39-tanjong-pagar-road-1.jpg" alt="39 Tanjong Pagar Road #01-02" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">F&amp;B</span><span class="lst-tag">Tanjong Pagar</span><h4>39 Tanjong Pagar Road #01-02: A Ground-Floor Restaurant In 8M&#x27;s S$80 Million Corner Row</h4><p class="lst-blurb">A ground-floor restaurant space in the red-brick corner row at 33–43 Tanjong Pagar Road, from June 2027. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$18,000/mth</b>Asking rent</div><div><b>S$14.01 psf</b>A month</div><div><b>1,285 sq ft</b>Ground floor</div><div><b>8 Jun 2027</b>Available</div></div></div></a>
-<a class="lst-lcard" href="/listings/53-craig-road/" data-deal="lease">
+<a class="lst-lcard" href="/listings/53-craig-road/" data-deal="lease" data-date="2026-12-12" data-type="F&amp;B" data-district="D02" data-street="Craig Road" data-sqft="1198" data-price="17000" data-psf="14.19" data-avail="later" data-extra="Retail">
 <div class="ph"><img src="/images/listings/8m-53-craig-road-1.jpg" alt="53 Craig Road #01-01" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">F&amp;B · Retail</span><span class="lst-tag">Tanjong Pagar</span><h4>53 Craig Road #01-01: A Corner Takeaway Shop On A 99-Year Craig Road Lot</h4><p class="lst-blurb">A 1,198 sq ft corner shop with takeaway food approval at 53 Craig Road, from May 2027. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$17,000/mth</b>Asking rent</div><div><b>S$14.19 psf</b>A month</div><div><b>1,198 sq ft</b>Ground floor, corner</div><div><b>1 May 2027</b>Available</div></div></div></a>
-<a class="lst-lcard" href="/listings/55-keong-saik-road/" data-deal="lease">
+<a class="lst-lcard" href="/listings/55-keong-saik-road/" data-deal="lease" data-date="2026-12-12" data-type="F&amp;B" data-district="D02" data-street="Keong Saik Road" data-sqft="1048" data-price="13000" data-psf="12.4" data-avail="now" data-extra="Retail">
 <div class="ph"><img src="/images/listings/8m-55-keong-saik-road-1.jpg" alt="55 Keong Saik Road #01-06" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">F&amp;B · Retail</span><span class="lst-tag">Keong Saik</span><h4>55 Keong Saik Road #01-06: A Ground-Floor Restaurant Space Below KēSa House</h4><p class="lst-blurb">A bare ground-floor restaurant space below KēSa House, available now at S$13,000 a month. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$13,000/mth</b>Asking rent</div><div><b>S$12.40 psf</b>A month</div><div><b>1,048 sq ft</b>Ground floor</div><div><b>Immediate</b>Available</div></div></div></a>
-<a class="lst-lcard" href="/listings/117-jalan-besar/" data-deal="lease">
+<a class="lst-lcard" href="/listings/117-jalan-besar/" data-deal="lease" data-date="2026-12-12" data-type="Retail" data-district="D08" data-street="Jalan Besar" data-sqft="919" data-price="7500" data-psf="8.16" data-avail="now">
 <div class="ph"><img src="/images/listings/8m-117-jalan-besar-1.jpg" alt="117 Jalan Besar #01-01" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">Retail</span><span class="lst-tag">Jalan Besar</span><h4>117 Jalan Besar #01-01: A Bare Street-Front Shop At S$8.16 psf</h4><p class="lst-blurb">A 919 sq ft bare street-front shop on Jalan Besar, available now at S$7,500 a month. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$7,500/mth</b>Asking rent</div><div><b>S$8.16 psf</b>A month</div><div><b>919 sq ft</b>Ground floor</div><div><b>Immediate</b>Available</div></div></div></a>
-<a class="lst-lcard" href="/listings/38a-martin-road/" data-deal="lease">
+<a class="lst-lcard" href="/listings/38a-martin-road/" data-deal="lease" data-date="2026-12-12" data-type="Gym" data-district="D09" data-street="Martin Road" data-sqft="2941" data-price="" data-psf="" data-avail="later">
 <div class="ph"><img src="/images/listings/8m-38a-martin-road-1.jpg" alt="38A Martin Road #02-01" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">Gym</span><span class="lst-tag">Robertson Quay</span><h4>38A Martin Road #02-01: A 2,941 sq ft Commercial Gym Space By The River</h4><p class="lst-blurb">A 2,941 sq ft space with approved gym use at Martin No. 38, from January 2027; view to offer. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>View to offer</b>Asking rent</div><div><b>2,941 sq ft</b>Second floor</div><div><b>200A 3-phase</b>Power</div><div><b>1 Jan 2027</b>Available</div></div></div></a>
-<a class="lst-lcard" href="/listings/71-72-boat-quay/" data-deal="lease">
+<a class="lst-lcard" href="/listings/71-72-boat-quay/" data-deal="lease" data-date="2026-12-12" data-type="F&amp;B" data-district="D01" data-street="Boat Quay" data-sqft="1884" data-price="29800" data-psf="15.82" data-avail="later">
 <div class="ph"><img src="/images/listings/8m-71-72-boat-quay-1.jpg" alt="71 &amp; 72 Boat Quay #01-00" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">F&amp;B</span><span class="lst-tag">Boat Quay</span><h4>71 &amp; 72 Boat Quay: A Riverfront Restaurant Frontage At S$29,800 A Month</h4><p class="lst-blurb">A riverfront ground floor across two Boat Quay shophouses, 1,884 sq ft plus outdoor seating. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$29,800/mth</b>Asking rent</div><div><b>S$15.82 psf</b>Indoor area, a month</div><div><b>1,884 sq ft</b>Plus 733 sq ft ORA</div><div><b>Riverfront</b>Boat Quay</div></div></div></a>
-<a class="lst-lcard" href="/listings/5-gemmill-lane/" data-deal="lease">
+<a class="lst-lcard" href="/listings/5-gemmill-lane/" data-deal="lease" data-date="2026-12-12" data-type="F&amp;B" data-district="D01" data-street="Gemmill Lane" data-sqft="1023" data-price="15000" data-psf="14.66" data-avail="later">
 <div class="ph"><img src="/images/listings/8m-5-gemmill-lane-1.jpg" alt="5 Gemmill Lane #01-01" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">F&amp;B</span><span class="lst-tag">Telok Ayer</span><h4>5 Gemmill Lane #01-01: A Bare Restaurant Floor With 5.4m Ceilings Off Club Street</h4><p class="lst-blurb">A bare ground floor with restaurant approval and 5.4m ceilings at BASE @ Gemmill Lane. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$15,000/mth</b>Asking rent</div><div><b>S$14.66 psf</b>Indoor area, a month</div><div><b>1,023 sq ft</b>Plus 280 sq ft ORA</div><div><b>About 5.4m</b>Ceiling</div></div></div></a>
-<a class="lst-lcard" href="/listings/sceneca-square/" data-deal="lease">
+<a class="lst-lcard" href="/listings/sceneca-square/" data-deal="lease" data-date="2026-12-12" data-type="F&amp;B" data-district="D16" data-street="Tanah Merah Kechil Link" data-sqft="540" data-price="11340" data-psf="19.5" data-avail="now" data-extra="Retail">
 <div class="ph"><img src="/images/listings/8m-sceneca-square-1.jpg" alt="Sceneca Square" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">F&amp;B · Retail</span><span class="lst-tag">Tanah Merah</span><h4>Sceneca Square: Shops From 540 sq ft At Tanah Merah MRT, Below 268 New Homes</h4><p class="lst-blurb">F&amp;B and retail units of 540–960 sq ft at Tanah Merah MRT, with a supermarket anchor committed. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$11,340–18,720</b>A month</div><div><b>S$19.50–21.00 psf</b>A month</div><div><b>540–960 sq ft</b>Open to amalgamation</div><div><b>Immediate</b>Available</div></div></div></a>
-<a class="lst-lcard" href="/listings/8-craig-road/" data-deal="lease">
+<a class="lst-lcard" href="/listings/8-craig-road/" data-deal="lease" data-date="2026-12-12" data-type="Office" data-district="D02" data-street="Craig Road" data-sqft="1350" data-price="10530" data-psf="7.8" data-avail="now" data-extra="Retail">
 <div class="ph"><img src="/images/listings/8m-8-craig-road-1.jpg" alt="8 Craig Road #02-01" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">Office · Retail</span><span class="lst-tag">Tanjong Pagar</span><h4>8 Craig Road #02-01: A Walk-Up Shophouse Office At S$7.80 psf</h4><p class="lst-blurb">A 1,350 sq ft partially fitted walk-up office in a Craig Road shophouse, available now. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$10,530/mth</b>Asking rent</div><div><b>S$7.80 psf</b>A month</div><div><b>1,350 sq ft</b>Upper floor</div><div><b>Immediate</b>Available</div></div></div></a>
-<a class="lst-lcard" href="/listings/9-craig-road/" data-deal="lease">
+<a class="lst-lcard" href="/listings/9-craig-road/" data-deal="lease" data-date="2026-12-12" data-type="Office" data-district="D02" data-street="Craig Road" data-sqft="1200" data-price="8670" data-psf="7.23" data-avail="now" data-extra="Retail">
 <div class="ph"><img src="/images/listings/8m-9-craig-road-2.jpg" alt="9 Craig Road #03-01" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">Office · Retail</span><span class="lst-tag">Tanjong Pagar</span><h4>9 Craig Road #03-01: A Walk-Up Shophouse Office At S$7.23 psf</h4><p class="lst-blurb">A 1,200 sq ft partially fitted walk-up office in a Craig Road shophouse, available now. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$8,670/mth</b>Asking rent</div><div><b>S$7.23 psf</b>A month</div><div><b>1,200 sq ft</b>Upper floor</div><div><b>Immediate</b>Available</div></div></div></a>
-<a class="lst-lcard" href="/listings/31-tanjong-pagar-road/" data-deal="lease">
+<a class="lst-lcard" href="/listings/31-tanjong-pagar-road/" data-deal="lease" data-date="2026-12-12" data-type="Office" data-district="D02" data-street="Tanjong Pagar Road" data-sqft="1900" data-price="18500" data-psf="9.74" data-avail="later">
 <div class="ph"><img src="/images/listings/8m-31-tanjong-pagar-road-1.jpg" alt="31 Tanjong Pagar Road" loading="lazy"></div>
 <div class="bd"><span class="lst-tag gold">For lease</span><span class="lst-tag">Office</span><span class="lst-tag">Tanjong Pagar</span><h4>31 Tanjong Pagar Road: Two Lift-Access Office Floors, One With A Balcony Over The Road</h4><p class="lst-blurb">Two lift-access office floors at 31 Tanjong Pagar Road, one with a mezzanine and a balcony over the road. Landlord: 8M Real Estate.</p><div class="lst-facts sm"><div><b>S$24,400/mth</b>#04-01 &amp; mezzanine</div><div><b>S$18,500/mth</b>#03-01</div><div><b>2,500 / 1,900 sq ft</b>Office floors</div><div><b>Mar / Jul 2027</b>Available</div></div></div></a>
 </div>
-<p id="lst-empty" class="lst-note" hidden>No listings in this category right now.</p>
+<p id="lst-empty" class="lst-note" hidden>No listings match these filters. Try Reset.</p>
 </section>
 
 <aside class="lst-side" aria-label="More on PropertyAtlas">
@@ -625,6 +650,35 @@ body{background:var(--l-cream-lt);margin:0}
 </div>
 <p class="lst-note">Listings marketed by TK Real Estate Pte Ltd, the parent of PropertyAtlas, or whose enquiries it handles, are disclosed on each page. Figures are PropertyAtlas calculations from URA REALIS caveats and JTC rental data.</p>
 </div>
-<script>(function(){var g=document.querySelector('.lst-filters');if(!g)return;g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});var f=b.dataset.f,n=0;document.querySelectorAll('#lst-open [data-deal]').forEach(function(c){var s=f==='all'||c.dataset.deal===f;c.hidden=!s;if(s)n++});document.getElementById('lst-empty').hidden=n>0;});})();</script><footer class="ed-art-footer">© 2026 PropertyAtlas · TK Real Estate Pte Ltd (CEA L3011027G) · <a href="/">Back to the map</a></footer>
+<script>(function(){
+var grid=document.querySelector('#lst-open .lst-lgrid');if(!grid)return;
+var cards=[].slice.call(grid.querySelectorAll('.lst-lcard'));cards.forEach(function(c,i){c.dataset.i=i});
+var $=function(id){return document.getElementById(id)};var deal='all';
+function fill(sel,key){var v={};cards.forEach(function(c){(c.dataset[key]||'').split('|').forEach(function(x){if(x)v[x]=1})});Object.keys(v).sort().forEach(function(x){var o=document.createElement('option');o.value=x;o.textContent=x;sel.appendChild(o)});}
+cards.forEach(function(c){if(c.dataset.extra)c.dataset.types=c.dataset.type+'|'+c.dataset.extra;else c.dataset.types=c.dataset.type||''});
+fill($('f-type'),'types');fill($('f-dist'),'district');
+var kick=document.querySelector('#lst-open .lst-kick');
+function run(){
+ var q=$('f-q').value.trim().toLowerCase(),t=$('f-type').value,d=$('f-dist').value,sz=$('f-size').value,pr=$('f-price').value,av=$('f-avail').value,so=$('f-sort').value,n=0;
+ [].forEach.call($('f-price').querySelectorAll('optgroup'),function(g){g.hidden=(deal!=='all'&&g.dataset.g!==deal)});
+ var shown=cards.filter(function(c){
+  var ok=deal==='all'||c.dataset.deal===deal;
+  if(ok&&q)ok=(c.textContent+' '+(c.dataset.street||'')).toLowerCase().indexOf(q)>=0;
+  if(ok&&t)ok=(c.dataset.types||'').split('|').indexOf(t)>=0;
+  if(ok&&d)ok=c.dataset.district===d;
+  if(ok&&sz){var a=sz.split('-'),s=+c.dataset.sqft;ok=s>=+a[0]&&s<+a[1];}
+  if(ok&&pr){var k=pr[0],r=pr.slice(2),p=c.dataset.price;ok=(k==='L')===(c.dataset.deal==='lease');
+   if(ok){if(r==='offer')ok=!p;else{var b=r.split('-');ok=!!p&&+p>=+b[0]&&+p<+b[1];}}}
+  if(ok&&av)ok=c.dataset.avail===av;
+  c.hidden=!ok;return ok;});
+ var key={pa:function(c){return c.dataset.price?+c.dataset.price:1e15},pd:function(c){return c.dataset.price?-c.dataset.price:1e15},psf:function(c){return c.dataset.psf?+c.dataset.psf:1e15},sz:function(c){return -c.dataset.sqft},new:function(c){return +c.dataset.i}}[so];
+ cards.slice().sort(function(a,b){return key(a)-key(b)||a.dataset.i-b.dataset.i}).forEach(function(c){grid.appendChild(c)});
+ if(kick)kick.textContent=shown.length+(shown.length===1?' listing':' listings');
+ $('lst-empty').hidden=shown.length>0;}
+document.querySelector('.lst-tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;deal=b.dataset.f;[].forEach.call(this.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});if($('f-price').value&&$('f-price').value[0]!==(deal==='sale'?'S':'L')&&deal!=='all')$('f-price').value='';run();});
+['f-q','f-type','f-dist','f-size','f-price','f-avail','f-sort'].forEach(function(id){$(id).addEventListener(id==='f-q'?'input':'change',run)});
+$('f-reset').addEventListener('click',function(){['f-q','f-type','f-dist','f-size','f-price','f-avail'].forEach(function(id){$(id).value=''});$('f-sort').value='new';run();});
+var h=(location.hash||'').slice(1);if(h==='lease'||h==='sale'){var b=document.querySelector('.lst-tabs [data-f="'+h+'"]');if(b)b.click();}
+run();})();</script><footer class="ed-art-footer">© 2026 PropertyAtlas · TK Real Estate Pte Ltd (CEA L3011027G) · <a href="/">Back to the map</a></footer>
 </body>
 </html>
