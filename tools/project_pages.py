@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # PropertyAtlas — static project pages for search, styled as the app's project page (S471, 7 Dec 2026; v3; v4 S472 C&I; v4.2 S473 month-only pre-Sep 1995 dates;
-# v4.3 S473 nearest MRT measured to the nearest station exit, from PA_MRT_EXITS in index.html v9.9.99k).
+# v4.3 S473 nearest MRT measured to the nearest station exit, from PA_MRT_EXITS in index.html v9.9.99k;
+# v4.4 S480 brochure pages lead with site plan / floor plans / e-brochure; new launches say New Sale Prices, Units Sold).
 #
 #   python3 tools/project_pages.py <stats_batch1.csv> [<stats_batch2.csv> ...] [--dry]
 #
@@ -186,12 +187,25 @@ def page(R, P, others, asof, IC, MRT, SCH):
     psf12 = num(S.get('psf12')); n12 = ival(S.get('n12'))
     street = ' / '.join(sts[:2])
     ptl = PT_DISP.get(ptype, ptype)
+    # v4.4 (S480, Tony 12 Dec 2026): people search "<project> site plan / floor plan / brochure / e-brochure", so brochure pages lead with
+    #   those words; a new launch with no resales yet says "New Sale Prices, Units Sold" instead of "Resale Gains".
+    has_site = bool(bro and (P.get('tabs') or {}).get('site'))
+    new_only = bool(cav) and ival(S.get('n_resale')) == 0 and ival(S.get('n_new')) == cav
+    dpart = (f' (D{di:02d})' if R['name_n'] > 1 and di else '')
     if bro:
-        t_ = f'{nm}: {units:,} Units, Caveat Prices & Unit Mix | PropertyAtlas'
+        t_ = f'{nm} ' + ('Site Plan, Floor Plans' if has_site else 'Floor Plans') + ' & E-Brochure Unit Mix | PropertyAtlas'
+    elif new_only:
+        t_ = f'{nm}{dpart}: {cav:,} New Sale Prices, Units Sold & Psf | PropertyAtlas'
     else:
-        t_ = f'{nm}' + (f' (D{di:02d})' if R['name_n'] > 1 and di else '') + f': {cav:,} Caveat Prices, Resale Gains & Psf | PropertyAtlas'
-    desc = (f'{nm}, {street}' + (f' (D{di:02d})' if di else '') + ': ' + (f'{units:,}-unit ' if units else '') + f'{ptype.lower()}. {cav:,} caveats since {sd(S.get("first_sale"))}' +
-            (f'; median S${psf12:,.0f} psf in the last 12 months' if psf12 else '') + ('. Unit mix, sizes and brochure facts.' if bro else '. Price history, highest and lowest psf, latest caveats.'))
+        t_ = f'{nm}{dpart}: {cav:,} Caveat Prices, Resale Gains & Psf | PropertyAtlas'
+    if bro:
+        desc = (f'{nm} ' + ('site plan, floor plans' if has_site else 'floor plans') + ' and unit mix from the developer’s e-brochure, with every URA caveat price. ' +
+                (f'{units:,}-unit ' if units else '') + f'{ptype.lower()}, {street}' + (f' (D{di:02d})' if di else '') + f'. {cav:,} caveats since {sd(S.get("first_sale"))}' +
+                (f'; median S${psf12:,.0f} psf in the last 12 months' if psf12 else '') + '.')
+    else:
+        desc = (f'{nm}, {street}' + (f' (D{di:02d})' if di else '') + ': ' + (f'{units:,}-unit ' if units else '') + f'{ptype.lower()}. {cav:,} caveats since {sd(S.get("first_sale"))}' +
+                (f'; median S${psf12:,.0f} psf in the last 12 months' if psf12 else '') +
+                ('. Developer sales by month, prices and psf.' if new_only else '. Price history, highest and lowest psf, latest caveats.'))
     if len(desc) > 165: desc = desc[:162].rsplit(' ', 1)[0] + '…'
     ldp = {'@context': 'https://schema.org', '@type': 'ApartmentComplex', 'name': nm, 'url': canon,
            'address': {'@type': 'PostalAddress', 'streetAddress': street, 'addressLocality': 'Singapore', 'addressCountry': 'SG'}}
@@ -322,7 +336,8 @@ def page(R, P, others, asof, IC, MRT, SCH):
     if mix and units:
         rows = ''.join(f'<tr><td>{esc(m["t"])}</td><td class="n">{m["n"]:,}</td><td class="n">{100 * m["n"] / units:.1f}%</td><td class="n">'
                        + ('—' if not m.get('lo') else (f'{m["lo"]:,.0f}' if m['lo'] == m['hi'] else f'{m["lo"]:,.0f} – {m["hi"]:,.0f}')) + '</td></tr>' for m in mix)
-        boxes.append('<div class="bf-box"><h4>Unit distribution <span style="font-weight:400;color:var(--mut)">· developer’s brochure</span></h4><table class="bf-tb"><thead><tr><th>Type</th>'
+        boxes.append(f'<div class="bf-box"><h4>{esc(nm)} unit mix <span style="font-weight:400;color:var(--mut)">· from the developer’s e-brochure</span></h4>'
+                     '<table class="bf-tb"><thead><tr><th>Type</th>'
                      f'<th class="n">Units</th><th class="n">Share</th><th class="n">Size (sq ft)</th></tr></thead><tbody>{rows}</tbody></table></div>')
     if yrs:
         rows = ''.join(f'<tr><td>{y["y"]}</td><td class="n">{y["n"]:,}</td><td class="n">S${(y["m"] or 0):,.0f}</td></tr>' for y in yrs)
@@ -340,9 +355,19 @@ def page(R, P, others, asof, IC, MRT, SCH):
                  f'<th class="num">Price</th><th class="num">Area</th><th class="num">PSF</th></tr></thead><tbody>{rows}</tbody></table></div></div>\n')
     site = tabs.get('site')
     if bro and site:
-        H.append(f'<div class="bf-sec"><div class="bf-h">Site plan <span class="bf-cnt">From the developer’s sales brochure · {esc(P["cr"])}</span></div>'
+        H.append(f'<div class="bf-sec"><h2 class="bf-h">{esc(nm)} site plan <span class="bf-cnt">From the developer’s e-brochure · {esc(P["cr"])}</span></h2>'
                  f'<figure class="bf-plan" style="margin:0"><a href="/assets/proj/{slug}/{site[0]}.jpg"><img src="/assets/proj/{slug}/{site[0]}.jpg" alt="{esc(nm)} site plan" loading="lazy"></a>'
                  f'<figcaption>{esc(site[1])} · the numbered facilities and tappable stacks are on the <a href="{esc(dg("site"))}">live project page</a></figcaption></figure></div>\n')
+    if bro:   # v4.4: floor plans and the brochure's unit distribution chart, each under a "<project> ..." heading
+        H.append(f'<div class="bf-sec"><h2 class="bf-h">{esc(nm)} floor plans <span class="bf-cnt">From the developer’s e-brochure</span></h2>'
+                 f'<p class="bf-about-p">The floor plan of every unit type in {esc(nm)}, cropped from the developer’s e-brochure, is on the live project page: '
+                 f'tap a unit in the <a href="{esc(dg("dist"))}">Distribution Chart</a>' + (f' or a stack on the <a href="{esc(dg("site"))}">site plan</a>' if site else '') +
+                 '. Floor plans are free for signed-in members.</p></div>\n')
+        dch = tabs.get('dchart')
+        if dch:
+            H.append(f'<div class="bf-sec"><h2 class="bf-h">{esc(nm)} unit distribution chart <span class="bf-cnt">From the developer’s e-brochure</span></h2>'
+                     f'<figure class="bf-plan" style="margin:0"><a href="/assets/proj/{slug}/{dch[0]}.jpg"><img src="/assets/proj/{slug}/{dch[0]}.jpg" alt="{esc(nm)} unit distribution chart" loading="lazy"></a>'
+                     f'<figcaption>{esc(dch[1])} · tap any unit on the <a href="{esc(dg("dist"))}">live project page</a> to open its floor plan</figcaption></figure></div>\n')
     if others:
         H.append('<div class="bf-sec"><div class="bf-h">Nearby project pages <span class="bf-cnt"><a href="/project/">all projects</a></span></div><div class="pa-proj">' +
                  ''.join(f'<a href="/project/{o["slug"]}/">{esc(title(o["project_name"]))}<small>' + (f'D{o["di"]:02d} · ' if o.get('di') else '') +
