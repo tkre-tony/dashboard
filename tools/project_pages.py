@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # PropertyAtlas — static project pages for search, styled as the app's project page (S471, 7 Dec 2026; v3; v4 S472 C&I; v4.2 S473 month-only pre-Sep 1995 dates;
 # v4.3 S473 nearest MRT measured to the nearest station exit, from PA_MRT_EXITS in index.html v9.9.99k;
-# v4.4 S480 brochure pages lead with site plan / floor plans / e-brochure; new launches say New Sale Prices, Units Sold).
+# v4.4 S480 brochure pages lead with site plan / floor plans / e-brochure; new launches say New Sale Prices, Units Sold;
+# v4.5 S480 names with @ keep their capitals (8@BT); a residential project keeps its live slug when a brochure arrives (8@BT stays /project/8-at-bt/); brochure
+#      images always load from /assets/proj/<brochure dir>/, which can differ from the slug).
 #
 #   python3 tools/project_pages.py <stats_batch1.csv> [<stats_batch2.csv> ...] [--dry]
 #
@@ -50,7 +52,7 @@ process.stdout.write(JSON.stringify({P:out,ic,css,mrt,sch,ex}));"""
 
 SMALL = {'AT', 'OF', 'THE', 'AND'}; KEEP = {'PLQ'}
 def title(n):
-    return ' '.join(x if x in KEEP else (x.lower() if x in SMALL and i else x.capitalize()) for i, x in enumerate(n.split()))
+    return ' '.join(x if x in KEEP or '@' in x else (x.lower() if x in SMALL and i else x.capitalize()) for i, x in enumerate(n.split()))
 def tc(s): return re.sub(r"\b([A-Z])([A-Z']*)\b", lambda m: m.group(1) + m.group(2).lower(), s or '')
 
 GAL_K = {'ai': 'Artist’s impression', 'ph': 'Photograph in the brochure', 'pl': 'From the brochure'}
@@ -167,6 +169,7 @@ def page(R, P, others, asof, IC, MRT, SCH):
     """R = stats row (+ slug, di, seg); P = brochure object or None."""
     name = R['project_name']; S = R; slug = R['slug']; di = R['di']
     nm = title(name); canon = f'{SITE}/project/{slug}/'; bro = P is not None
+    adir = (P.get('dir') or slug) if P else slug   # v4.5: brochure images live under the brochure's dir
     cav = ival(S.get('caveats'))
     units = ival(S.get('bro_units')) if bro and ival(S.get('bro_units')) else ival(S.get('ut'))
     ptype = S.get('ptype') or 'Condominium'; hcol = TYPE_COLORS.get(ptype, '#888888')
@@ -183,7 +186,7 @@ def page(R, P, others, asof, IC, MRT, SCH):
                     key=lambda b: (int(re.sub(r'\D', '', b) or 0), b))
     deep = '/?p=' + slug + ('&seg=ec' if R['seg'] == 'ec' else '')   # v3: the app's short address (v9.9.99d)
     dg = lambda go: deep + f'&go={go}'
-    img = f'{SITE}/assets/proj/{slug}/{P["im"][0][0]}.jpg' if bro and P['im'] else None
+    img = f'{SITE}/assets/proj/{adir}/{P["im"][0][0]}.jpg' if bro and P['im'] else None
     psf12 = num(S.get('psf12')); n12 = ival(S.get('n12'))
     street = ' / '.join(sts[:2])
     ptl = PT_DISP.get(ptype, ptype)
@@ -231,7 +234,7 @@ def page(R, P, others, asof, IC, MRT, SCH):
         H.append(f'<div class="bf-sec bf-about"><div class="bf-h">About this project <span class="bf-cnt">PropertyAtlas summary · facts from the {esc(P["src"])}</span></div>'
                  f'<p class="bf-about-p">{esc(P["d"])}</p>' + (f'<div class="bf-specs">{sp}</div>' if sp else '') + '</div>\n')
         if P['im']:
-            b = f'/assets/proj/{slug}/'; sl = len(P['im']) > 5
+            b = f'/assets/proj/{adir}/'; sl = len(P['im']) > 5
             H.append(f'<div class="bf-sec"><div class="bf-h">Gallery <span class="bf-cnt">{len(P["im"])} images · courtesy of the developer</span></div><div class="bf-galw">' +
                      ('<button type="button" class="bf-gal-ar l" aria-label="Previous images" onclick="galScroll(this,-1)">‹</button>'
                       '<button type="button" class="bf-gal-ar r" aria-label="More images" onclick="galScroll(this,1)">›</button>' if sl else '') +
@@ -356,7 +359,7 @@ def page(R, P, others, asof, IC, MRT, SCH):
     site = tabs.get('site')
     if bro and site:
         H.append(f'<div class="bf-sec"><h2 class="bf-h">{esc(nm)} site plan <span class="bf-cnt">From the developer’s e-brochure · {esc(P["cr"])}</span></h2>'
-                 f'<figure class="bf-plan" style="margin:0"><a href="/assets/proj/{slug}/{site[0]}.jpg"><img src="/assets/proj/{slug}/{site[0]}.jpg" alt="{esc(nm)} site plan" loading="lazy"></a>'
+                 f'<figure class="bf-plan" style="margin:0"><a href="/assets/proj/{adir}/{site[0]}.jpg"><img src="/assets/proj/{adir}/{site[0]}.jpg" alt="{esc(nm)} site plan" loading="lazy"></a>'
                  f'<figcaption>{esc(site[1])} · the numbered facilities and tappable stacks are on the <a href="{esc(dg("site"))}">live project page</a></figcaption></figure></div>\n')
     if bro:   # v4.4: floor plans and the brochure's unit distribution chart, each under a "<project> ..." heading
         H.append(f'<div class="bf-sec"><h2 class="bf-h">{esc(nm)} floor plans <span class="bf-cnt">From the developer’s e-brochure</span></h2>'
@@ -366,7 +369,7 @@ def page(R, P, others, asof, IC, MRT, SCH):
         dch = tabs.get('dchart')
         if dch:
             H.append(f'<div class="bf-sec"><h2 class="bf-h">{esc(nm)} unit distribution chart <span class="bf-cnt">From the developer’s e-brochure</span></h2>'
-                     f'<figure class="bf-plan" style="margin:0"><a href="/assets/proj/{slug}/{dch[0]}.jpg"><img src="/assets/proj/{slug}/{dch[0]}.jpg" alt="{esc(nm)} unit distribution chart" loading="lazy"></a>'
+                     f'<figure class="bf-plan" style="margin:0"><a href="/assets/proj/{adir}/{dch[0]}.jpg"><img src="/assets/proj/{adir}/{dch[0]}.jpg" alt="{esc(nm)} unit distribution chart" loading="lazy"></a>'
                      f'<figcaption>{esc(dch[1])} · tap any unit on the <a href="{esc(dg("dist"))}">live project page</a> to open its floor plan</figcaption></figure></div>\n')
     if others:
         H.append('<div class="bf-sec"><div class="bf-h">Nearby project pages <span class="bf-cnt"><a href="/project/">all projects</a></span></div><div class="pa-proj">' +
@@ -699,9 +702,10 @@ def main():
     # already uses gets -commercial / -industrial. 'commercial-industrial' is the C&I index.
     used = {CI_INDEX: None}
     for k in keep_res: used[k] = None
+    oldres = {(v[0], v[2]): k for k, v in old.items() if v[1] != 'ci'}   # v4.5: a live residential slug never moves
     for r in sorted(rows, key=lambda r: (id(r) not in bro, r['project_name'], r['di'] or 0)):
         P = bro.get(id(r))
-        s = P['dir'] if P else slugify(r['project_name']) + (f'-d{r["di"]}' if r['name_n'] > 1 and r['di'] else '')
+        s = oldres.get((r['project_name'], r['di'])) or (P['dir'] if P else slugify(r['project_name']) + (f'-d{r["di"]}' if r['name_n'] > 1 and r['di'] else ''))
         base, i = s, 2
         while s in used: s = f'{base}-{i}'; i += 1
         used[s] = r; r['slug'] = s
